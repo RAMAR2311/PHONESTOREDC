@@ -1,218 +1,106 @@
-import subprocess
+"""Genera las variantes Light, Dark y Print del logo oficial PHONE STORE DC a partir de static/img/LOGO (2).png."""
 import os
 from PIL import Image
 
-edge_exe = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
 
-# HTML para Logo Oscuro (Para fondos oscuros/obsidian en navbar y login)
-html_dark = """<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    width: 1000px;
-    height: 260px;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-</style>
-</head>
-<body>
-  <svg width="1000" height="260" viewBox="0 0 1000 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <!-- Silver Metallic Apple Gradient -->
-      <linearGradient id="appleSilver" x1="15%" y1="10%" x2="85%" y2="90%">
-        <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="25%" stop-color="#F1F5F9" />
-        <stop offset="50%" stop-color="#CBD5E1" />
-        <stop offset="75%" stop-color="#94A3B8" />
-        <stop offset="100%" stop-color="#64748B" />
-      </linearGradient>
+def extract_transparent_light_dark(src_path, out_light, out_dark, out_print):
+    im = Image.open(src_path).convert('RGBA')
+    w, h = im.size
+    pixels = im.load()
 
-      <!-- Letters Silver Gradient -->
-      <linearGradient id="lettersGradDark" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="60%" stop-color="#F8FAFC" />
-        <stop offset="100%" stop-color="#E2E8F0" />
-      </linearGradient>
+    light_img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    dark_img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
+    print_img = Image.new('RGBA', (w, h), (0, 0, 0, 0))
 
-      <filter id="subtleGleam" x="-10%" y="-10%" width="120%" height="120%">
-        <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#000000" flood-opacity="0.4" />
-      </filter>
-    </defs>
+    lp = light_img.load()
+    dp = dark_img.load()
+    pp = print_img.load()
 
-    <!-- Content Group -->
-    <g transform="translate(40, 20)" filter="url(#subtleGleam)">
-      <!-- Letters: LIFEST -->
-      <text x="0" y="125"
-            font-family="-apple-system, BlinkMacSystemFont, 'Montserrat', 'Inter', 'Segoe UI', sans-serif"
-            font-size="120"
-            font-weight="900"
-            letter-spacing="5"
-            fill="url(#lettersGradDark)">LIFEST</text>
+    # Umbral de blanco para fondo (254, 254, 254) -> alpha suave en bordes
+    for y in range(h):
+        for x in range(w):
+            r, g, b, _ = pixels[x, y]
+            # Luminancia percibida y cromaticidad azul
+            lum = 0.299 * r + 0.587 * g + 0.114 * b
+            blue_dom = b - max(r, g)
 
-      <!-- Apple Metallic Replacing 'O' -->
-      <g transform="translate(545, 18) scale(5.8)">
-        <!-- Leaf -->
-        <path d="M15.22 6.13c.69-.84 1.15-2.01.99-3.18-1.01.04-2.2.66-2.91 1.5-.63.73-1.18 1.9-1.02 3.03 1.12.09 2.25-.51 2.94-1.35z"
-              fill="url(#appleSilver)" />
-        <!-- Body -->
-        <path d="M16.14 7.62c-1.57-.09-2.91.9-3.67.9-.76 0-1.89-.86-3.12-.84-1.6.02-3.08.93-3.9 2.37-1.68 2.89-.43 7.17 1.2 9.51.8 1.14 1.74 2.41 2.99 2.36 1.21-.05 1.66-.77 3.12-.77 1.46 0 1.88.77 3.14.75 1.29-.02 2.11-1.16 2.89-2.31.91-1.32 1.29-2.6 1.31-2.67-.03-.01-2.52-.96-2.54-3.83-.02-2.39 1.95-3.53 2.05-3.6-1.12-1.64-2.85-1.82-3.47-1.87z"
-              fill="url(#appleSilver)" />
-      </g>
+            if lum >= 248 and abs(r - b) < 12:
+                continue
 
-      <!-- Letters: RE -->
-      <text x="680" y="125"
-            font-family="-apple-system, BlinkMacSystemFont, 'Montserrat', 'Inter', 'Segoe UI', sans-serif"
-            font-size="120"
-            font-weight="900"
-            letter-spacing="5"
-            fill="url(#lettersGradDark)">RE</text>
+            # Calcular alpha continuo para anti-aliasing limpio desde fondo blanco (~254)
+            if lum > 200 and blue_dom < 20:
+                alpha = int(max(0, min(255, (250 - lum) * (255.0 / 50.0))))
+            elif blue_dom >= 20 and r > 180 and g > 180:
+                # Bordes anti-aliased azules sobre blanco
+                alpha = int(max(0, min(255, (254 - min(r, g)) * (255.0 / 74.0))))
+            else:
+                alpha = 255
 
-      <!-- Subtitle: CELULARES & TECNOLOGÍA -->
-      <text x="6" y="185"
-            font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif"
-            font-size="30"
-            font-weight="700"
-            letter-spacing="18"
-            fill="#CBD5E1">CELULARES &amp; TECNOLOGÍA</text>
-    </g>
-  </svg>
-</body>
-</html>
-"""
+            if alpha <= 4:
+                continue
 
-# HTML para Logo Claro (Para fondos claros)
-html_light = """<!DOCTYPE html>
-<html>
-<head>
-<meta charset="utf-8">
-<style>
-  * { margin: 0; padding: 0; box-sizing: border-box; }
-  html, body {
-    width: 1000px;
-    height: 260px;
-    background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    overflow: hidden;
-  }
-</style>
-</head>
-<body>
-  <svg width="1000" height="260" viewBox="0 0 1000 260" fill="none" xmlns="http://www.w3.org/2000/svg">
-    <defs>
-      <!-- Silver Metallic Apple Gradient -->
-      <linearGradient id="appleSilverLight" x1="15%" y1="10%" x2="85%" y2="90%">
-        <stop offset="0%" stop-color="#64748B" />
-        <stop offset="35%" stop-color="#475569" />
-        <stop offset="70%" stop-color="#334155" />
-        <stop offset="100%" stop-color="#0F172A" />
-      </linearGradient>
+            # Descontaminar borde blanco para evitar halo en fondo oscuro
+            if alpha < 255:
+                inv = 255.0 / alpha
+                r_clean = int(max(0, min(255, (r - 254 * (1 - alpha / 255.0)) * inv)))
+                g_clean = int(max(0, min(255, (g - 254 * (1 - alpha / 255.0)) * inv)))
+                b_clean = int(max(0, min(255, (b - 254 * (1 - alpha / 255.0)) * inv)))
+            else:
+                r_clean, g_clean, b_clean = r, g, b
 
-      <!-- Letters Charcoal Gradient -->
-      <linearGradient id="lettersGradLight" x1="0%" y1="0%" x2="0%" y2="100%">
-        <stop offset="0%" stop-color="#0F172A" />
-        <stop offset="100%" stop-color="#1E293B" />
-      </linearGradient>
-    </defs>
+            # Light Mode: conservar colores originales del logo (#0F172A, #2563EB, #475569)
+            lp[x, y] = (r_clean, g_clean, b_clean, alpha)
 
-    <!-- Content Group -->
-    <g transform="translate(40, 20)">
-      <!-- Letters: LIFEST -->
-      <text x="0" y="125"
-            font-family="-apple-system, BlinkMacSystemFont, 'Montserrat', 'Inter', 'Segoe UI', sans-serif"
-            font-size="120"
-            font-weight="900"
-            letter-spacing="5"
-            fill="url(#lettersGradLight)">LIFEST</text>
+            # Dark Mode: azul eléctrico permanece vibrante (#38BDF8 / #60A5FA); texto oscuro pasa a blanco/plata (#F8FAFC / #CBD5E1)
+            is_blue_accent = (b_clean - r_clean) >= 35
+            if is_blue_accent:
+                dr = min(255, int(r_clean * 1.15 + 22))
+                dg = min(255, int(g_clean * 1.35 + 32))
+                db_val = min(255, int(b_clean * 1.05 + 15))
+                dp[x, y] = (dr, dg, db_val, alpha)
+            else:
+                # La zona inferior (y > 86% de la altura) corresponde al subtítulo "TECNOLOGÍA, CELULARES Y ACCESORIOS"
+                if y > int(h * 0.855):
+                    dp[x, y] = (203, 213, 225, alpha)  # #CBD5E1 uniforme en subtítulo y sus bordes
+                else:
+                    dp[x, y] = (248, 250, 252, alpha)  # #F8FAFC uniforme sin halo en título e ícono
 
-      <!-- Apple Metallic Replacing 'O' -->
-      <g transform="translate(545, 18) scale(5.8)">
-        <!-- Leaf -->
-        <path d="M15.22 6.13c.69-.84 1.15-2.01.99-3.18-1.01.04-2.2.66-2.91 1.5-.63.73-1.18 1.9-1.02 3.03 1.12.09 2.25-.51 2.94-1.35z"
-              fill="url(#appleSilverLight)" />
-        <!-- Body -->
-        <path d="M16.14 7.62c-1.57-.09-2.91.9-3.67.9-.76 0-1.89-.86-3.12-.84-1.6.02-3.08.93-3.9 2.37-1.68 2.89-.43 7.17 1.2 9.51.8 1.14 1.74 2.41 2.99 2.36 1.21-.05 1.66-.77 3.12-.77 1.46 0 1.88.77 3.14.75 1.29-.02 2.11-1.16 2.89-2.31.91-1.32 1.29-2.6 1.31-2.67-.03-.01-2.52-.96-2.54-3.83-.02-2.39 1.95-3.53 2.05-3.6-1.12-1.64-2.85-1.82-3.47-1.87z"
-              fill="url(#appleSilverLight)" />
-      </g>
+            # Print Mode: monocromo alto contraste (#000000) para impresoras térmicas
+            pp[x, y] = (0, 0, 0, alpha)
 
-      <!-- Letters: RE -->
-      <text x="680" y="125"
-            font-family="-apple-system, BlinkMacSystemFont, 'Montserrat', 'Inter', 'Segoe UI', sans-serif"
-            font-size="120"
-            font-weight="900"
-            letter-spacing="5"
-            fill="url(#lettersGradLight)">RE</text>
-
-      <!-- Subtitle: CELULARES & TECNOLOGÍA -->
-      <text x="6" y="185"
-            font-family="-apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', sans-serif"
-            font-size="30"
-            font-weight="700"
-            letter-spacing="18"
-            fill="#475569">CELULARES &amp; TECNOLOGÍA</text>
-    </g>
-  </svg>
-</body>
-</html>
-"""
-
-with open('temp_dark.html', 'w', encoding='utf-8') as f:
-    f.write(html_dark)
-with open('temp_light.html', 'w', encoding='utf-8') as f:
-    f.write(html_light)
-
-out_dark = os.path.abspath('static/img/lifestore_branding_dark.png')
-out_light = os.path.abspath('static/img/lifestore_branding_light.png')
-
-cmd_dark = [
-    edge_exe,
-    '--headless',
-    '--disable-gpu',
-    '--window-size=1000,260',
-    '--hide-scrollbars',
-    '--default-background-color=00000000',
-    f'--screenshot={out_dark}',
-    'file:///' + os.path.abspath('temp_dark.html').replace('\\', '/')
-]
-subprocess.run(cmd_dark, check=True)
-
-cmd_light = [
-    edge_exe,
-    '--headless',
-    '--disable-gpu',
-    '--window-size=1000,260',
-    '--hide-scrollbars',
-    '--default-background-color=00000000',
-    f'--screenshot={out_light}',
-    'file:///' + os.path.abspath('temp_light.html').replace('\\', '/')
-]
-subprocess.run(cmd_light, check=True)
-
-# Also generate cropped version without extra margin
-for p in [out_dark, out_light]:
-    im = Image.open(p)
-    bbox = im.getbbox()
+    # Recortar exactamente el contenido con margen limpio y escalar a resolución web nítida
+    bbox = light_img.getbbox()
     if bbox:
-        # Pad with 10px
-        pad = 10
-        b_padded = (max(0, bbox[0]-pad), max(0, bbox[1]-pad), min(im.width, bbox[2]+pad), min(im.height, bbox[3]+pad))
-        cropped = im.crop(b_padded)
-        cropped.save(p, 'PNG')
+        pad = 24
+        crop_box = (
+            max(0, bbox[0] - pad),
+            max(0, bbox[1] - pad),
+            min(w, bbox[2] + pad),
+            min(h, bbox[3] + pad),
+        )
+        light_img = light_img.crop(crop_box)
+        dark_img = dark_img.crop(crop_box)
+        print_img = print_img.crop(crop_box)
 
-# Also duplicate to lifestore_logo.png
-im_light = Image.open(out_light)
-im_light.save('static/img/lifestore_logo.png', 'PNG')
+    target_width = 960
+    cw, ch = light_img.size
+    target_height = int(ch * (target_width / cw))
 
-for f in ['temp_dark.html', 'temp_light.html']:
-    if os.path.exists(f):
-        os.remove(f)
+    for img_obj, out_path in [
+        (light_img, out_light),
+        (dark_img, out_dark),
+        (print_img, out_print),
+    ]:
+        resized = img_obj.resize((target_width, target_height), Image.Resampling.LANCZOS)
+        resized.save(out_path, 'PNG', optimize=True)
+        print(f'Generado: {out_path} ({resized.size[0]}x{resized.size[1]})')
 
-print('Branding logos generated successfully with transparent alpha backgrounds!')
+
+if __name__ == '__main__':
+    os.makedirs('static/img', exist_ok=True)
+    extract_transparent_light_dark(
+        src_path='static/img/LOGO (2).png',
+        out_light='static/img/phonestoredc_logo_light.png',
+        out_dark='static/img/phonestoredc_logo_dark.png',
+        out_print='static/img/phonestoredc_logo_print.png',
+    )

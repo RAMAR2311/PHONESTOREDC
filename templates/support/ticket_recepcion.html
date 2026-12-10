@@ -3,8 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Orden de Recepción Soporte #{{ servicio.id }} - LifeStore</title>
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Orden de Recepción Soporte #{{ servicio.id }} - PHONE STORE DC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <style>
         body {
             background-color: #FFFFFF;
@@ -12,7 +12,8 @@
             padding: 25px;
             display: flex;
             justify-content: center;
-            font-family: 'Roboto Mono', monospace, sans-serif;
+            font-family: 'JetBrains Mono', monospace, sans-serif;
+            font-variant-numeric: tabular-nums;
         }
         .ticket {
             background-color: #FFFFFF;
@@ -80,8 +81,9 @@
         }
         @media print {
             @page { size: 80mm auto; margin: 0; }
-            body { padding: 0 !important; display: block !important; color: #000000 !important; }
-            .ticket { box-shadow: none !important; border: none !important; width: 80mm !important; padding: 6px 8px !important; margin: 0 auto !important; }
+            html, body { background: #FFFFFF !important; background-color: #FFFFFF !important; color: #000000 !important; padding: 0 !important; display: block !important; }
+            .ticket { background: #FFFFFF !important; box-shadow: none !important; border: none !important; width: 80mm !important; padding: 6px 8px !important; margin: 0 auto !important; color: #000000 !important; }
+            * { background: transparent !important; color: #000000 !important; box-shadow: none !important; text-shadow: none !important; }
             .d-print-none { display: none !important; }
         }
     </style>
@@ -95,12 +97,15 @@
                 <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}"
                      style="max-height: 48px; max-width: 160px; object-fit: contain; filter: grayscale(100%) contrast(140%);">
                 {% else %}
-                <img src="{{ url_for('static', filename='img/lifestore_logo_print.png') }}" alt="LifeStore"
-                     style="max-height: 48px; max-width: 160px; object-fit: contain; filter: grayscale(100%) contrast(150%);">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC"
+                     style="max-height: 50px; max-width: 160px; object-fit: contain; filter: grayscale(100%) contrast(150%);">
                 {% endif %}
             </div>
-            <div style="font-size: 1.05rem; font-weight: 800; text-transform: uppercase;">
-                {{ (sede.nombre_comercial or sede.nombre or 'LIFESTORE')|upper }}
+            <div style="font-family: 'Barlow Condensed', sans-serif; font-size: 1.25rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.05em;">
+                {{ (sede.nombre_comercial or sede.nombre or 'PHONE STORE DC')|upper }}
+            </div>
+            <div style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.15em; text-transform: uppercase; margin-bottom: 2px;">
+                TECNOLOGÍA, CELULARES Y ACCESORIOS
             </div>
             <div style="font-size: 0.72rem; font-weight: 700; letter-spacing: 0.08em;">
                 ORDEN DE RECEPCIÓN · SOPORTE TÉCNICO

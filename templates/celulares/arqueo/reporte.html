@@ -4,9 +4,9 @@
 <div class="row justify-content-center">
     <!-- Navbar y Filtros: Ocultos en Impresión -->
     <div class="col-12 d-print-none mb-4">
-        <div class="card card-custom p-4 border shadow-sm d-flex justify-content-between align-items-center flex-row bg-white" style="border-color: #E5E7EB !important;">
-            <h4 class="fw-bold m-0" style="color: #0F172A;">
-                <i class="fa-solid fa-mobile-screen-button me-2" style="color: #64748B;"></i> Reporte Arqueo de Celulares
+        <div class="card card-custom p-4 border shadow-sm d-flex justify-content-between align-items-center flex-row bg-white">
+            <h4 class="fw-bold m-0 text-brand-black">
+                <i class="fa-solid fa-mobile-screen-button me-2 text-secondary"></i> Reporte Arqueo de Celulares
             </h4>
             
             {% if current_user.rol == 'admin' %}
@@ -38,13 +38,13 @@
         <div class="card bg-white p-5 border shadow-sm rounded-4 printable-document" style="border-color: #E5E7EB !important;">
             
             <!-- Encabezado Ticket / Documento Contable -->
-            <div class="text-center mb-5 pb-3 border-bottom" style="border-color: #CBD5E1 !important;">
-                <div class="d-inline-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 48px; height: 48px; border-radius: 12px; background: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 50%, #CBD5E1 100%); border: 1px solid #CBD5E1;">
-                    <i class="fa-solid fa-mobile-screen fs-3" style="color: #1A1A1A;"></i>
+            <div class="text-center mb-5 pb-3 border-bottom" style="border-color: var(--border-default) !important;">
+                <div class="d-inline-flex align-items-center justify-content-center mb-2 shadow-sm" style="width: 48px; height: 48px; border-radius: 12px; background: var(--sidebar-active-bg); border: 1px solid var(--border-default);">
+                    <i class="fa-solid fa-mobile-screen fs-3" style="color: var(--brand-primary);"></i>
                 </div>
-                <h1 class="fw-bold mb-0 brand-title" style="letter-spacing: 0.12em; color: #0F172A;">LIFESTORE</h1>
-                <p class="brand-subtitle mb-2" style="letter-spacing: 0.25em; font-size: 0.72rem; color: #64748B;">CELULARES</p>
-                <p class="fw-bold mb-2" style="color: #0F172A; margin-top: 2px;">NIT: 1013679035-0</p>
+                <h1 class="fw-bold mb-0 brand-title" style="font-size: 2rem; letter-spacing: 0.05em;">PHONE STORE DC</h1>
+                <p class="brand-subtitle mb-2" style="letter-spacing: 0.15em; font-size: 0.72rem;">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
+                <p class="fw-bold font-mono mb-2" style="margin-top: 2px;">NIT: 1013679035-0</p>
                 <h4 class="text-secondary fw-semibold">INFORME CONTABLE DE CIERRE DE CAJA DE CELULARES</h4>
                 <p class="mb-0 text-secondary">
                     Período: <strong>{{ fecha_inicio }}</strong> hasta <strong>{{ fecha_fin }}</strong>
@@ -52,34 +52,34 @@
                     Generado el: <strong>{{ fecha_generacion }}</strong>
                 </p>
                 {% if current_user.rol != 'admin' %}
-                    <p class="mb-0 fw-bold" style="color: #0F172A;">Usuario Solicitante: {{ current_user.nombre }}</p>
+                    <p class="mb-0 fw-bold text-brand-black">Usuario Solicitante: {{ current_user.nombre }}</p>
                 {% endif %}
             </div>
 
             <!-- Resumen Consolidado de Totales -->
-            <h5 class="fw-bold mb-3" style="color: #0F172A;">📍 Resumen General del Período Recaudado</h5>
+            <h5 class="fw-bold mb-3 text-brand-black">📍 Resumen General del Período Recaudado</h5>
             <div class="row g-3 mb-5 resumen-totales justify-content-center">
                 <div class="col-12 col-md-4">
-                    <div class="card p-3 border rounded shadow-sm text-center h-100 bg-white" style="border-color: #E5E7EB !important; border-top: 3px solid #1A1A1A !important;">
+                    <div class="card p-3 border rounded shadow-sm text-center h-100 bg-white financial-total-box">
                         <small class="fw-bold text-uppercase d-block mb-1 text-muted" style="font-size: 0.72rem; letter-spacing: 0.05em;">Venta Total Celulares</small>
-                        <h4 class="mb-0 fw-bold font-mono" style="color: #0F172A;">
+                        <h4 class="mb-0 fw-bold font-mono totalizer-value">
                             ${{ (resumen.total_recaudado_neto)|cop }}
                         </h4>
                         <small class="d-block mt-1 text-muted" style="font-size:0.7rem;">Efectivo + Transferencias</small>
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
-                    <div class="card p-3 border rounded shadow-sm bg-white text-center h-100" style="border-color: #E5E7EB !important; border-top: 3px solid #475569 !important;">
+                    <div class="card p-3 border rounded shadow-sm bg-white text-center h-100" style="border-top: 3px solid var(--brand-secondary) !important;">
                         <small class="text-secondary fw-bold text-uppercase d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Efectivo Recaudado</small>
-                        <h4 class="mb-0 fw-bold font-mono" style="color: #0F172A;">
+                        <h4 class="mb-0 fw-bold font-mono text-brand-black">
                             ${{ (resumen.total_efectivo)|cop }}
                         </h4>
                     </div>
                 </div>
                 <div class="col-12 col-md-4">
-                    <div class="card p-3 border rounded shadow-sm bg-white text-center h-100" style="border-color: #E5E7EB !important; border-top: 3px solid #94A3B8 !important;">
+                    <div class="card p-3 border rounded shadow-sm bg-white text-center h-100" style="border-top: 3px solid var(--brand-primary) !important;">
                         <small class="text-secondary fw-bold text-uppercase d-block mb-1" style="font-size: 0.72rem; letter-spacing: 0.05em;">Transferencias Recaudadas</small>
-                        <h4 class="mb-0 fw-bold font-mono" style="color: #0F172A;">
+                        <h4 class="mb-0 fw-bold font-mono text-brand-black">
                             ${{ (resumen.total_transferencia)|cop }}
                         </h4>
                     </div>
@@ -87,16 +87,16 @@
             </div>
 
             <!-- Tabla Desglosada Registro a Registro -->
-            <h5 class="fw-bold mb-3 border-bottom pb-2" style="color: #0F172A; border-color: #CBD5E1 !important;">📋 Desglose Analítico por Cierres de Día</h5>
+            <h5 class="fw-bold mb-3 border-bottom pb-2 text-brand-black" style="border-color: var(--border-default) !important;">📋 Desglose Analítico por Cierres de Día</h5>
             <div class="table-responsive">
-                <table class="table table-bordered table-sm fw-semibold mb-0 table-hover align-middle bg-white" style="border-color: #E5E7EB;">
-                    <thead class="text-center text-uppercase" style="font-size: 0.80rem; background-color: #FFFFFF !important; color: #64748B !important; border-bottom: 2px solid #CBD5E1 !important;">
+                <table class="table table-bordered table-sm fw-semibold mb-0 table-hover align-middle" style="border-color: var(--border-default);">
+                    <thead class="text-center text-uppercase" style="font-size: 0.80rem; background-color: var(--bg-subtle); color: var(--text-secondary); border-bottom: 2px solid var(--border-default);">
                         <tr>
-                            <th width="15%" style="color: #64748B; border-bottom: 2px solid #CBD5E1;">Fecha</th>
-                            <th width="25%" style="color: #64748B; border-bottom: 2px solid #CBD5E1;">Cajero(a)</th>
-                            <th width="20%" style="color: #64748B; border-bottom: 2px solid #CBD5E1;">Efectivo</th>
-                            <th width="20%" style="color: #64748B; border-bottom: 2px solid #CBD5E1;">Transferencia</th>
-                            <th width="20%" style="color: #0F172A; border-bottom: 2px solid #CBD5E1;">Venta Total</th>
+                            <th width="15%" style="border-bottom: 2px solid var(--border-default);">Fecha</th>
+                            <th width="25%" style="border-bottom: 2px solid var(--border-default);">Cajero(a)</th>
+                            <th width="20%" style="border-bottom: 2px solid var(--border-default);">Efectivo</th>
+                            <th width="20%" style="border-bottom: 2px solid var(--border-default);">Transferencia</th>
+                            <th width="20%" style="color: var(--text-primary); border-bottom: 2px solid var(--border-default);">Venta Total</th>
                         </tr>
                     </thead>
                     <tbody style="font-size: 0.9rem;">
@@ -218,10 +218,18 @@
 
 <style>
 @media print {
-    body {
-        background-color: white !important;
+    html, html.dark, body, .dark body {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
         margin: 0; padding: 0;
         font-size: 11pt;
+    }
+    .printable-document, .card, .bg-white, .bg-light, .table, .table td, .table th {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        box-shadow: none !important;
     }
     main > nav, header, footer, .sidebar, .d-print-none {
         display: none !important;

@@ -1,21 +1,21 @@
-import subprocess
+"""Genera los iconos PWA (any y maskable), Apple Touch Icon y favicons (16x16, 32x32, 48x48, .ico) para PHONE STORE DC."""
 import os
+import subprocess
 from PIL import Image
 
-# 1. Creamos el SVG para el PWA Icon de alta gama (512x512)
-pwa_svg_content = """<!DOCTYPE html>
+EDGE_EXE = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+
+# Icono PWA cuadrado redondeado (512x512) con ADN visual exacto de PHONE STORE DC
+PWA_ANY_HTML = """<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    width: 512px;
-    height: 512px;
+    width: 512px; height: 512px;
     background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     overflow: hidden;
   }
 </style>
@@ -23,93 +23,123 @@ pwa_svg_content = """<!DOCTYPE html>
 <body>
   <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <!-- Background Obsidian Metallic Gradient -->
-      <radialGradient id="bgGrad" cx="50%" cy="38%" r="68%">
-        <stop offset="0%" stop-color="#1e293b" />
-        <stop offset="55%" stop-color="#0f172a" />
-        <stop offset="100%" stop-color="#05080f" />
-      </radialGradient>
-
-      <!-- Outer Metallic Border -->
-      <linearGradient id="borderGrad" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#94a3b8" stop-opacity="0.8" />
-        <stop offset="50%" stop-color="#334155" stop-opacity="0.3" />
-        <stop offset="100%" stop-color="#cbd5e1" stop-opacity="0.7" />
+      <linearGradient id="bgDark" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="65%" stop-color="#0B0F19" />
+        <stop offset="100%" stop-color="#1E3A8A" />
       </linearGradient>
-
-      <!-- Silver Metallic Apple Gradient -->
-      <linearGradient id="appleSilver" x1="15%" y1="10%" x2="85%" y2="90%">
-        <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="25%" stop-color="#F1F5F9" />
-        <stop offset="50%" stop-color="#CBD5E1" />
-        <stop offset="75%" stop-color="#94A3B8" />
-        <stop offset="100%" stop-color="#64748B" />
+      <linearGradient id="ringGrad" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#38BDF8" stop-opacity="0.75" />
+        <stop offset="50%" stop-color="#2563EB" stop-opacity="0.55" />
+        <stop offset="100%" stop-color="#E2E8F0" stop-opacity="0.35" />
       </linearGradient>
-
-      <!-- Drop Shadows -->
-      <filter id="iconGlow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="10" stdDeviation="16" flood-color="#000000" flood-opacity="0.75" />
-        <feDropShadow dx="0" dy="2" stdDeviation="4" flood-color="#FFFFFF" flood-opacity="0.25" />
-      </filter>
-
-      <filter id="textShadow" x="-20%" y="-20%" width="140%" height="140%">
-        <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#000000" flood-opacity="0.9" />
-      </filter>
+      <linearGradient id="blueAccent" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#2563EB" />
+        <stop offset="100%" stop-color="#38BDF8" />
+      </linearGradient>
     </defs>
 
-    <!-- App Icon Base Squircle -->
-    <rect x="16" y="16" width="480" height="480" rx="105" fill="url(#bgGrad)" stroke="url(#borderGrad)" stroke-width="4.5" />
+    <!-- Squircle base de alto contraste (nítido en fondos claros y oscuros) -->
+    <rect x="16" y="16" width="480" height="480" rx="108" fill="url(#bgDark)" stroke="url(#ringGrad)" stroke-width="5" />
+    <rect x="24" y="24" width="464" height="464" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5" />
 
-    <!-- Subtle Inner Glow Ring -->
-    <rect x="21" y="21" width="470" height="470" rx="100" fill="none" stroke="#FFFFFF" stroke-opacity="0.08" stroke-width="1.5" />
+    <!-- Marco Smartphone minimalista inspirado en LOGO (2).png -->
+    <g transform="translate(14, 12) scale(0.94)">
+      <path d="M222 108 H134 C118 108 106 120 106 136 V346 C106 362 118 374 134 374 H218 C234 374 246 362 246 346 V324"
+            stroke="#F8FAFC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M246 148 V136 C246 120 234 108 222 108"
+            stroke="#F8FAFC" stroke-width="14" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <!-- Notch / cámara superior -->
+      <rect x="154" y="114" width="42" height="10" rx="5" fill="#F8FAFC" />
 
-    <!-- Apple Metallic Icon (Center) -->
-    <g transform="translate(156, 82) scale(12.5)" filter="url(#iconGlow)">
-      <!-- Leaf -->
-      <path d="M15.22 6.13c.69-.84 1.15-2.01.99-3.18-1.01.04-2.2.66-2.91 1.5-.63.73-1.18 1.9-1.02 3.03 1.12.09 2.25-.51 2.94-1.35z"
-            fill="url(#appleSilver)" />
-      <!-- Body -->
-      <path d="M16.14 7.62c-1.57-.09-2.91.9-3.67.9-.76 0-1.89-.86-3.12-.84-1.6.02-3.08.93-3.9 2.37-1.68 2.89-.43 7.17 1.2 9.51.8 1.14 1.74 2.41 2.99 2.36 1.21-.05 1.66-.77 3.12-.77 1.46 0 1.88.77 3.14.75 1.29-.02 2.11-1.16 2.89-2.31.91-1.32 1.29-2.6 1.31-2.67-.03-.01-2.52-.96-2.54-3.83-.02-2.39 1.95-3.53 2.05-3.6-1.12-1.64-2.85-1.82-3.47-1.87z"
-            fill="url(#appleSilver)" />
+      <!-- Tipografía condensed PHONE / STORE / DC centrada dentro del marco -->
+      <text x="164" y="226"
+            font-family="Arial Narrow, Impact, 'Segoe UI', sans-serif"
+            font-size="76" font-weight="900" letter-spacing="0.5" fill="#FFFFFF">PHONE</text>
+      <text x="208" y="294"
+            font-family="Arial Narrow, 'Segoe UI', sans-serif"
+            font-size="62" font-weight="700" letter-spacing="1.5" fill="#E2E8F0">STORE</text>
+
+      <!-- Doble barra azul eléctrica + DC -->
+      <rect x="252" y="318" width="66" height="8" rx="4" fill="url(#blueAccent)" />
+      <rect x="276" y="338" width="42" height="8" rx="4" fill="url(#blueAccent)" />
+      <text x="330" y="354"
+            font-family="Arial Narrow, 'Segoe UI', sans-serif"
+            font-size="48" font-weight="800" fill="#38BDF8">DC</text>
     </g>
 
-    <!-- Typography: LIFESTORE Brand -->
-    <text x="256" y="410"
-          text-anchor="middle"
-          font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="38"
-          font-weight="800"
-          letter-spacing="7"
-          fill="#F8FAFC"
-          filter="url(#textShadow)">LIFESTORE</text>
-
-    <!-- Subtitle: CELULARES -->
-    <text x="256" y="442"
-          text-anchor="middle"
-          font-family="-apple-system, BlinkMacSystemFont, 'SF Pro Display', 'Segoe UI', Roboto, Helvetica, Arial, sans-serif"
-          font-size="14"
-          font-weight="600"
-          letter-spacing="9"
-          fill="#94A3B8">CELULARES</text>
+    <!-- Descriptor inferior -->
+    <text x="256" y="426" text-anchor="middle"
+          font-family="'Segoe UI', Arial, sans-serif"
+          font-size="14.5" font-weight="700" letter-spacing="2.4" fill="#94A3B8">TECNOLOGÍA, CELULARES Y ACCESORIOS</text>
   </svg>
 </body>
 </html>
 """
 
-# 2. Creamos el SVG para Favicon de alta definición (64x64, sin texto, isotipo puro con contraste absoluto)
-favicon_svg_content = """<!DOCTYPE html>
+# Versión Maskable (fondo completo sin esquinas recortadas, contenido dentro de zona segura 72%)
+PWA_MASKABLE_HTML = """<!DOCTYPE html>
 <html>
 <head>
 <meta charset="utf-8">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
   html, body {
-    width: 64px;
-    height: 64px;
+    width: 512px; height: 512px;
+    background: #0B0F19;
+    display: flex; align-items: center; justify-content: center;
+    overflow: hidden;
+  }
+</style>
+</head>
+<body>
+  <svg width="512" height="512" viewBox="0 0 512 512" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <defs>
+      <linearGradient id="bgFull" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="65%" stop-color="#0B0F19" />
+        <stop offset="100%" stop-color="#1E3A8A" />
+      </linearGradient>
+      <linearGradient id="blueAccentM" x1="0%" y1="0%" x2="100%" y2="0%">
+        <stop offset="0%" stop-color="#2563EB" />
+        <stop offset="100%" stop-color="#38BDF8" />
+      </linearGradient>
+    </defs>
+    <rect x="0" y="0" width="512" height="512" fill="url(#bgFull)" />
+    <g transform="translate(86, 86) scale(0.68)">
+      <path d="M222 108 H134 C118 108 106 120 106 136 V346 C106 362 118 374 134 374 H218 C234 374 246 362 246 346 V324"
+            stroke="#F8FAFC" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <path d="M246 148 V136 C246 120 234 108 222 108"
+            stroke="#F8FAFC" stroke-width="15" stroke-linecap="round" stroke-linejoin="round" fill="none"/>
+      <rect x="154" y="114" width="42" height="10" rx="5" fill="#F8FAFC" />
+      <text x="164" y="226"
+            font-family="Arial Narrow, Impact, 'Segoe UI', sans-serif"
+            font-size="76" font-weight="900" letter-spacing="0.5" fill="#FFFFFF">PHONE</text>
+      <text x="208" y="294"
+            font-family="Arial Narrow, 'Segoe UI', sans-serif"
+            font-size="62" font-weight="700" letter-spacing="1.5" fill="#E2E8F0">STORE</text>
+      <rect x="252" y="318" width="66" height="8" rx="4" fill="url(#blueAccentM)" />
+      <rect x="276" y="338" width="42" height="8" rx="4" fill="url(#blueAccentM)" />
+      <text x="330" y="354"
+            font-family="Arial Narrow, 'Segoe UI', sans-serif"
+            font-size="48" font-weight="800" fill="#38BDF8">DC</text>
+    </g>
+  </svg>
+</body>
+</html>
+"""
+
+# Favicon ultra nítido (64x64) pensado para leerse perfecto en 16x16, 32x32 y 48x48 tanto en pestañas claras como oscuras
+FAVICON_HTML = """<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<style>
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+  html, body {
+    width: 64px; height: 64px;
     background: transparent;
-    display: flex;
-    align-items: center;
-    justify-content: center;
+    display: flex; align-items: center; justify-content: center;
     overflow: hidden;
   }
 </style>
@@ -117,109 +147,74 @@ favicon_svg_content = """<!DOCTYPE html>
 <body>
   <svg width="64" height="64" viewBox="0 0 64 64" fill="none" xmlns="http://www.w3.org/2000/svg">
     <defs>
-      <!-- Base badge gradient for ultra sharp tab visibility -->
-      <radialGradient id="tabBadgeGrad" cx="50%" cy="40%" r="65%">
-        <stop offset="0%" stop-color="#1e293b" />
-        <stop offset="100%" stop-color="#0a0f18" />
-      </radialGradient>
-
-      <!-- Silver Apple -->
-      <linearGradient id="tabAppleSilver" x1="15%" y1="10%" x2="85%" y2="90%">
-        <stop offset="0%" stop-color="#FFFFFF" />
-        <stop offset="40%" stop-color="#E2E8F0" />
-        <stop offset="80%" stop-color="#94A3B8" />
-        <stop offset="100%" stop-color="#64748B" />
-      </linearGradient>
-
-      <linearGradient id="tabBorder" x1="0%" y1="0%" x2="100%" y2="100%">
-        <stop offset="0%" stop-color="#cbd5e1" stop-opacity="0.8" />
-        <stop offset="100%" stop-color="#475569" stop-opacity="0.4" />
+      <linearGradient id="favBg" x1="0%" y1="0%" x2="100%" y2="100%">
+        <stop offset="0%" stop-color="#0F172A" />
+        <stop offset="100%" stop-color="#1E3A8A" />
       </linearGradient>
     </defs>
-
-    <!-- Dark metallic squircle badge with metallic edge -->
-    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#tabBadgeGrad)" stroke="url(#tabBorder)" stroke-width="1.5" />
-
-    <!-- Pure crisp metallic Apple (Fills 75% of badge, perfectly readable even at 16x16) -->
-    <g transform="translate(18, 10) scale(1.75)">
-      <!-- Leaf -->
-      <path d="M15.22 6.13c.69-.84 1.15-2.01.99-3.18-1.01.04-2.2.66-2.91 1.5-.63.73-1.18 1.9-1.02 3.03 1.12.09 2.25-.51 2.94-1.35z"
-            fill="url(#tabAppleSilver)" />
-      <!-- Body -->
-      <path d="M16.14 7.62c-1.57-.09-2.91.9-3.67.9-.76 0-1.89-.86-3.12-.84-1.6.02-3.08.93-3.9 2.37-1.68 2.89-.43 7.17 1.2 9.51.8 1.14 1.74 2.41 2.99 2.36 1.21-.05 1.66-.77 3.12-.77 1.46 0 1.88.77 3.14.75 1.29-.02 2.11-1.16 2.89-2.31.91-1.32 1.29-2.6 1.31-2.67-.03-.01-2.52-.96-2.54-3.83-.02-2.39 1.95-3.53 2.05-3.6-1.12-1.64-2.85-1.82-3.47-1.87z"
-            fill="url(#tabAppleSilver)" />
-    </g>
+    <!-- Borde sutil azul/plata para que destaque sobre pestañas blancas Y negras -->
+    <rect x="2" y="2" width="60" height="60" rx="15" fill="url(#favBg)" stroke="#38BDF8" stroke-width="2" stroke-opacity="0.85" />
+    <!-- Silueta de teléfono + monograma DC + barra azul -->
+    <rect x="11" y="12" width="22" height="40" rx="5" stroke="#FFFFFF" stroke-width="3.5" fill="none" />
+    <line x1="19" y1="16" x2="25" y2="16" stroke="#38BDF8" stroke-width="2.5" stroke-linecap="round" />
+    <text x="27" y="42" font-family="Arial Narrow, Impact, sans-serif" font-size="24" font-weight="900" fill="#FFFFFF">DC</text>
+    <rect x="28" y="46" width="24" height="4" rx="2" fill="#38BDF8" />
   </svg>
 </body>
 </html>
 """
 
-temp_pwa = 'temp_pwa.html'
-temp_fav = 'temp_fav.html'
 
-with open(temp_pwa, 'w', encoding='utf-8') as f:
-    f.write(pwa_svg_content)
+def render_html_to_png(html_str, out_path, width, height):
+    temp_html = os.path.abspath('_tmp_asset_render.html')
+    with open(temp_html, 'w', encoding='utf-8') as f:
+        f.write(html_str)
+    try:
+        cmd = [
+            EDGE_EXE,
+            '--headless',
+            '--disable-gpu',
+            f'--window-size={width},{height}',
+            '--hide-scrollbars',
+            '--default-background-color=00000000',
+            f'--screenshot={os.path.abspath(out_path)}',
+            'file:///' + temp_html.replace('\\', '/'),
+        ]
+        subprocess.run(cmd, check=True)
+    finally:
+        if os.path.exists(temp_html):
+            os.remove(temp_html)
 
-with open(temp_fav, 'w', encoding='utf-8') as f:
-    f.write(favicon_svg_content)
 
-edge_exe = r'C:\Program Files (x86)\Microsoft\Edge\Application\msedge.exe'
+if __name__ == '__main__':
+    os.makedirs('static/img/icons', exist_ok=True)
 
-# Render 512x512 PWA Icon
-out_512 = os.path.abspath('static/img/icons/icon-512x512.png')
-cmd_512 = [
-    edge_exe,
-    '--headless',
-    '--disable-gpu',
-    '--window-size=512,512',
-    '--hide-scrollbars',
-    '--default-background-color=00000000',
-    f'--screenshot={out_512}',
-    'file:///' + os.path.abspath(temp_pwa).replace('\\', '/')
-]
-subprocess.run(cmd_512, check=True)
-print('Generated 512x512 icon successfully.')
+    out_512 = 'static/img/icons/icon-512x512.png'
+    out_512_mask = 'static/img/icons/icon-512x512-maskable.png'
+    out_fav64 = '_tmp_fav64.png'
 
-# Render Favicon 64x64
-out_fav64 = os.path.abspath('temp_fav64.png')
-cmd_fav = [
-    edge_exe,
-    '--headless',
-    '--disable-gpu',
-    '--window-size=64,64',
-    '--hide-scrollbars',
-    '--default-background-color=00000000',
-    f'--screenshot={out_fav64}',
-    'file:///' + os.path.abspath(temp_fav).replace('\\', '/')
-]
-subprocess.run(cmd_fav, check=True)
-print('Generated 64x64 favicon temp successfully.')
+    render_html_to_png(PWA_ANY_HTML, out_512, 512, 512)
+    render_html_to_png(PWA_MASKABLE_HTML, out_512_mask, 512, 512)
+    render_html_to_png(FAVICON_HTML, out_fav64, 64, 64)
 
-# Resize using high-quality Lanczos with Pillow
-im512 = Image.open(out_512)
-# 192x192 PWA
-im192 = im512.resize((192, 192), Image.Resampling.LANCZOS)
-im192.save('static/img/icons/icon-192x192.png', 'PNG')
-print('Generated 192x192 icon successfully.')
+    im512 = Image.open(out_512)
+    im512.resize((192, 192), Image.Resampling.LANCZOS).save('static/img/icons/icon-192x192.png', 'PNG', optimize=True)
+    im512.resize((180, 180), Image.Resampling.LANCZOS).save('static/img/icons/apple-touch-icon.png', 'PNG', optimize=True)
 
-# Apple touch icon 180x180
-im180 = im512.resize((180, 180), Image.Resampling.LANCZOS)
-im180.save('static/img/icons/apple-touch-icon.png', 'PNG')
-print('Generated apple-touch-icon.png successfully.')
+    im512_mask = Image.open(out_512_mask)
+    im512_mask.resize((192, 192), Image.Resampling.LANCZOS).save('static/img/icons/icon-192x192-maskable.png', 'PNG', optimize=True)
 
-# Multi-resolution ICO (16x16, 32x32, 48x48)
-im_fav = Image.open(out_fav64)
-fav16 = im_fav.resize((16, 16), Image.Resampling.LANCZOS)
-fav32 = im_fav.resize((32, 32), Image.Resampling.LANCZOS)
-fav48 = im_fav.resize((48, 48), Image.Resampling.LANCZOS)
+    im_fav = Image.open(out_fav64)
+    fav16 = im_fav.resize((16, 16), Image.Resampling.LANCZOS)
+    fav32 = im_fav.resize((32, 32), Image.Resampling.LANCZOS)
+    fav48 = im_fav.resize((48, 48), Image.Resampling.LANCZOS)
 
-fav32.save('static/favicon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48)])
-fav32.save('static/favicon-32x32.png', 'PNG')
-fav16.save('static/favicon-16x16.png', 'PNG')
-print('Generated favicon.ico and favicon-32x32.png successfully.')
+    fav16.save('static/favicon-16x16.png', 'PNG', optimize=True)
+    fav32.save('static/favicon-32x32.png', 'PNG', optimize=True)
+    fav48.save('static/favicon-48x48.png', 'PNG', optimize=True)
+    fav48.save('static/favicon.ico', format='ICO', sizes=[(16, 16), (32, 32), (48, 48)])
 
-# Cleanup temp files
-for p in [temp_pwa, temp_fav, out_fav64]:
-    if os.path.exists(p):
-        os.remove(p)
-print('All icons generated with high precision.')
+    if os.path.exists(out_fav64):
+        os.remove(out_fav64)
+
+    print('PWA icons & favicons for PHONE STORE DC generated successfully.')

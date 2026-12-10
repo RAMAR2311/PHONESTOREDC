@@ -4,9 +4,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ticket de Compra #{{ venta.id }} - LifeStore - Celulares</title>
-    <!-- Incluir solo la fuente base "Roboto Mono" (Letra de ticketera 80mm) -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Ticket de Compra #{{ venta.id }} - PHONE STORE DC</title>
+    <!-- Tipografías oficiales PHONE STORE DC + Monoespaciado tabular para ticket 58mm/80mm -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <style>
         body {
             background-color: #FFFFFF;
@@ -15,7 +15,8 @@
             padding: 30px;
             display: flex;
             justify-content: center;
-            font-family: 'Roboto Mono', monospace, sans-serif;
+            font-family: 'JetBrains Mono', 'Inter', monospace, sans-serif;
+            font-variant-numeric: tabular-nums;
         }
 
         .ticket {
@@ -145,6 +146,9 @@
                 overflow: visible !important;
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
             }
 
             body {
@@ -155,6 +159,8 @@
             }
 
             .ticket {
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
                 box-shadow: none !important;
                 max-width: 100% !important;
                 padding: 0 !important;
@@ -167,6 +173,7 @@
             * {
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
+                background: transparent !important;
                 color: #000000 !important;
                 box-shadow: none !important;
                 text-shadow: none !important;
@@ -203,16 +210,16 @@
                 <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}"
                     style="max-height: 52px; max-width: 170px; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(140%);">
                 {% else %}
-                <img src="{{ url_for('static', filename='img/lifestore_logo_print.png') }}" alt="LifeStore"
-                    style="max-height: 52px; max-width: 170px; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(150%);">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC"
+                    style="max-height: 54px; max-width: 170px; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(150%);">
                 {% endif %}
             </div>
             <div
-                style="font-size: 1.1rem; font-weight: 800; letter-spacing: 0.08em; text-transform: uppercase; margin-bottom: 2px;">
-                {{ (sede.nombre_comercial or sede.nombre or 'LIFESTORE')|upper }}</div>
+                style="font-family: 'Barlow Condensed', sans-serif; font-size: 1.35rem; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; margin-bottom: 2px;">
+                {{ (sede.nombre_comercial or sede.nombre or 'PHONE STORE DC')|upper }}</div>
             <p
-                style="font-size: 0.72rem; font-weight: 700; margin: 0 0 3px 0; letter-spacing: 0.15em; text-transform: uppercase;">
-                VENTA DE CELULARES &amp; TECNOLOGÍA</p>
+                style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.68rem; font-weight: 600; margin: 0 0 4px 0; letter-spacing: 0.15em; text-transform: uppercase;">
+                TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
             <p style="font-size: 0.78rem; font-weight: bold; margin: 0 0 3px 0; letter-spacing: 0.5px;">NIT: {{
                 (sede.nit if sede and sede.nit else '1013679035-0') }}</p>
             {% if sede and sede.direccion %}
@@ -421,7 +428,7 @@
                 reparado, se realizará el cambio del mismo. El tiempo máximo de reparación es de hasta 15 días hábiles,
                 de conformidad con la Ley 1480 de 2011.
             </p>
-            <p style="font-size: 0.8rem; margin-top: 5px;">Soporte: contacto@lifestore.com</p>
+            <p style="font-size: 0.8rem; margin-top: 5px;">Soporte: contacto@phonestoredc.com</p>
             <p style="font-size: 0.7rem; color: #666; margin-top: 10px; font-weight: bold;">Aliado tecnológico ZENIC
                 S.A.S.</p>
         </div>
@@ -438,7 +445,7 @@
                 {% set phone = '57' ~ phone %}
                 {% endif %}
                 {% set doc_link = public_url if (public_url is defined and public_url) else request.url %}
-                {% set mensaje = "Hola " ~ venta.cliente.nombre ~ "! Aquí tienes tu factura digital de LifeStore - Celulares: " ~ doc_link %}
+                {% set mensaje = "Hola " ~ venta.cliente.nombre ~ "! Aquí tienes tu factura digital de PHONE STORE DC: " ~ doc_link %}
                 <a href="https://wa.me/{{ phone }}?text={{ mensaje|urlencode }}" target="_blank"
                     class="btn-print btn-wa"
                     style="flex: 1; background-color: #25D366; border-color: #25D366; text-decoration: none; text-align: center; display: flex; align-items: center; justify-content: center; margin-top: 20px;">

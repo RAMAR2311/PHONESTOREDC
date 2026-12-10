@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>Comprobante de Cierre / Arqueo {{ fecha }} - {{ (sede.nombre_comercial or sede.nombre) if sede else sucursal }}</title>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
         :root {
@@ -69,12 +69,23 @@
         }
 
         .brand-title {
-            font-size: 1.35rem;
-            font-weight: 800;
-            letter-spacing: -0.02em;
+            font-family: 'Barlow Condensed', 'Inter', sans-serif;
+            font-size: 1.5rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
             margin: 0;
             color: var(--primary);
-            line-height: 1.15;
+            line-height: 1.1;
+        }
+        .brand-descriptor {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 0.65rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--muted);
+            margin: 2px 0 3px 0;
         }
 
         .brand-meta {
@@ -269,18 +280,36 @@
                 size: letter portrait;
                 margin: 8mm;
             }
-            body {
+            html, body {
                 background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
                 padding: 0 !important;
                 margin: 0 !important;
                 display: block !important;
             }
             .sheet-container {
+                background: #FFFFFF !important;
+                color: #000000 !important;
                 max-width: 100% !important;
                 width: 100% !important;
                 padding: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
+            }
+            * {
+                color: #000000 !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+            .items-table thead th {
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
+                border-top: 1.5px solid #000000 !important;
+                border-bottom: 1.5px solid #000000 !important;
+            }
+            .meta-grid, .payments-block {
+                background: #FFFFFF !important;
             }
             .btn-toolbar, .d-print-none {
                 display: none !important;
@@ -297,10 +326,11 @@
             {% if sede and sede.logo_url %}
                 <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}" class="brand-logo">
             {% else %}
-                <img src="{{ url_for('static', filename='img/lifestore_logo_print.png') }}" alt="LifeStore" class="brand-logo" onerror="this.style.display='none';">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
             {% endif %}
 
-            <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else sucursal)).upper() }}</h1>
+            <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper() }}</h1>
+            <p class="brand-descriptor">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
 
             <div class="brand-meta">
                 {% if sede and sede.nit %}<div><strong>NIT / CC:</strong> {{ sede.nit }}</div>{% endif %}

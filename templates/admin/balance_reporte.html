@@ -26,11 +26,11 @@
         <div class="card bg-white p-5 border-0 shadow-sm rounded-4 printable-document">
             
             <!-- Cabecera Oficial -->
-            <div class="text-center mb-5 pb-4 border-bottom d-print-block" style="border-color: #CBD5E1 !important;">
-                <h2 class="fw-bold brand-title mb-0" style="font-size: 1.8rem; letter-spacing: 0.12em; color: #0F172A;">LIFESTORE</h2>
-                <p class="brand-subtitle mb-2" style="font-size: 0.72rem; letter-spacing: 0.25em; color: #64748B;">CELULARES</p>
-                <p class="fw-bold mb-2" style="color: #0F172A; margin-top: 2px;">NIT: 1013679035-0</p>
-                <div class="badge px-3 py-2 text-uppercase mb-2" style="background-color: #1A1A1A; color: #fff; letter-spacing: 1px;">
+            <div class="text-center mb-5 pb-4 border-bottom d-print-block" style="border-color: var(--border-default) !important;">
+                <h2 class="fw-bold brand-title mb-0" style="font-size: 2rem; letter-spacing: 0.05em;">PHONE STORE DC</h2>
+                <p class="brand-subtitle mb-2" style="font-size: 0.72rem; letter-spacing: 0.15em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
+                <p class="fw-bold font-mono mb-2" style="margin-top: 2px;">NIT: 1013679035-0</p>
+                <div class="badge px-3 py-2 text-uppercase mb-2" style="background-color: var(--brand-anchor); color: var(--bg-canvas); letter-spacing: 1px;">
                     SEDE: TIENDA PRINCIPAL
                 </div>
                 <h4 class="text-brand-black fw-bold mb-1">ESTADO DE RESULTADOS CONTABLE</h4>
@@ -62,9 +62,9 @@
                         <td class="text-end text-primary fw-bold">+${{ (datos.ventas_retoma)|cop }}</td>
                     </tr>
 
-                    <tr class="border-top text-brand-black fw-bolder bg-light">
+                    <tr class="border-top text-brand-black fw-bolder bg-light totalizer-row">
                         <td class="p-3">Σ TOTAL INGRESOS OPERACIONALES (VENTAS BRUTAS)</td>
-                        <td class="text-end p-3 text-success fs-5">${{ (datos.total_ingresos)|cop }}</td>
+                        <td class="text-end p-3 fs-5 totalizer-value">${{ (datos.total_ingresos)|cop }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -100,9 +100,9 @@
                         <td>Costos Indirectos Permanentes</td>
                         <td class="text-danger text-end">-${{ (datos.costos_indirectos)|cop }}</td>
                     </tr>
-                    <tr class="border-top text-brand-black fw-bolder bg-light">
+                    <tr class="border-top text-brand-black fw-bolder bg-light totalizer-row">
                         <td class="p-3">Σ TOTAL SALIDAS Y DEDUCCIONES</td>
-                        <td class="text-danger text-end p-3 fs-5">-${{ (datos.total_salidas)|cop }}</td>
+                        <td class="text-danger text-end p-3 fs-5 font-mono tabular-nums">-${{ (datos.total_salidas)|cop }}</td>
                     </tr>
                 </tbody>
             </table>
@@ -168,9 +168,9 @@
                                         <td class="fw-bold">Cuentas por Cobrar (Cartera Clientes)</td>
                                         <td class="text-end fw-bold text-primary">${{ (datos.cartera_clientes)|cop }}</td>
                                     </tr>
-                                    <tr class="border-top bg-white fw-bolder">
+                                    <tr class="border-top bg-white fw-bolder totalizer-row">
                                         <td class="p-2">TOTAL ACTIVOS REGISTRADOS</td>
-                                        <td class="text-end p-2 text-primary fs-6">${{ (datos.total_activos)|cop }}</td>
+                                        <td class="text-end p-2 fs-6 totalizer-value">${{ (datos.total_activos)|cop }}</td>
                                     </tr>
                                 </tbody>
                             </table>
@@ -187,9 +187,9 @@
                                         <td class="fw-bold text-danger">Cuentas por Pagar (Proveedores)</td>
                                         <td class="text-end fw-bold text-danger">-${{ (datos.cuentas_por_pagar_proveedores)|cop }}</td>
                                     </tr>
-                                    <tr class="border-top bg-white fw-bolder">
+                                    <tr class="border-top bg-white fw-bolder totalizer-row">
                                         <td class="p-2">TOTAL PASIVOS EXIGIBLES</td>
-                                        <td class="text-end p-2 text-danger fs-6">-${{ (datos.total_pasivos)|cop }}</td>
+                                        <td class="text-end p-2 text-danger fs-6 font-mono tabular-nums">-${{ (datos.total_pasivos)|cop }}</td>
                                     </tr>
                                     <tr class="border-top">
                                         <td colspan="2" class="pt-3">
@@ -212,7 +212,7 @@
                     <hr class="w-100 border-dark border-1 opacity-100">
                     <p class="mb-0 fw-bold">Verificado y Autorizado</p>
                     <p class="text-muted small mb-0">{{ current_user.nombre }}</p>
-                    <p class="text-muted" style="font-size: 0.7rem;">Administración General - LifeStore</p>
+                    <p class="text-muted" style="font-size: 0.7rem;">Administración General - PHONE STORE DC</p>
                 </div>
             </div>
 
@@ -282,12 +282,19 @@
 /* ====== Estilos Exclusivos para PDF/Impresión del Reporte Financiero ====== */
 @media print {
     @page { margin: 1cm; }
-    body, html {
-        background-color: white !important;
+    html, html.dark, body, .dark body {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
         margin: 0 !important; 
         padding: 0 !important;
         font-size: 10pt !important;
-        color: black !important;
+        color: #000000 !important;
+    }
+    .printable-document, .card, .bg-white, .bg-light, .table, .table td, .table th {
+        background: #FFFFFF !important;
+        background-color: #FFFFFF !important;
+        color: #000000 !important;
+        box-shadow: none !important;
     }
     
     .container, main.container, .container-fluid {

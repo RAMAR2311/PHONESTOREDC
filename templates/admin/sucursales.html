@@ -126,7 +126,7 @@
 
                     <div class="mb-2">
                         <label class="form-label small fw-bold text-muted mb-1">Nombre Comercial (Cabecera Factura)</label>
-                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" placeholder="Ej: LifeStore - Celulares &amp; Tecnología">
+                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" placeholder="Ej: PHONE STORE DC — Tecnología, Celulares y Accesorios">
                     </div>
 
                     <div class="row g-2 mb-2">
@@ -327,7 +327,7 @@
                                                 <div class="row g-3">
                                                     <div class="col-md-6">
                                                         <label class="form-label small fw-bold text-muted mb-1">Nombre Comercial / Marca</label>
-                                                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" value="{{ s.nombre_comercial or '' }}" placeholder="Ej: LifeStore AS">
+                                                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" value="{{ s.nombre_comercial or '' }}" placeholder="Ej: PHONE STORE DC">
                                                     </div>
                                                     <div class="col-md-3">
                                                         <label class="form-label small fw-bold text-muted mb-1">NIT / Cédula</label>
@@ -452,57 +452,57 @@ select.form-select.pos-input option {
 }
 
 /* Normalización Dark Mode Obsidian & Silver Tech */
-[data-theme="dark"] .sucursal-tipo-select,
-[data-theme="dark"] select.form-select.pos-input {
+.dark .sucursal-tipo-select,
+.dark select.form-select.pos-input {
     background-color: #1e293b !important;
     color: #ffffff !important;
 }
-[data-theme="dark"] .sucursal-tipo-select option,
-[data-theme="dark"] select.form-select.pos-input option {
+.dark .sucursal-tipo-select option,
+.dark select.form-select.pos-input option {
     background-color: #1e293b !important;
     color: #ffffff !important;
 }
 
-[data-theme="dark"] .sede-type-card {
+.dark .sede-type-card {
     background: #0f172a !important;
     border-color: rgba(255, 255, 255, 0.15) !important;
     color: #f1f5f9 !important;
 }
-[data-theme="dark"] .sede-type-card .sede-title {
+.dark .sede-type-card .sede-title {
     color: #f8fafc !important;
 }
-[data-theme="dark"] .sede-type-card .sede-subtitle {
+.dark .sede-type-card .sede-subtitle {
     color: #94a3b8 !important;
 }
-[data-theme="dark"] .btn-check:checked + .sede-type-card {
+.dark .btn-check:checked + .sede-type-card {
     border-color: #38bdf8 !important;
     background: rgba(56, 189, 248, 0.15) !important;
     box-shadow: 0 4px 14px rgba(56, 189, 248, 0.22);
 }
-[data-theme="dark"] .btn-check:checked + .sede-type-card .sede-title {
+.dark .btn-check:checked + .sede-type-card .sede-title {
     color: #38bdf8 !important;
 }
-[data-theme="dark"] .btn-check:checked + .sede-type-card .sede-subtitle {
+.dark .btn-check:checked + .sede-type-card .sede-subtitle {
     color: #bae6fd !important;
 }
-[data-theme="dark"] .table tbody td div.text-dark {
+.dark .table tbody td div.text-dark {
     color: #f8fafc !important;
 }
-[data-theme="dark"] .modal-content {
+.dark .modal-content {
     background-color: #0b1120 !important;
     border: 1px solid rgba(255, 255, 255, 0.12) !important;
     color: #cbd5e1 !important;
 }
-[data-theme="dark"] .modal-header {
+.dark .modal-header {
     background-color: #070b14 !important;
     border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
-[data-theme="dark"] .modal-body,
-[data-theme="dark"] .modal-footer {
+.dark .modal-body,
+.dark .modal-footer {
     background-color: #0b1120 !important;
     border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
 }
-[data-theme="dark"] .modal-body .card {
+.dark .modal-body .card {
     background: rgba(15, 23, 42, 0.6) !important;
     border-color: rgba(255, 255, 255, 0.1) !important;
 }

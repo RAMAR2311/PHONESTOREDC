@@ -326,7 +326,7 @@ def create_app():
 
     @app.context_processor
     def inject_pago_servidor():
-        """Calcula el estado de pago mensual del Servidor Zenic (corte los días 30 de cada mes empezando desde hoy 30/11/2026)."""
+        """Calcula el estado de pago mensual del Servidor Zenic (corte los días 15 de cada mes empezando el 15/01/2027)."""
         import calendar
         import urllib.parse
         from datetime import date
@@ -339,8 +339,8 @@ def create_app():
         }
 
         monto = app.config.get('VALOR_MENSUALIDAD_SERVIDOR', '100.000')
-        dia_vencimiento = 30
-        dia_preventivo = 23
+        dia_vencimiento = 15
+        dia_preventivo = 8
         nu_llave = '@QEI910'
         nequi_num = '3505422186'
         whatsapp_phone = '573115643557'
@@ -357,62 +357,76 @@ def create_app():
         dias_gabela = 0
         estado = 'al_dia'
 
-        # Verificar si el mes anterior (a partir de Noviembre 2026) venció el día 30 y aún sigue pendiente de pago
-        # (permite que los 5 días de gabela del corte del día 30 corran correctamente del 1 al 5 del mes siguiente)
-        if mes_actual == 1:
-            anio_prev, mes_prev = anio_actual - 1, 12
-        else:
-            anio_prev, mes_prev = anio_actual, mes_actual - 1
+        fecha_inicio_cobros = date(2027, 1, 15)
 
-        fecha_inicio_cobros = date(2026, 11, 30)
-        ultimo_dia_prev = calendar.monthrange(anio_prev, mes_prev)[1]
-        fecha_venc_prev = date(anio_prev, mes_prev, min(dia_vencimiento, ultimo_dia_prev))
-        pago_prev = None
-        if fecha_venc_prev >= fecha_inicio_cobros and dia_actual < dia_preventivo:
-            pago_prev = ServerPayment.query.filter_by(anio=anio_prev, mes=mes_prev, estado='pagado').first()
-
-        if fecha_venc_prev >= fecha_inicio_cobros and dia_actual < dia_preventivo and not pago_prev:
-            # El corte del día 30 del mes anterior aún no ha sido pagado: evaluar gabela de 5 días o vencido
-            anio_cobro, mes_cobro = anio_prev, mes_prev
-            dias_transcurridos = (hoy - fecha_venc_prev).days
-            if 1 <= dias_transcurridos <= 5:
-                estado = 'gabela'
-                dias_gabela = 5 - dias_transcurridos + 1
+        if hoy < fecha_inicio_cobros:
+            # Antes del primer corte oficial (15/01/2027): proyectar al periodo inicial
+            anio_cobro = fecha_inicio_cobros.year
+            mes_cobro = fecha_inicio_cobros.month
+            dias_restantes = max(0, (fecha_inicio_cobros - hoy).days)
+            pago_inicial = ServerPayment.query.filter_by(anio=anio_cobro, mes=mes_cobro, estado='pagado').first()
+            if pago_inicial:
+                estado = 'pagado'
+            elif dias_restantes <= 7:
+                estado = 'preventivo'
             else:
-                estado = 'vencido'
-                dias_gabela = 0
+                estado = 'al_dia'
         else:
-            # Evaluar el período del mes actual
-            pago_actual = ServerPayment.query.filter_by(anio=anio_cobro, mes=mes_cobro, estado='pagado').first()
-            if pago_actual:
-                if dia_actual > dia_vencimiento:
-                    # Proyectar próximo cobro al mes siguiente en estado 'al_dia'
-                    if mes_cobro == 12:
-                        anio_cobro += 1
-                        mes_cobro = 1
-                    else:
-                        mes_cobro += 1
-                    estado = 'al_dia'
-                    dias_restantes = dia_vencimiento
-                else:
-                    estado = 'pagado'
-                    dias_restantes = max(0, dia_vencimiento - dia_actual)
+            # Verificar si el mes anterior (a partir del 15/01/2027) venció el día 15 y aún sigue pendiente de pago
+            # (permite evaluar si sigue vencido al iniciar el mes siguiente antes del día preventivo)
+            if mes_actual == 1:
+                anio_prev, mes_prev = anio_actual - 1, 12
             else:
-                if 1 <= dia_actual < dia_preventivo:
-                    estado = 'al_dia'
-                    dias_restantes = dia_vencimiento - dia_actual
-                elif dia_preventivo <= dia_actual < dia_vencimiento:
-                    estado = 'preventivo'
-                    dias_restantes = dia_vencimiento - dia_actual
-                elif dia_actual == dia_vencimiento:
-                    estado = 'hoy'
-                    dias_restantes = 0
-                elif dia_vencimiento < dia_actual <= (dia_vencimiento + 5):
+                anio_prev, mes_prev = anio_actual, mes_actual - 1
+
+            ultimo_dia_prev = calendar.monthrange(anio_prev, mes_prev)[1]
+            fecha_venc_prev = date(anio_prev, mes_prev, min(dia_vencimiento, ultimo_dia_prev))
+            pago_prev = None
+            if fecha_venc_prev >= fecha_inicio_cobros and dia_actual < dia_preventivo:
+                pago_prev = ServerPayment.query.filter_by(anio=anio_prev, mes=mes_prev, estado='pagado').first()
+
+            if fecha_venc_prev >= fecha_inicio_cobros and dia_actual < dia_preventivo and not pago_prev:
+                # El corte del día 15 del mes anterior aún no ha sido pagado: evaluar gabela de 5 días o vencido
+                anio_cobro, mes_cobro = anio_prev, mes_prev
+                dias_transcurridos = (hoy - fecha_venc_prev).days
+                if 1 <= dias_transcurridos <= 5:
                     estado = 'gabela'
-                    dias_gabela = (dia_vencimiento + 5) - dia_actual + 1
+                    dias_gabela = 5 - dias_transcurridos + 1
                 else:
                     estado = 'vencido'
                     dias_gabela = 0
+            else:
+                # Evaluar el período del mes actual
+                pago_actual = ServerPayment.query.filter_by(anio=anio_cobro, mes=mes_cobro, estado='pagado').first()
+                if pago_actual:
+                    if dia_actual > dia_vencimiento:
+                        # Proyectar próximo cobro al mes siguiente en estado 'al_dia'
+                        if mes_cobro == 12:
+                            anio_cobro += 1
+                            mes_cobro = 1
+                        else:
+                            mes_cobro += 1
+                        estado = 'al_dia'
+                        dias_restantes = dia_vencimiento
+                    else:
+                        estado = 'pagado'
+                        dias_restantes = max(0, dia_vencimiento - dia_actual)
+                else:
+                    if 1 <= dia_actual < dia_preventivo:
+                        estado = 'al_dia'
+                        dias_restantes = dia_vencimiento - dia_actual
+                    elif dia_preventivo <= dia_actual < dia_vencimiento:
+                        estado = 'preventivo'
+                        dias_restantes = dia_vencimiento - dia_actual
+                    elif dia_actual == dia_vencimiento:
+                        estado = 'hoy'
+                        dias_restantes = 0
+                    elif dia_vencimiento < dia_actual <= (dia_vencimiento + 5):
+                        estado = 'gabela'
+                        dias_gabela = (dia_vencimiento + 5) - dia_actual + 1
+                    else:
+                        estado = 'vencido'
+                        dias_gabela = 0
 
         mes_nombre = MESES_ES.get(mes_cobro, str(mes_cobro))
 
@@ -813,16 +827,16 @@ if __name__ == '__main__':
         os.makedirs(app.config['UPLOAD_FOLDER'], exist_ok=True)
         
         # Verificamos e instanciamos al Administrador si no existe
-        if not User.query.filter_by(email='admin@lifestore.com').first():
+        if not User.query.filter_by(email='admin@phonestoredc.com').first():
             master_admin = User(
-                nombre='Administrador LifeStore',
-                email='admin@lifestore.com',
+                nombre='Administrador Phone Store DC',
+                email='admin@phonestoredc.com',
                 password_hash=generate_password_hash('Admin123'),
                 rol='admin'
             )
             db.session.add(master_admin)
             db.session.commit()
-            print("[INFO] Usuario maestro 'admin@lifestore.com' verificado/creado con éxito.")
+            print("[INFO] Usuario maestro 'admin@phonestoredc.com' verificado/creado con éxito.")
             
     port = int(os.environ.get('PORT', 5001))
     print(f"\n[INFO] Servidor iniciado correctamente en puerto {port}.")

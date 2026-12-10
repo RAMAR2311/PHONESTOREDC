@@ -4,137 +4,173 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, user-scalable=yes, viewport-fit=cover">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>LifeStore - Celulares</title>
-    <!-- Favicon y PWA con nuevo logo de alta definición -->
-    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}?v=16">
-    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}?v=16">
-    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=16">
-    <link rel="manifest" href="/manifest.json?v=16">
-    
-    <!-- Script de inicialización de Tema para evitar flash blanco -->
-    <script>
-        (function() {
-            try {
-                const savedTheme = localStorage.getItem('lifestore-theme');
-                if (savedTheme === 'dark' || (!savedTheme && window.matchMedia('(prefers-color-scheme: dark)').matches)) {
-                    document.documentElement.setAttribute('data-theme', 'dark');
-                } else {
-                    document.documentElement.setAttribute('data-theme', 'light');
-                }
-            } catch (e) {}
-        })();
-    </script>
-    
+    <title>{% block title %}PHONE STORE DC — Tecnología, Celulares y Accesorios{% endblock %}</title>
+    <!-- Favicon y PWA PHONE STORE DC -->
+    <link rel="icon" type="image/png" sizes="48x48" href="{{ url_for('static', filename='favicon-48x48.png') }}?v=17">
+    <link rel="icon" type="image/png" sizes="32x32" href="{{ url_for('static', filename='favicon-32x32.png') }}?v=17">
+    <link rel="icon" type="image/png" sizes="16x16" href="{{ url_for('static', filename='favicon-16x16.png') }}?v=17">
+    <link rel="shortcut icon" href="{{ url_for('static', filename='favicon.ico') }}?v=17">
+    <link rel="manifest" href="/manifest.json?v=17">
+
     <!-- Meta tags para iOS, Android y PWA -->
     <meta name="mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
-    <meta name="apple-mobile-web-app-title" content="LifeStore">
-    <meta name="application-name" content="LifeStore">
-    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/icons/apple-touch-icon.png') }}?v=16">
-    <meta name="theme-color" content="#0f172a">
+    <meta name="apple-mobile-web-app-title" content="PhoneStoreDC">
+    <meta name="application-name" content="PHONE STORE DC">
+    <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/icons/apple-touch-icon.png') }}?v=17">
+    <meta name="theme-color" id="metaThemeColor" content="#FFFFFF">
 
-    <!-- Google Fonts: Inter, Montserrat, JetBrains Mono, Plus Jakarta Sans -->
+    <!-- Script anti-FOUC para Tema Dual (Light White Canvas / Dark Mode .dark) -->
+    <script>
+        (function() {
+            try {
+                const savedTheme = localStorage.getItem('phonestoredc_theme');
+                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
+                const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
+                const metaTheme = document.getElementById('metaThemeColor');
+                if (isDark) {
+                    document.documentElement.classList.add('dark');
+                    document.documentElement.setAttribute('data-bs-theme', 'dark');
+                    if (metaTheme) metaTheme.setAttribute('content', '#0B0F19');
+                } else {
+                    document.documentElement.classList.remove('dark');
+                    document.documentElement.setAttribute('data-bs-theme', 'light');
+                    if (metaTheme) metaTheme.setAttribute('content', '#FFFFFF');
+                }
+            } catch (e) {}
+        })();
+    </script>
+
+    <!-- Google Fonts: Barlow Condensed, Plus Jakarta Sans, Inter, JetBrains Mono -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600;700&family=Montserrat:wght@400;600;700;800;900&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
 
     <!-- Bootstrap 5 CDN -->
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- LifeStore Theme Global (Silver Tech / Dark Metal Normalization) -->
-    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=1">
+    <!-- PHONE STORE DC Theme Global -->
+    <link rel="stylesheet" href="{{ url_for('static', filename='css/theme.css') }}?v=18">
     <style>
-        /* DESIGN TOKENS (Silver Minimal Light / Dark Metal Obsidian) */
+        /* DESIGN TOKENS DUALES PHONE STORE DC (WHITE CANVAS + DARK MODE) */
         :root {
-            --brand-bg: linear-gradient(180deg, #F8FAFC 0%, #E2E8F0 100%);
-            --brand-card-bg: #FFFFFF;        /* Superficie Blanca Pura */
-            --brand-border: #E2E8F0;         /* Borde limpio Plata suave */
-            --brand-border-subtle: #F1F5F9;  /* Divisores muy sutiles */
-            
-            --brand-primary: #0F172A;        /* Negro Profundo / Titanio */
-            --brand-secondary: #475569;      /* Gris Pizarra */
-            --brand-silver: #CBD5E1;         /* Plata Metálica */
-            --brand-titanium: #475569;       /* Titanio */
-            --brand-dark: #0F172A;           /* Negro Profundo */
-            
-            --text-primary: #0F172A;         /* Títulos en negro azulado nítido */
-            --text-secondary: #475569;       /* Subtítulos legibles */
-            --divider: #E2E8F0;              /* Divisores */
-            
-            --brand-gradient: linear-gradient(135deg, #0F172A 0%, #1E293B 100%);
-            --brand-silver-gradient: linear-gradient(135deg, #F1F5F9 0%, #E2E8F0 50%, #CBD5E1 100%);
-            --card-shadow: 0 4px 15px rgba(0, 0, 0, 0.05), 0 1px 3px rgba(0, 0, 0, 0.03);
-            --card-shadow-hover: 0 12px 28px -4px rgba(15, 23, 42, 0.12), 0 4px 12px -2px rgba(15, 23, 42, 0.06);
-            
-            --navbar-bg: rgba(255, 255, 255, 0.96);
-            --navbar-border: #E2E8F0;
+            --bg-canvas: #FFFFFF;
+            --bg-surface: #FFFFFF;
+            --bg-subtle: #F8FAFC;
+            --border-default: #E2E8F0;
+            --border-focus: #2563EB;
+            --ring-focus: rgba(37, 99, 235, 0.22);
+
+            --brand-primary: #2563EB;
+            --brand-primary-hover: #1D4ED8;
+            --brand-primary-text: #FFFFFF;
+            --brand-secondary: #0EA5E9;
+            --brand-secondary-text: #FFFFFF;
+            --brand-anchor: #0F172A;
+            --brand-gradient: linear-gradient(135deg, #0F172A 0%, #2563EB 65%, #0EA5E9 100%);
+            --sidebar-active-bg: rgba(37, 99, 235, 0.06);
+
+            --text-primary: #121212;
+            --text-secondary: #475569;
+            --totalizer-color: #2563EB;
+            --brand-blue: var(--brand-primary);
+
+            /* Alias de compatibilidad interna */
+            --brand-bg: var(--bg-canvas);
+            --brand-card-bg: var(--bg-surface);
+            --brand-border: var(--border-default);
+            --brand-border-subtle: var(--border-default);
+            --brand-silver: #CBD5E1;
+            --brand-titanium: var(--text-secondary);
+            --brand-dark: var(--brand-anchor);
+            --divider: var(--border-default);
+            --brand-silver-gradient: linear-gradient(135deg, #F8FAFC 0%, #E2E8F0 100%);
+            --card-shadow: 0 1px 3px rgba(15, 23, 42, 0.04), 0 4px 14px rgba(15, 23, 42, 0.04);
+            --card-shadow-hover: 0 8px 24px rgba(15, 23, 42, 0.08), 0 2px 6px rgba(15, 23, 42, 0.04);
+
+            --navbar-bg: #FFFFFF;
+            --navbar-border: var(--border-default);
             --offcanvas-bg: #FFFFFF;
-            --table-hover-bg: rgba(15, 23, 42, 0.03);
-            --theme-toggle-bg: #F1F5F9;
-            --theme-toggle-color: #0F172A;
-            --theme-toggle-border: #CBD5E1;
+            --table-hover-bg: var(--bg-subtle);
+            --theme-toggle-bg: var(--bg-subtle);
+            --theme-toggle-color: var(--text-primary);
+            --theme-toggle-border: var(--border-default);
         }
 
-        /* MODO OSCURO (Dark Metal / Silver Tech Obsidian) */
-        [data-theme="dark"] {
-            --brand-bg: radial-gradient(circle at 50% 0%, #111827 0%, #090D16 100%);
-            --brand-card-bg: #111827;        /* Base oscura sólida con gradiente translúcido */
-            --brand-border: rgba(226, 232, 240, 0.15); /* Borde plateado sutil */
-            --brand-border-subtle: rgba(255, 255, 255, 0.08);
-            
-            --brand-primary: #F8FAFC;        /* Blanco brillante para acentos */
-            --brand-secondary: #CBD5E1;      /* Plata intermedia nítida */
-            --brand-silver: #94A3B8;         /* Acento plata templado */
-            --brand-titanium: #CBD5E1;       /* Titanio reflectante */
-            --brand-dark: #FFFFFF;
-            
-            --text-primary: #F8FAFC;         /* Blanco nítido para títulos */
-            --text-secondary: #CBD5E1;       /* Plata legible (nunca grises que se pierdan) */
-            --divider: rgba(255, 255, 255, 0.1);
-            
-            --brand-gradient: linear-gradient(135deg, #1E293B 0%, #0F172A 100%);
+        /* MODO OSCURO OPERATIVO (.dark) */
+        .dark {
+            --bg-canvas: #0B0F19;
+            --bg-surface: #111827;
+            --bg-subtle: #1F2937;
+            --border-default: #2D3748;
+            --border-focus: #3B82F6;
+            --ring-focus: rgba(59, 130, 246, 0.30);
+
+            --brand-primary: #3B82F6;
+            --brand-primary-hover: #60A5FA;
+            --brand-primary-text: #FFFFFF;
+            --brand-secondary: #38BDF8;
+            --brand-secondary-text: #0B0F19;
+            --brand-anchor: #F8FAFC;
+            --brand-gradient: linear-gradient(135deg, #1E3A8A 0%, #2563EB 55%, #38BDF8 100%);
+            --sidebar-active-bg: rgba(59, 130, 246, 0.14);
+
+            --text-primary: #F8FAFC;
+            --text-secondary: #94A3B8;
+            --totalizer-color: #38BDF8;
+            --brand-blue: var(--brand-primary);
+
+            --brand-bg: var(--bg-canvas);
+            --brand-card-bg: var(--bg-surface);
+            --brand-border: var(--border-default);
+            --brand-border-subtle: var(--border-default);
+            --brand-silver: #94A3B8;
+            --brand-titanium: var(--text-secondary);
+            --brand-dark: var(--brand-anchor);
+            --divider: var(--border-default);
             --brand-silver-gradient: linear-gradient(135deg, #1E293B 0%, #334155 100%);
-            --card-shadow: 0 4px 20px -2px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.1);
-            --card-shadow-hover: 0 16px 32px -4px rgba(0, 0, 0, 0.8), inset 0 1px 0 rgba(255, 255, 255, 0.18);
-            
-            --navbar-bg: rgba(13, 17, 23, 0.94);
-            --navbar-border: rgba(226, 232, 240, 0.12);
-            --offcanvas-bg: #0D1117;
-            --table-hover-bg: rgba(255, 255, 255, 0.05);
-            --theme-toggle-bg: #1E293B;
-            --theme-toggle-color: #F8FAFC;
-            --theme-toggle-border: rgba(255, 255, 255, 0.18);
+            --card-shadow: 0 4px 18px rgba(0, 0, 0, 0.45);
+            --card-shadow-hover: 0 12px 28px rgba(0, 0, 0, 0.65);
+
+            --navbar-bg: #111827;
+            --navbar-border: var(--border-default);
+            --offcanvas-bg: #111827;
+            --table-hover-bg: var(--bg-subtle);
+            --theme-toggle-bg: var(--bg-subtle);
+            --theme-toggle-color: var(--text-primary);
+            --theme-toggle-border: var(--border-default);
         }
 
         body {
-            background: var(--brand-bg) !important;
+            background-color: var(--bg-canvas) !important;
             min-height: 100vh;
             color: var(--text-primary);
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
             -webkit-font-smoothing: antialiased;
-            transition: background 0.3s ease, color 0.25s ease;
+            transition: background-color 0.2s ease, color 0.2s ease;
         }
 
-        /* Tipografías Especiales */
+        /* Tipografías Oficiales PHONE STORE DC */
         .brand-title {
-            font-family: 'Inter', 'Montserrat', sans-serif;
-            font-weight: 800;
+            font-family: 'Barlow Condensed', 'Inter', sans-serif;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: 0.12em;
-            color: var(--text-primary);
+            letter-spacing: 0.04em;
+            color: var(--brand-anchor);
         }
         .brand-subtitle {
-            font-family: 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
             font-weight: 600;
             text-transform: uppercase;
-            letter-spacing: 0.25em;
+            letter-spacing: 0.15em;
             font-size: 0.70rem;
             color: var(--text-secondary);
         }
         .font-mono, .mono-data, .imei-cell, .price-display {
-            font-family: 'JetBrains Mono', 'Fira Code', monospace;
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
         .price-display {
             color: var(--text-primary) !important;
@@ -142,62 +178,60 @@
         }
 
         /* Clases de compatibilidad */
-        .bg-brand-blue { background-color: #FFFFFF !important; color: var(--text-primary); border: 1px solid var(--brand-border); }
-        .bg-brand-pink { background: var(--brand-silver-gradient) !important; color: #0F172A !important; }
-        .bg-brand-white { background-color: #FFFFFF !important; color: var(--text-primary); border: 1px solid var(--brand-border); }
-        
+        .bg-brand-blue { background-color: var(--bg-surface) !important; color: var(--text-primary); border: 1px solid var(--border-default); }
+        .bg-brand-pink { background: var(--brand-silver-gradient) !important; color: var(--text-primary) !important; }
+        .bg-brand-white { background-color: var(--bg-surface) !important; color: var(--text-primary); border: 1px solid var(--border-default); }
+
         .text-brand-black { color: var(--text-primary) !important; }
         .text-brand-pink { color: var(--brand-primary) !important; }
-        .text-brand-blue { color: var(--brand-titanium) !important; }
-        
+        .text-brand-blue { color: var(--brand-secondary) !important; }
+
         .btn-brand-blue, .btn-pink, .btn-primary {
-            background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%) !important;
-            color: #FFFFFF !important;
+            background-color: var(--brand-primary) !important;
+            background-image: none !important;
+            color: var(--brand-primary-text) !important;
             font-weight: 600;
-            border: 1px solid rgba(15, 23, 42, 0.3) !important;
+            border: 1px solid var(--brand-primary) !important;
             border-radius: 9999px;
-            box-shadow: 0 4px 12px rgba(15, 23, 42, 0.12);
+            box-shadow: 0 2px 8px rgba(37, 99, 235, 0.18);
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
         }
         .btn-brand-blue:hover, .btn-pink:hover, .btn-primary:hover {
-            background: linear-gradient(135deg, #1E293B 0%, #334155 100%) !important;
-            border-color: #64748B !important;
-            color: #FFFFFF !important;
-            transform: translateY(-2px);
-            box-shadow: 0 8px 20px rgba(15, 23, 42, 0.22);
+            background-color: var(--brand-primary-hover) !important;
+            border-color: var(--brand-primary-hover) !important;
+            color: var(--brand-primary-text) !important;
+            transform: translateY(-1px);
+            box-shadow: 0 6px 16px rgba(37, 99, 235, 0.28);
         }
 
-        [data-theme="dark"] .btn-brand-blue, 
-        [data-theme="dark"] .btn-pink, 
-        [data-theme="dark"] .btn-primary {
-            background: linear-gradient(135deg, #1E293B 0%, #0F172A 100%) !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #F8FAFC !important;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.1);
+        .dark .btn-brand-blue,
+        .dark .btn-pink,
+        .dark .btn-primary {
+            background-color: var(--brand-primary) !important;
+            border: 1px solid var(--brand-primary) !important;
+            color: var(--brand-primary-text) !important;
+            box-shadow: 0 4px 14px rgba(59, 130, 246, 0.25);
         }
-        [data-theme="dark"] .btn-brand-blue:hover, 
-        [data-theme="dark"] .btn-pink:hover, 
-        [data-theme="dark"] .btn-primary:hover {
-            background: linear-gradient(135deg, #334155 0%, #1E293B 100%) !important;
-            border-color: rgba(255, 255, 255, 0.35) !important;
-            color: #FFFFFF !important;
-            box-shadow: 0 8px 24px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        .dark .btn-brand-blue:hover,
+        .dark .btn-pink:hover,
+        .dark .btn-primary:hover {
+            background-color: var(--brand-primary-hover) !important;
+            border-color: var(--brand-primary-hover) !important;
+            color: #0B0F19 !important;
+            box-shadow: 0 6px 18px rgba(96, 165, 250, 0.35);
         }
 
         .btn-blue {
-            background-color: var(--brand-dark) !important;
-            color: #FFFFFF !important;
+            background-color: var(--brand-anchor) !important;
+            color: var(--bg-canvas) !important;
             font-weight: 600;
-            border: 1px solid var(--brand-dark) !important;
+            border: 1px solid var(--brand-anchor) !important;
             border-radius: 9999px;
             transition: all 0.2s ease-in-out;
         }
         .btn-blue:hover {
-            background-color: #334155 !important;
-            border-color: #334155 !important;
-            color: #FFFFFF !important;
-            transform: translateY(-2px);
-            box-shadow: 0 4px 14px rgba(0, 0, 0, 0.15);
+            opacity: 0.92;
+            transform: translateY(-1px);
         }
 
         .badge {
@@ -292,12 +326,16 @@
             display: block;
         }
 
-        [data-theme="dark"] .navbar-custom .brand-logo-dark {
+        .dark .navbar-custom .brand-logo-dark {
             display: block;
         }
-        [data-theme="dark"] .navbar-custom .brand-logo-light {
+        .dark .navbar-custom .brand-logo-light {
             display: none;
         }
+        .sidebar-brand-banner .brand-logo-dark { display: none; }
+        .sidebar-brand-banner .brand-logo-light { display: block; }
+        .dark .sidebar-brand-banner .brand-logo-dark { display: block; }
+        .dark .sidebar-brand-banner .brand-logo-light { display: none; }
 
         @media (max-width: 768px) {
             .navbar-custom .brand-logo-img {
@@ -346,13 +384,13 @@
 
         /* Tablas */
         .table, .table-custom {
-            background-color: var(--brand-card-bg) !important;
+            background-color: var(--brand-card-bg);
             color: var(--text-primary);
         }
         .table thead th, .table-custom thead th {
-            background-color: var(--brand-card-bg) !important;
-            color: var(--text-secondary) !important;
-            border-bottom: 2px solid var(--brand-border) !important;
+            background-color: var(--bg-subtle);
+            color: var(--text-secondary);
+            border-bottom: 2px solid var(--brand-border);
             text-transform: uppercase;
             font-size: 0.75rem;
             font-weight: 700;
@@ -360,8 +398,7 @@
             padding: 1rem 0.85rem;
         }
         .table tbody td, .table-custom tbody td {
-            background-color: var(--brand-card-bg) !important;
-            color: var(--text-primary) !important;
+            color: var(--text-primary);
             padding: 1rem 0.85rem;
             vertical-align: middle;
             border-bottom: 1px solid var(--brand-border-subtle);
@@ -374,10 +411,10 @@
            SIDEBAR OFFCANVAS PREMIUM HIGH-TECH (SILVER TECH & OBSIDIAN DESIGN SYSTEM)
            ========================================================================== */
         .offcanvas {
-            background-color: var(--offcanvas-bg) !important;
+            background-color: var(--bg-surface) !important;
             color: var(--text-primary) !important;
-            border-right: 1px solid var(--brand-border) !important;
-            box-shadow: 6px 0 30px rgba(0, 0, 0, 0.15) !important;
+            border-right: 1px solid var(--border-default) !important;
+            box-shadow: 6px 0 30px rgba(0, 0, 0, 0.12) !important;
             max-width: 88vw !important;
             z-index: 1055 !important;
             transition: background-color 0.25s ease, border-color 0.25s ease;
@@ -588,10 +625,12 @@
             border-color: rgba(148, 163, 184, 0.2);
             transform: translateX(3px);
         }
-        .offcanvas-body .sidebar-link.active {
-            background: rgba(59, 130, 246, 0.1) !important;
-            color: #2563eb !important;
-            border: 1px solid rgba(59, 130, 246, 0.25) !important;
+        .offcanvas-body .sidebar-link.active,
+        .offcanvas-body .sidebar-sublink.active {
+            background: var(--sidebar-active-bg) !important;
+            color: var(--brand-primary) !important;
+            border: 1px solid transparent !important;
+            border-left: 3px solid var(--brand-primary) !important;
             font-weight: 700;
         }
 
@@ -819,353 +858,80 @@
         }
 
         /* Modo Oscuro: Optimizaciones Específicas del Sidebar */
-        [data-theme="dark"] .sidebar-avatar-circle {
-            background: linear-gradient(135deg, #1e293b 0%, #0f172a 100%);
-            border-color: rgba(255, 255, 255, 0.12);
-            color: #60a5fa;
+        .dark .sidebar-avatar-circle {
+            background: var(--bg-subtle);
+            border-color: var(--border-default);
+            color: var(--brand-primary);
         }
-        [data-theme="dark"] .sidebar-role-badge {
-            background: rgba(59, 130, 246, 0.12);
-            border-color: rgba(59, 130, 246, 0.3);
-            color: #93c5fd;
+        .dark .sidebar-role-badge {
+            background: var(--sidebar-active-bg);
+            border-color: rgba(59, 130, 246, 0.35);
+            color: var(--brand-secondary);
         }
-        [data-theme="dark"] .sidebar-search-box input {
-            background: #111827;
-            border-color: rgba(255, 255, 255, 0.1);
-            color: #f8fafc;
+        .dark .sidebar-search-box input {
+            background: var(--bg-subtle);
+            border-color: var(--border-default);
+            color: var(--text-primary);
         }
-        [data-theme="dark"] .sidebar-search-box input:focus {
-            background: #0f172a;
-            border-color: #60a5fa;
-            box-shadow: 0 0 0 3px rgba(96, 165, 250, 0.18);
+        .dark .sidebar-search-box input:focus {
+            background: var(--bg-surface);
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--ring-focus);
         }
-        [data-theme="dark"] .sidebar-section-label {
-            color: #94a3b8;
+        .dark .sidebar-section-label {
+            color: var(--text-secondary);
         }
-        [data-theme="dark"] .sidebar-section-label::before {
-            background: #60a5fa;
+        .dark .sidebar-section-label::before {
+            background: var(--brand-primary);
         }
-        [data-theme="dark"] .sidebar-accordion-btn[aria-expanded="true"] {
-            background: rgba(59, 130, 246, 0.14);
-            color: #93c5fd;
+        .dark .sidebar-accordion-btn[aria-expanded="true"] {
+            background: var(--sidebar-active-bg);
+            color: var(--brand-secondary);
             border-color: rgba(59, 130, 246, 0.35);
         }
-        [data-theme="dark"] .sidebar-accordion-btn[aria-expanded="true"] .chevron-arrow {
-            color: #93c5fd;
+        .dark .sidebar-accordion-btn[aria-expanded="true"] .chevron-arrow {
+            color: var(--brand-secondary);
         }
-        [data-theme="dark"] .sidebar-submenu {
-            background: rgba(17, 24, 39, 0.7);
-            border: 1px solid rgba(255, 255, 255, 0.08);
-            border-left: 2.5px solid #60a5fa;
+        .dark .sidebar-submenu {
+            background: rgba(31, 41, 55, 0.55);
+            border: 1px solid var(--border-default);
+            border-left: 2.5px solid var(--brand-primary);
         }
-        [data-theme="dark"] .sidebar-submenu .sidebar-sublink {
-            color: #cbd5e1;
+        .dark .sidebar-submenu .sidebar-sublink {
+            color: var(--text-secondary);
         }
-        [data-theme="dark"] .sidebar-submenu .sidebar-sublink:hover {
-            background: #1e293b;
-            color: #f8fafc;
+        .dark .sidebar-submenu .sidebar-sublink:hover {
+            background: var(--bg-subtle);
+            color: var(--text-primary);
         }
-        [data-theme="dark"] .sidebar-submenu .sidebar-sublink:hover i {
-            color: #60a5fa !important;
+        .dark .sidebar-submenu .sidebar-sublink:hover i {
+            color: var(--brand-primary) !important;
         }
-        [data-theme="dark"] .sidebar-nested-accordion-btn {
+        .dark .sidebar-nested-accordion-btn {
             background: transparent !important;
-            color: #cbd5e1 !important;
+            color: var(--text-secondary) !important;
             border-color: transparent !important;
         }
-        [data-theme="dark"] .sidebar-nested-accordion-btn:hover {
-            background: #1e293b !important;
-            color: #f8fafc !important;
-            border-color: rgba(255, 255, 255, 0.1) !important;
+        .dark .sidebar-nested-accordion-btn:hover {
+            background: var(--bg-subtle) !important;
+            color: var(--text-primary) !important;
+            border-color: var(--border-default) !important;
         }
-        [data-theme="dark"] .sidebar-nested-accordion-btn[aria-expanded="true"] {
-            background: #1e293b !important;
-            color: #93c5fd !important;
+        .dark .sidebar-nested-accordion-btn[aria-expanded="true"] {
+            background: var(--bg-subtle) !important;
+            color: var(--brand-secondary) !important;
             border-color: rgba(59, 130, 246, 0.35) !important;
         }
-        [data-theme="dark"] .sidebar-nested-submenu {
-            background: #090d16 !important;
-            border: 1px solid rgba(255, 255, 255, 0.08) !important;
-            border-left: 2px solid #818cf8 !important;
+        .dark .sidebar-nested-submenu {
+            background: var(--bg-canvas) !important;
+            border: 1px solid var(--border-default) !important;
+            border-left: 2px solid var(--brand-primary) !important;
         }
-        [data-theme="dark"] .icon-box-general { background: rgba(255, 255, 255, 0.06); color: #cbd5e1; }
-        [data-theme="dark"] .icon-box-ventas  { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
-        [data-theme="dark"] .icon-box-compras { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
-        [data-theme="dark"] .icon-box-admin   { background: rgba(99, 102, 241, 0.15); color: #818cf8; border-color: rgba(99, 102, 241, 0.3); }
-        [data-theme="dark"] .icon-box-finanzas{ background: rgba(14, 165, 233, 0.15); color: #38bdf8; border-color: rgba(14, 165, 233, 0.3); }
-
-        /* ==========================================================================
-           NORMALIZACIÓN GLOBAL DEFINITIVA MODO OSCURO (SILVER TECH / OBSIDIAN)
-           Aplica transversalmente a TODO el sistema (100% de rutas y templates)
-           ========================================================================== */
-
-        /* 1. Tipografía Base y Jerarquía Universal */
-        [data-theme="dark"] body {
-            color: #cbd5e1 !important;
-            background: radial-gradient(circle at 50% 0%, #111827 0%, #090d16 100%) !important;
-            background-color: #090d16 !important;
-        }
-
-        [data-theme="dark"] h1, 
-        [data-theme="dark"] h2, 
-        [data-theme="dark"] h3, 
-        [data-theme="dark"] h4, 
-        [data-theme="dark"] h5, 
-        [data-theme="dark"] h6,
-        [data-theme="dark"] .h1, 
-        [data-theme="dark"] .h2, 
-        [data-theme="dark"] .h3, 
-        [data-theme="dark"] .h4, 
-        [data-theme="dark"] .h5, 
-        [data-theme="dark"] .h6 {
-            color: #f8fafc !important;
-        }
-
-        [data-theme="dark"] p, 
-        [data-theme="dark"] label:not(.btn):not(.badge),
-        [data-theme="dark"] .form-label {
-            color: #e2e8f0 !important;
-        }
-
-        /* Rescate universal de textos apagados o invisibles */
-        [data-theme="dark"] .text-muted,
-        [data-theme="dark"] small.text-muted,
-        [data-theme="dark"] .text-black-50,
-        [data-theme="dark"] .text-secondary {
-            color: #94a3b8 !important;
-        }
-
-        [data-theme="dark"] .text-dark,
-        [data-theme="dark"] .text-brand-black {
-            color: #ffffff !important;
-        }
-
-        /* 2. Tarjetas, Paneles y Contenedores (.card, .panel, .box, .bg-white) */
-        [data-theme="dark"] .card, 
-        [data-theme="dark"] .card-custom,
-        [data-theme="dark"] .bg-white,
-        [data-theme="dark"] .card-body,
-        [data-theme="dark"] .panel,
-        [data-theme="dark"] .box {
-            background-color: #111827 !important;
-            border-color: rgba(226, 232, 240, 0.12) !important;
-            color: #f8fafc !important;
-        }
-
-        [data-theme="dark"] .card,
-        [data-theme="dark"] .card-custom {
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.4) !important;
-        }
-
-        [data-theme="dark"] .card-header {
-            background-color: #0f172a !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-            color: #f8fafc !important;
-        }
-
-        [data-theme="dark"] .card-footer {
-            background-color: #0f172a !important;
-            border-top: 1px solid rgba(255, 255, 255, 0.08) !important;
-            color: #e2e8f0 !important;
-        }
-
-        /* Evitar bloques bg-light cegadores */
-        [data-theme="dark"] .bg-light {
-            background-color: #1e293b !important;
-            color: #cbd5e1 !important;
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-
-        /* 3. Tablas de Datos en Todo el Sistema (table, .table) */
-        [data-theme="dark"] table,
-        [data-theme="dark"] .table,
-        [data-theme="dark"] .table-custom {
-            color: #e2e8f0 !important;
-            background-color: transparent !important;
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-
-        [data-theme="dark"] table thead th,
-        [data-theme="dark"] .table thead th,
-        [data-theme="dark"] .table-custom thead th {
-            background-color: #0f172a !important;
-            color: #f8fafc !important;
-            border-bottom: 2px solid rgba(255, 255, 255, 0.15) !important;
-            border-top: none !important;
-            text-transform: uppercase;
-            font-size: 0.8rem;
-            letter-spacing: 0.5px;
-            font-weight: 700;
-        }
-
-        [data-theme="dark"] table tbody td,
-        [data-theme="dark"] .table tbody td,
-        [data-theme="dark"] .table-custom tbody td {
-            background-color: transparent !important;
-            color: #e2e8f0 !important;
-            border-color: rgba(255, 255, 255, 0.08) !important;
-            vertical-align: middle;
-        }
-
-        [data-theme="dark"] .table-striped > tbody > tr:nth-of-type(odd) > *,
-        [data-theme="dark"] table.table-striped tbody tr:nth-of-type(odd) {
-            background-color: rgba(255, 255, 255, 0.03) !important;
-            color: #ffffff !important;
-        }
-
-        [data-theme="dark"] .table-hover > tbody > tr:hover > *,
-        [data-theme="dark"] table.table-hover tbody tr:hover td {
-            background-color: rgba(255, 255, 255, 0.07) !important;
-            color: #ffffff !important;
-        }
-
-        /* 4. Formularios, Inputs y Selectores (.form-control, .form-select, .input-group) */
-        [data-theme="dark"] .form-control, 
-        [data-theme="dark"] .form-select, 
-        [data-theme="dark"] textarea.form-control,
-        [data-theme="dark"] select.form-select,
-        [data-theme="dark"] input[type="text"],
-        [data-theme="dark"] input[type="number"],
-        [data-theme="dark"] input[type="date"],
-        [data-theme="dark"] input[type="email"],
-        [data-theme="dark"] input[type="password"],
-        [data-theme="dark"] input[type="search"] {
-            background-color: #1e293b !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #ffffff !important;
-            border-radius: 10px;
-        }
-
-        [data-theme="dark"] ::placeholder,
-        [data-theme="dark"] .form-control::placeholder,
-        [data-theme="dark"] input::placeholder,
-        [data-theme="dark"] textarea::placeholder {
-            color: #94a3b8 !important;
-            opacity: 1 !important;
-        }
-
-        [data-theme="dark"] .form-control:focus, 
-        [data-theme="dark"] .form-select:focus,
-        [data-theme="dark"] textarea:focus,
-        [data-theme="dark"] select:focus {
-            background-color: #1e293b !important;
-            border-color: #94a3b8 !important;
-            color: #ffffff !important;
-            box-shadow: 0 0 0 0.25rem rgba(148, 163, 184, 0.25) !important;
-        }
-
-        [data-theme="dark"] select option {
-            background-color: #1e293b !important;
-            color: #ffffff !important;
-        }
-
-        [data-theme="dark"] .input-group-text {
-            background-color: #0f172a !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #94a3b8 !important;
-        }
-
-        /* 5. Modales, Dropdowns y Menús Emergentes */
-        [data-theme="dark"] .modal-content, 
-        [data-theme="dark"] .dropdown-menu {
-            background-color: #0f172a !important;
-            border: 1px solid rgba(255, 255, 255, 0.15) !important;
-            color: #ffffff !important;
-            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.7) !important;
-        }
-
-        [data-theme="dark"] .modal-header,
-        [data-theme="dark"] .modal-footer {
-            background-color: #0b0f19 !important;
-            border-color: rgba(255, 255, 255, 0.1) !important;
-            color: #f8fafc !important;
-        }
-
-        [data-theme="dark"] .modal-body {
-            background-color: #0f172a !important;
-            color: #e2e8f0 !important;
-        }
-
-        [data-theme="dark"] .dropdown-item {
-            color: #cbd5e1 !important;
-            padding: 0.5rem 1rem;
-            transition: all 0.15s ease;
-        }
-
-        [data-theme="dark"] .dropdown-item:hover,
-        [data-theme="dark"] .dropdown-item:focus {
-            background-color: rgba(255, 255, 255, 0.1) !important;
-            color: #ffffff !important;
-        }
-
-        [data-theme="dark"] .dropdown-divider {
-            border-color: rgba(255, 255, 255, 0.1) !important;
-        }
-
-        /* 6. Badges y Etiquetas de Estado (.badge) */
-        .badge {
-            font-weight: 600 !important;
-            padding: 0.4em 0.75em !important;
-            border-radius: 9999px !important;
-            letter-spacing: 0.02em;
-        }
-
-        [data-theme="dark"] .badge.bg-success,
-        [data-theme="dark"] .badge.text-success {
-            background-color: rgba(16, 185, 129, 0.15) !important;
-            color: #34d399 !important;
-            border: 1px solid rgba(52, 211, 153, 0.3) !important;
-        }
-
-        [data-theme="dark"] .badge.bg-danger,
-        [data-theme="dark"] .badge.text-danger {
-            background-color: rgba(239, 68, 68, 0.15) !important;
-            color: #f87171 !important;
-            border: 1px solid rgba(248, 113, 113, 0.3) !important;
-        }
-
-        [data-theme="dark"] .badge.bg-warning,
-        [data-theme="dark"] .badge.text-warning {
-            background-color: rgba(245, 158, 11, 0.15) !important;
-            color: #fbbf24 !important;
-            border: 1px solid rgba(251, 191, 36, 0.3) !important;
-        }
-
-        [data-theme="dark"] .badge.bg-info,
-        [data-theme="dark"] .badge.text-info {
-            background-color: rgba(14, 165, 233, 0.15) !important;
-            color: #38bdf8 !important;
-            border: 1px solid rgba(56, 189, 248, 0.3) !important;
-        }
-
-        [data-theme="dark"] .badge.bg-secondary,
-        [data-theme="dark"] .badge.bg-dark {
-            background-color: rgba(148, 163, 184, 0.15) !important;
-            color: #e2e8f0 !important;
-            border: 1px solid rgba(226, 232, 240, 0.2) !important;
-        }
-
-        [data-theme="dark"] .badge.bg-primary {
-            background-color: rgba(99, 102, 241, 0.18) !important;
-            color: #a5b4fc !important;
-            border: 1px solid rgba(165, 180, 252, 0.3) !important;
-        }
-
-        /* List groups y elementos comunes */
-        [data-theme="dark"] .list-group-item {
-            background-color: transparent !important;
-            color: #e2e8f0 !important;
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-
-        [data-theme="dark"] .border-light {
-            border-color: rgba(255, 255, 255, 0.08) !important;
-        }
-
-        [data-theme="dark"] hr {
-            border-color: rgba(255, 255, 255, 0.1) !important;
-            opacity: 1 !important;
-        }
+        .dark .icon-box-general { background: rgba(255, 255, 255, 0.06); color: var(--text-secondary); }
+        .dark .icon-box-ventas  { background: rgba(16, 185, 129, 0.15); color: #34d399; border-color: rgba(16, 185, 129, 0.3); }
+        .dark .icon-box-compras { background: rgba(245, 158, 11, 0.15); color: #fbbf24; border-color: rgba(245, 158, 11, 0.3); }
+        .dark .icon-box-admin   { background: rgba(99, 102, 241, 0.15); color: #818cf8; border-color: rgba(99, 102, 241, 0.3); }
+        .dark .icon-box-finanzas{ background: rgba(56, 189, 248, 0.15); color: #38bdf8; border-color: rgba(56, 189, 248, 0.3); }
 
         /* 1. Tarjetas de Productos (.product-card, .card-pos, .product-card-container) */
         .product-card, .card-pos {
@@ -1215,75 +981,75 @@
         }
 
         /* Modo Oscuro: Tarjetas de Producto */
-        [data-theme="dark"] .product-card, 
-        [data-theme="dark"] .card-pos {
-            background-color: #111827 !important;
-            border: 1px solid rgba(226, 232, 240, 0.15) !important;
+        .dark .product-card, 
+        .dark .card-pos {
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-default) !important;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.5);
         }
-        [data-theme="dark"] .product-card:hover, 
-        [data-theme="dark"] .card-pos:hover {
-            border-color: rgba(226, 232, 240, 0.4) !important;
-            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+        .dark .product-card:hover, 
+        .dark .card-pos:hover {
+            border-color: var(--brand-primary) !important;
+            box-shadow: 0 12px 28px rgba(0, 0, 0, 0.7);
         }
-        [data-theme="dark"] .product-img-box, 
-        [data-theme="dark"] .product-card .ratio, 
-        [data-theme="dark"] .card-pos .ratio {
-            background: linear-gradient(145deg, #1E293B, #0F172A) !important;
-            border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
+        .dark .product-img-box, 
+        .dark .product-card .ratio, 
+        .dark .card-pos .ratio {
+            background: var(--bg-subtle) !important;
+            border-bottom: 1px solid var(--border-default) !important;
         }
-        [data-theme="dark"] .product-img-box .placeholder-icon, 
-        [data-theme="dark"] .product-card .ratio .placeholder-icon,
-        [data-theme="dark"] .card-pos .ratio .placeholder-icon,
-        [data-theme="dark"] .product-card .ratio .text-muted,
-        [data-theme="dark"] .card-pos .ratio .text-muted {
-            color: #94A3B8 !important;
+        .dark .product-img-box .placeholder-icon, 
+        .dark .product-card .ratio .placeholder-icon,
+        .dark .card-pos .ratio .placeholder-icon,
+        .dark .product-card .ratio .text-muted,
+        .dark .card-pos .ratio .text-muted {
+            color: var(--text-secondary) !important;
         }
-        [data-theme="dark"] .product-card .card-title, 
-        [data-theme="dark"] .card-pos .card-title {
-            color: #FFFFFF !important;
+        .dark .product-card .card-title, 
+        .dark .card-pos .card-title {
+            color: var(--text-primary) !important;
             font-weight: 600;
         }
-        [data-theme="dark"] .product-card .product-sku, 
-        [data-theme="dark"] .card-pos .product-sku,
-        [data-theme="dark"] .product-card .product-stock, 
-        [data-theme="dark"] .card-pos .product-stock {
-            color: #CBD5E1 !important;
+        .dark .product-card .product-sku, 
+        .dark .card-pos .product-sku,
+        .dark .product-card .product-stock, 
+        .dark .card-pos .product-stock {
+            color: var(--text-secondary) !important;
         }
-        [data-theme="dark"] .product-card .product-price, 
-        [data-theme="dark"] .card-pos .product-price {
-            color: #10B981 !important; /* Esmeralda luminoso */
+        .dark .product-card .product-price, 
+        .dark .card-pos .product-price {
+            color: #10B981 !important;
         }
 
         /* 2. Panel Lateral de Venta / Carrito (.pos-cart, .checkout-panel) */
         .pos-cart, .checkout-panel {
-            background-color: var(--brand-card-bg) !important;
-            border: 1px solid var(--brand-border) !important;
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-default) !important;
             border-radius: 18px;
         }
-        [data-theme="dark"] .pos-cart, 
-        [data-theme="dark"] .checkout-panel {
-            background-color: #111827 !important;
-            border: 1px solid rgba(226, 232, 240, 0.15) !important;
+        .dark .pos-cart, 
+        .dark .checkout-panel {
+            background-color: var(--bg-surface) !important;
+            border: 1px solid var(--border-default) !important;
             box-shadow: 0 8px 32px rgba(0, 0, 0, 0.5);
         }
 
         /* Carrito Vacío */
         .cart-empty-box {
-            background: #F8FAFC;
-            border: 1px dashed #CBD5E1;
+            background: var(--bg-subtle);
+            border: 1px dashed var(--border-default);
             border-radius: 14px;
-            color: #64748B;
+            color: var(--text-secondary);
             padding: 2.5rem 1rem;
             text-align: center;
         }
-        [data-theme="dark"] .cart-empty-box {
-            background: rgba(255, 255, 255, 0.03) !important;
-            border: 1px dashed rgba(255, 255, 255, 0.15) !important;
-            color: #94A3B8 !important;
+        .dark .cart-empty-box {
+            background: var(--bg-subtle) !important;
+            border: 1px dashed var(--border-default) !important;
+            color: var(--text-secondary) !important;
         }
-        [data-theme="dark"] .cart-empty-box i {
-            color: #94A3B8 !important;
+        .dark .cart-empty-box i {
+            color: var(--text-secondary) !important;
         }
 
         /* Subtotales, Etiquetas y Cifras */
@@ -1294,60 +1060,59 @@
             letter-spacing: 0.04em;
             color: var(--text-secondary);
         }
-        [data-theme="dark"] .checkout-label {
-            color: #CBD5E1 !important;
+        .dark .checkout-label {
+            color: var(--text-secondary) !important;
         }
         .checkout-total-label {
             font-weight: 800;
             font-size: 0.95rem;
             color: var(--text-primary);
         }
-        [data-theme="dark"] .checkout-total-label {
-            color: #FFFFFF !important;
+        .dark .checkout-total-label {
+            color: var(--text-primary) !important;
         }
         .checkout-total-val {
             font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
             font-weight: 800;
-            color: #0F172A;
+            color: var(--totalizer-color);
         }
-        [data-theme="dark"] .checkout-total-val {
-            color: #FFFFFF !important;
-            text-shadow: 0 0 16px rgba(255, 255, 255, 0.2);
+        .dark .checkout-total-val {
+            color: var(--totalizer-color) !important;
         }
 
         /* Selectores e Inputs en POS */
         .pos-select, .pos-input {
-            background-color: #FFFFFF;
-            border: 1px solid #CBD5E1 !important;
-            color: #0F172A !important;
+            background-color: var(--bg-surface);
+            border: 1px solid var(--border-default) !important;
+            color: var(--text-primary) !important;
             border-radius: 10px;
         }
-        [data-theme="dark"] .pos-select, 
-        [data-theme="dark"] .pos-input,
-        [data-theme="dark"] .checkout-panel .form-select,
-        [data-theme="dark"] .checkout-panel .form-control {
-            background-color: #1F2937 !important;
-            border: 1px solid rgba(255, 255, 255, 0.15) !important;
-            color: #FFFFFF !important;
+        .dark .pos-select, 
+        .dark .pos-input,
+        .dark .checkout-panel .form-select,
+        .dark .checkout-panel .form-control {
+            background-color: var(--bg-subtle) !important;
+            border: 1px solid var(--border-default) !important;
+            color: var(--text-primary) !important;
         }
-        [data-theme="dark"] .checkout-panel .form-select option {
-            background-color: #1F2937 !important;
-            color: #FFFFFF !important;
+        .dark .checkout-panel .form-select option {
+            background-color: var(--bg-surface) !important;
+            color: var(--text-primary) !important;
         }
 
         /* 3. Botones de Acción POS */
-        /* Botón Principal: Platino cepillado con texto negro */
         .btn-checkout-primary {
-            background: linear-gradient(135deg, #F8FAFC 0%, #CBD5E1 100%) !important;
-            color: #0F172A !important;
+            background: var(--brand-primary) !important;
+            color: var(--brand-primary-text) !important;
             font-weight: 800 !important;
             font-size: 1.1rem !important;
             text-transform: uppercase !important;
             letter-spacing: 0.5px !important;
-            border: 1px solid #FFFFFF !important;
+            border: 1px solid var(--brand-primary) !important;
             border-radius: 12px;
             padding: 0.9rem 1.5rem;
-            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.12), inset 0 1px 0 rgba(255, 255, 255, 0.8);
+            box-shadow: 0 4px 15px rgba(37, 99, 235, 0.25);
             transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
             display: inline-flex;
             align-items: center;
@@ -1355,20 +1120,20 @@
             width: 100%;
         }
         .btn-checkout-primary:hover {
-            background: linear-gradient(135deg, #FFFFFF 0%, #E2E8F0 100%) !important;
-            color: #000000 !important;
+            background: var(--brand-primary-hover) !important;
+            border-color: var(--brand-primary-hover) !important;
+            color: var(--brand-primary-text) !important;
             transform: translateY(-2px);
-            box-shadow: 0 8px 24px rgba(255, 255, 255, 0.35), inset 0 1px 0 #FFFFFF;
+            box-shadow: 0 8px 24px rgba(37, 99, 235, 0.35);
         }
         .btn-checkout-primary:active {
             transform: translateY(0);
         }
 
-        /* Botón Secundario: Transparente con borde plateado y texto #e2e8f0 */
         .btn-checkout-secondary {
             background: transparent !important;
-            border: 1px solid rgba(226, 232, 240, 0.3) !important;
-            color: #475569 !important;
+            border: 1px solid var(--border-default) !important;
+            color: var(--text-secondary) !important;
             font-weight: 700 !important;
             font-size: 0.9rem !important;
             border-radius: 10px;
@@ -1377,18 +1142,18 @@
             width: 100%;
         }
         .btn-checkout-secondary:hover {
-            background: rgba(15, 23, 42, 0.05) !important;
-            color: #0F172A !important;
+            background: var(--bg-subtle) !important;
+            color: var(--text-primary) !important;
         }
-        [data-theme="dark"] .btn-checkout-secondary {
+        .dark .btn-checkout-secondary {
             background: transparent !important;
-            border: 1px solid rgba(255, 255, 255, 0.2) !important;
-            color: #E2E8F0 !important;
+            border: 1px solid var(--border-default) !important;
+            color: var(--text-primary) !important;
         }
-        [data-theme="dark"] .btn-checkout-secondary:hover {
-            background: rgba(255, 255, 255, 0.08) !important;
-            border-color: rgba(255, 255, 255, 0.4) !important;
-            color: #FFFFFF !important;
+        .dark .btn-checkout-secondary:hover {
+            background: var(--bg-subtle) !important;
+            border-color: var(--brand-primary) !important;
+            color: var(--text-primary) !important;
         }
 
         /* 4. Barras de Búsqueda e Inputs de Cabecera */
@@ -1396,60 +1161,60 @@
             position: relative;
             display: flex;
             align-items: center;
-            background: #FFFFFF;
-            border: 1px solid #CBD5E1;
+            background: var(--bg-surface);
+            border: 1px solid var(--border-default);
             border-radius: 9999px;
             overflow: hidden;
-            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.04);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             transition: all 0.2s ease;
         }
         .search-bar-silver:focus-within {
-            border-color: #94A3B8;
-            box-shadow: 0 4px 14px rgba(15, 23, 42, 0.08);
+            border-color: var(--border-focus);
+            box-shadow: 0 0 0 3px var(--ring-focus);
         }
         .search-bar-silver .search-icon {
             padding-left: 1.25rem;
-            color: #64748B;
+            color: var(--text-secondary);
             font-size: 1rem;
         }
         .search-bar-silver input {
             border: none !important;
             background: transparent !important;
-            color: #0F172A !important;
+            color: var(--text-primary) !important;
             box-shadow: none !important;
             padding: 0.75rem 1.25rem 0.75rem 0.75rem;
             width: 100%;
             font-size: 0.95rem;
         }
         .search-bar-silver input::placeholder {
-            color: #94A3B8 !important;
+            color: var(--text-secondary) !important;
             opacity: 1;
         }
 
         /* Modo Oscuro: Búsqueda */
-        [data-theme="dark"] .search-bar-silver {
-            background: rgba(255, 255, 255, 0.05) !important;
-            border: 1px solid rgba(255, 255, 255, 0.15) !important;
+        .dark .search-bar-silver {
+            background: var(--bg-subtle) !important;
+            border: 1px solid var(--border-default) !important;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4);
         }
-        [data-theme="dark"] .search-bar-silver:focus-within {
-            border-color: rgba(255, 255, 255, 0.35) !important;
-            box-shadow: 0 4px 24px rgba(0, 0, 0, 0.6), inset 0 0 0 1px rgba(255, 255, 255, 0.15);
+        .dark .search-bar-silver:focus-within {
+            border-color: var(--border-focus) !important;
+            box-shadow: 0 0 0 3px var(--ring-focus);
         }
-        [data-theme="dark"] .search-bar-silver .search-icon {
-            color: #94A3B8 !important;
+        .dark .search-bar-silver .search-icon {
+            color: var(--text-secondary) !important;
         }
-        [data-theme="dark"] .search-bar-silver input {
-            color: #FFFFFF !important;
+        .dark .search-bar-silver input {
+            color: var(--text-primary) !important;
         }
-        [data-theme="dark"] .search-bar-silver input::placeholder {
-            color: #94A3B8 !important;
+        .dark .search-bar-silver input::placeholder {
+            color: var(--text-secondary) !important;
             opacity: 1;
         }
     </style>
 </head>
 <body>
-    <!-- Navbar LifeStore -->
+    <!-- Navbar PHONE STORE DC -->
     <nav class="navbar navbar-custom mb-4 position-relative flex-column">
         <div class="container-fluid px-3 d-flex justify-content-between align-items-center position-relative">
             
@@ -1518,14 +1283,14 @@
                     {% else %}
                     <!-- Badge fijo para Vendedor o Bodeguero en Escritorio -->
                     <div class="d-none d-md-flex align-items-center">
-                        <span class="badge rounded-pill px-3 py-1 shadow-sm d-flex align-items-center gap-1.5" 
-                              style="font-size: 0.78rem; font-weight: 700; color: #1e293b !important; background-color: #f1f5f9 !important; border: 1px solid #cbd5e1 !important;">
+                        <span class="badge rounded-pill px-3 py-1 shadow-sm d-flex align-items-center gap-1.5"
+                              style="font-size: 0.78rem; font-weight: 700; color: var(--text-primary) !important; background-color: var(--bg-subtle) !important; border: 1px solid var(--border-default) !important;">
                             {% if current_user.branch and current_user.branch.tipo == 'bodega' %}
                                 <span style="font-size: 0.85rem;">📦</span>
                             {% else %}
                                 <i class="fa-solid fa-location-dot text-primary"></i>
                             {% endif %}
-                            <span style="color: #0f172a !important; font-weight: 700;">{{ current_user.branch.nombre if current_user.branch else 'Sede Principal' }}</span>
+                            <span style="color: var(--text-primary) !important; font-weight: 700;">{{ current_user.branch.nombre if current_user.branch else 'Sede Principal' }}</span>
                         </span>
                     </div>
                     {% endif %}
@@ -1533,9 +1298,9 @@
             </div>
 
             <!-- Brand Logo (Centro Limpio sin superposición) -->
-            <a class="navbar-brand d-flex align-items-center justify-content-center m-0 position-absolute start-50 translate-middle-x text-decoration-none" href="{{ url_for('index') }}" style="max-width: calc(100% - 120px); overflow: visible;">
-                <img src="{{ url_for('static', filename='img/lifestore_branding_light.png') }}?v=16" alt="LifeStore - Celulares & Tecnología" class="brand-logo-img brand-logo-light">
-                <img src="{{ url_for('static', filename='img/lifestore_branding_dark.png') }}?v=16" alt="LifeStore - Celulares & Tecnología" class="brand-logo-img brand-logo-dark">
+            <a class="navbar-brand d-flex align-items-center justify-content-center m-0 position-absolute start-50 translate-middle-x text-decoration-none gap-2" href="{{ url_for('index') }}" style="max-width: calc(100% - 120px); overflow: visible;">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC — Tecnología, Celulares y Accesorios" class="brand-logo-img brand-logo-light">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_dark.png') }}?v=17" alt="PHONE STORE DC — Tecnología, Celulares y Accesorios" class="brand-logo-img brand-logo-dark">
             </a>
 
             <!-- Acciones Derecha: Estado Servidor Zenic (Solo Admin) + Botón Modo Día / Noche -->
@@ -1580,9 +1345,9 @@
             </form>
             {% else %}
             <span class="badge rounded-pill px-3 py-1 shadow-sm d-inline-flex align-items-center gap-1.5"
-                  style="font-size: 0.75rem; font-weight: 700; color: #1e293b !important; background-color: #f1f5f9 !important; border: 1px solid #cbd5e1 !important;">
+                  style="font-size: 0.75rem; font-weight: 700; color: var(--text-primary) !important; background-color: var(--bg-subtle) !important; border: 1px solid var(--border-default) !important;">
                 <i class="fa-solid fa-location-dot text-primary"></i>
-                <span style="color: #0f172a !important; font-weight: 700;">{{ current_user.branch.nombre if current_user.branch else 'Sede Principal' }}</span>
+                <span style="color: var(--text-primary) !important; font-weight: 700;">{{ current_user.branch.nombre if current_user.branch else 'Sede Principal' }}</span>
             </span>
             {% endif %}
         </div>
@@ -1592,8 +1357,21 @@
     {% if current_user.is_authenticated %}
     <!-- Offcanvas Menú Lateral (Sidebar Optimizado y Categorizado) -->
     <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel" style="width: 315px;">
-        <div class="offcanvas-header">
-            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0">
+        <div class="offcanvas-header flex-column align-items-stretch gap-2">
+            <div class="sidebar-brand-banner d-flex align-items-center justify-content-between pb-2 border-bottom" style="border-color: var(--border-default) !important;">
+                <div class="d-flex align-items-center gap-2 min-w-0">
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-light" style="height: 36px; width: auto; object-fit: contain;">
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_dark.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-dark" style="height: 36px; width: auto; object-fit: contain;">
+                    <div class="d-flex flex-column min-w-0">
+                        <span class="brand-title text-truncate" style="font-size: 1.05rem; line-height: 1;">PHONE STORE DC</span>
+                        <span class="brand-subtitle text-truncate" style="font-size: 0.56rem; letter-spacing: 0.14em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</span>
+                    </div>
+                </div>
+                <button type="button" class="sidebar-close-btn" data-bs-dismiss="offcanvas" aria-label="Close">
+                    <i class="fa-solid fa-xmark"></i>
+                </button>
+            </div>
+            <div class="d-flex align-items-center gap-3 flex-grow-1 min-w-0 pt-1">
                 <div class="sidebar-avatar-wrapper">
                     <div class="sidebar-avatar-circle">
                         <i class="fa-solid fa-user-shield"></i>
@@ -1612,9 +1390,6 @@
                     </div>
                 </div>
             </div>
-            <button type="button" class="sidebar-close-btn" data-bs-dismiss="offcanvas" aria-label="Close">
-                <i class="fa-solid fa-xmark"></i>
-            </button>
         </div>
 
         <div class="offcanvas-body d-flex flex-column p-0">
@@ -1656,11 +1431,11 @@
 
                     <!-- SECCIÓN 1: VENTAS & CAJA -->
                     <div class="sidebar-section-label">Módulo 1 · Ventas &amp; Clientes</div>
-                    <button class="sidebar-accordion-btn" type="button" data-bs-toggle="collapse" data-bs-target="#groupCaja" aria-expanded="true">
+                    <button class="sidebar-accordion-btn" type="button" data-bs-toggle="collapse" data-bs-target="#groupCaja" aria-expanded="false">
                         <span class="d-flex align-items-center"><div class="sidebar-icon-box icon-box-ventas"><i class="fa-solid fa-cash-register"></i></div> Ventas &amp; Caja</span>
                         <i class="fa-solid fa-chevron-down chevron-arrow"></i>
                     </button>
-                    <div class="collapse show" id="groupCaja">
+                    <div class="collapse" id="groupCaja">
                         <div class="sidebar-submenu">
                             <div class="px-2 pt-1 pb-1 text-uppercase fw-bold text-muted" style="font-size: 0.64rem; letter-spacing: 0.06em;">Facturación y Clientes</div>
                             <a class="sidebar-sublink" href="/sales/caja_visual">
@@ -1864,11 +1639,11 @@
 
                     {% if show_ventas %}
                     <div class="sidebar-section-label">Módulo 1 · Ventas &amp; Caja</div>
-                    <button class="sidebar-accordion-btn" type="button" data-bs-toggle="collapse" data-bs-target="#groupCajaPerfil" aria-expanded="true">
+                    <button class="sidebar-accordion-btn" type="button" data-bs-toggle="collapse" data-bs-target="#groupCajaPerfil" aria-expanded="false">
                         <span class="d-flex align-items-center"><div class="sidebar-icon-box icon-box-ventas"><i class="fa-solid fa-cash-register"></i></div> Ventas &amp; Caja</span>
                         <i class="fa-solid fa-chevron-down chevron-arrow"></i>
                     </button>
-                    <div class="collapse show" id="groupCajaPerfil">
+                    <div class="collapse" id="groupCajaPerfil">
                         <div class="sidebar-submenu">
                             {% if 'punto_pago' in p_list %}
                             <a class="sidebar-sublink" href="/sales/caja_visual">
@@ -2315,11 +2090,11 @@
                     </div>
 
                     <!-- Recuadro Destacado del Valor de la Mensualidad -->
-                    <div class="p-3 rounded-4 text-center mb-4" style="background-color: #fff1f2; border: 2px dashed #fda4af;">
-                        <div class="text-uppercase fw-bold small mb-1" style="color: #be123c; letter-spacing: 0.06em;">
+                    <div class="p-3 rounded-4 text-center mb-4 bg-danger bg-opacity-10" style="border: 2px dashed rgba(244, 63, 94, 0.55);">
+                        <div class="text-uppercase fw-bold small mb-1 text-danger" style="letter-spacing: 0.06em;">
                             VALOR DE LA MENSUALIDAD:
                         </div>
-                        <div class="fw-bolder" style="font-size: 1.9rem; color: #059669; line-height: 1.15;">
+                        <div class="fw-bolder font-mono" style="font-size: 1.9rem; color: #10B981; line-height: 1.15;">
                             ${{ pago_servidor.monto }} COP
                         </div>
                     </div>
@@ -2443,7 +2218,7 @@
                                 <label class="form-label small fw-bold text-dark mb-1">Nombre Comercial / Razón Social <span class="text-danger">*</span></label>
                                 <input type="text" id="business_name_input" name="business_name"
                                     class="form-control form-control-sm rounded-3 bg-light"
-                                    placeholder="Ej: LifeStore Celulares S.A.S." value="" required>
+                                    placeholder="Ej: PHONE STORE DC S.A.S." value="" required>
                             </div>
                             <div class="col-md-6">
                                 <label class="form-label small fw-bold text-dark mb-1">NIT / RUT o Identificación Tributaria <span class="text-danger">*</span></label>
@@ -2519,7 +2294,7 @@
                                 <canvas id="signatureCanvas" width="700" height="150"
                                     style="width: 100%; height: 140px; cursor: crosshair; display: block;"></canvas>
                                 <span id="canvasPlaceholder"
-                                    class="position-absolute top-50 start-50 translate-middle text-muted small opacity-50" style="pointer-events: none;">
+                                    class="position-absolute top-50 start-50 translate-middle small" style="pointer-events: none; color: #64748B;">
                                     Dibuja tu firma aquí con el mouse o tu dedo...
                                 </span>
                             </div>
@@ -2565,50 +2340,69 @@
     <!-- Bootstrap JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- CONTROLADOR DE MODO DÍA / NOCHE (One-Click) -->
+    <!-- CONTROLADOR DE MODO DÍA / NOCHE (PHONE STORE DC) -->
     <script>
         (function() {
             const btnToggleTheme = document.getElementById('btnToggleTheme');
             const themeToggleIcon = document.getElementById('themeToggleIcon');
+            const metaTheme = document.getElementById('metaThemeColor');
 
-            function updateThemeUI(theme) {
-                if (theme === 'dark') {
-                    document.documentElement.setAttribute('data-theme', 'dark');
+            function updateThemeUI(isDark) {
+                document.documentElement.classList.toggle('dark', isDark);
+                document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
+                if (metaTheme) {
+                    metaTheme.setAttribute('content', isDark ? '#0B0F19' : '#FFFFFF');
+                }
+                if (isDark) {
                     if (themeToggleIcon) {
                         themeToggleIcon.classList.remove('fa-moon');
                         themeToggleIcon.classList.add('fa-sun');
-                        themeToggleIcon.style.color = '#F59E0B'; // Sol dorado
+                        themeToggleIcon.style.color = '#F59E0B';
                     }
                     if (btnToggleTheme) {
-                        btnToggleTheme.setAttribute('title', 'Cambiar a Modo Día');
+                        btnToggleTheme.setAttribute('title', 'Cambiar a Light Mode');
                     }
                 } else {
-                    document.documentElement.setAttribute('data-theme', 'light');
                     if (themeToggleIcon) {
                         themeToggleIcon.classList.remove('fa-sun');
                         themeToggleIcon.classList.add('fa-moon');
                         themeToggleIcon.style.color = '';
                     }
                     if (btnToggleTheme) {
-                        btnToggleTheme.setAttribute('title', 'Cambiar a Modo Noche');
+                        btnToggleTheme.setAttribute('title', 'Cambiar a Dark Mode');
                     }
                 }
             }
 
             // Sincronizar estado visual al cargar
-            const currentTheme = document.documentElement.getAttribute('data-theme') || 'light';
-            updateThemeUI(currentTheme);
+            updateThemeUI(document.documentElement.classList.contains('dark'));
 
             if (btnToggleTheme) {
                 btnToggleTheme.addEventListener('click', function() {
-                    const activeTheme = document.documentElement.getAttribute('data-theme') || 'light';
-                    const nextTheme = activeTheme === 'dark' ? 'light' : 'dark';
+                    const nextIsDark = !document.documentElement.classList.contains('dark');
                     try {
-                        localStorage.setItem('lifestore-theme', nextTheme);
+                        localStorage.setItem('phonestoredc_theme', nextIsDark ? 'dark' : 'light');
                     } catch (e) {}
-                    updateThemeUI(nextTheme);
+                    updateThemeUI(nextIsDark);
                 });
             }
+
+            // Resaltar ítem activo en Sidebar con indicador de 3px var(--brand-primary)
+            document.addEventListener('DOMContentLoaded', function() {
+                const path = window.location.pathname;
+                const menu = document.getElementById('sidebarMenuContainer');
+                if (!menu) return;
+                let bestMatch = null;
+                menu.querySelectorAll('.sidebar-link, .sidebar-sublink').forEach(link => {
+                    const href = link.getAttribute('href');
+                    if (href && href !== '#' && path === href) {
+                        bestMatch = link;
+                    }
+                });
+                if (bestMatch) {
+                    bestMatch.classList.add('active');
+                }
+            });
         })();
     </script>
 
@@ -2756,7 +2550,7 @@
         });
 
         // ==========================================================
-        // BUSCADOR PREDICTIVO UNIVERSAL LIFESTORE (DESDE 2 LETRAS)
+        // BUSCADOR PREDICTIVO UNIVERSAL PHONE STORE DC (DESDE 2 LETRAS)
         // ==========================================================
         document.addEventListener('DOMContentLoaded', function() {
             function inicializarBuscadorPredictivo(input) {

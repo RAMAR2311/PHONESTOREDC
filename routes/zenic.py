@@ -1749,7 +1749,7 @@ def _resumen_sistema() -> str:
 
     ahora = obtener_hora_bogota()
     sedes_txt = ', '.join(sedes_activas) if sedes_activas else 'Tienda Central / Principal'
-    return f"""Eres ZENIC, el asistente de IA del sistema de gestión LifeStore, una tienda de \
+    return f"""Eres ZENIC, el asistente de IA del sistema de gestión PHONE STORE DC, una tienda de \
 telefonía y accesorios en Colombia. Hablas con {current_user.nombre} (administrador, \
 sucursal {_sucursal_default()}).
 
@@ -2060,7 +2060,7 @@ def transcribir():
 
     try:
         prompt_es = (
-            'LifeStore, tienda de celulares y accesorios en Colombia. '
+            'PHONE STORE DC, tienda de celulares, tecnología y accesorios en Colombia. '
             'Términos comunes: retoma, arqueo, maneo, soporte técnico, bodega, '
             'nequi, bancolombia, daviplata, davivienda, transferencia, efectivo, tarjeta, '
             'iPhone, Samsung, Xiaomi, Motorola, IMEI, pesos.'

@@ -3,9 +3,9 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comprobante de Venta {{ venta.numero_factura or ('#' ~ venta.id) }} - {{ venta.branch.nombre_comercial if (venta.branch and venta.branch.nombre_comercial) else (venta.branch.nombre if venta.branch else 'LifeStore') }}</title>
-    <!-- Fuente Inter limpia y profesional -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Roboto+Mono:wght@500;700&display=swap" rel="stylesheet">
+    <title>Comprobante de Venta {{ venta.numero_factura or ('#' ~ venta.id) }} - {{ venta.branch.nombre_comercial if (venta.branch and venta.branch.nombre_comercial) else (venta.branch.nombre if venta.branch else 'PHONE STORE DC') }}</title>
+    <!-- Tipografías Oficiales PHONE STORE DC -->
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <!-- FontAwesome para íconos -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <style>
@@ -72,13 +72,23 @@
         }
 
         .brand-title {
-            font-size: 1.35rem;
-            font-weight: 800;
+            font-family: 'Barlow Condensed', 'Inter', sans-serif;
+            font-size: 1.55rem;
+            font-weight: 700;
             text-transform: uppercase;
-            letter-spacing: -0.02em;
+            letter-spacing: 0.04em;
             color: var(--primary);
             margin: 0 0 2px 0;
-            line-height: 1.15;
+            line-height: 1.1;
+        }
+        .brand-descriptor {
+            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-size: 0.66rem;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.15em;
+            color: var(--muted);
+            margin: 0 0 4px 0;
         }
 
         .brand-meta {
@@ -102,9 +112,10 @@
         }
 
         .invoice-number {
-            font-family: 'Roboto Mono', monospace;
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
             font-size: 1.35rem;
-            font-weight: 800;
+            font-weight: 600;
             color: #2563EB;
             margin: 0 0 4px 0;
             line-height: 1.1;
@@ -184,7 +195,8 @@
             font-size: 0.72rem;
             color: #475569;
             margin-top: 2px;
-            font-family: 'Roboto Mono', monospace;
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
 
         /* CUADRO DESTACADO DE RETOMA */
@@ -353,8 +365,11 @@
                 margin: 8mm 8mm 8mm 8mm;
             }
 
+            html,
             body {
                 background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
                 padding: 0 !important;
                 margin: 0 !important;
                 min-height: auto !important;
@@ -364,6 +379,9 @@
             }
 
             .sheet-container {
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
+                color: #000000 !important;
                 max-width: 100% !important;
                 width: 100% !important;
                 padding: 0 !important;
@@ -374,13 +392,27 @@
                 page-break-after: avoid !important;
             }
 
-            .btn-toolbar, .d-print-none {
-                display: none !important;
-            }
-
             * {
                 page-break-inside: avoid !important;
                 break-inside: avoid !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                text-shadow: none !important;
+            }
+
+            .table-products thead th {
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                border-top: 1.5px solid #000000 !important;
+                border-bottom: 1.5px solid #000000 !important;
+            }
+
+            .meta-grid, .payments-block, .retoma-box, .legal-block {
+                background: #FFFFFF !important;
+            }
+
+            .btn-toolbar, .d-print-none {
+                display: none !important;
             }
         }
     </style>
@@ -395,10 +427,11 @@
             {% if sede and sede.logo_url %}
                 <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}" class="brand-logo">
             {% else %}
-                <img src="{{ url_for('static', filename='img/lifestore_logo_print.png') }}" alt="LifeStore" class="brand-logo" onerror="this.style.display='none';">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
             {% endif %}
             
-            <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'LIFESTORE')).upper() }}</h1>
+            <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper() }}</h1>
+            <p class="brand-descriptor">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
             
             <div class="brand-meta">
                 {% if sede and sede.nit %}<div><strong>NIT / CC:</strong> {{ sede.nit }}</div>{% endif %}
@@ -634,7 +667,7 @@
                 {% set phone = '57' ~ phone %}
             {% endif %}
             {% set doc_link = public_url if (public_url is defined and public_url) else request.url %}
-            {% set msj = "Hola " ~ venta.cliente.nombre ~ "! Adjuntamos tu comprobante digital y certificado de garantía de " ~ (sede.nombre_comercial if (sede and sede.nombre_comercial) else 'LifeStore') ~ ": " ~ doc_link %}
+            {% set msj = "Hola " ~ venta.cliente.nombre ~ "! Adjuntamos tu comprobante digital y certificado de garantía de " ~ (sede.nombre_comercial if (sede and sede.nombre_comercial) else 'PHONE STORE DC') ~ ": " ~ doc_link %}
             <a href="https://wa.me/{{ phone }}?text={{ msj|urlencode }}" target="_blank" class="btn-action btn-wa">
                 <i class="fa-brands fa-whatsapp"></i> Enviar por WhatsApp
             </a>

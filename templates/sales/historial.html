@@ -14,7 +14,7 @@
                 <i class="fa-solid fa-file-excel me-1"></i> Exportar a Excel con Costos
             </a>
             {% endif %}
-            <button onclick="window.print()" class="btn px-4 rounded-pill fw-bold text-dark border shadow-sm" style="background-color: #F9C8D3; border-color: #ebaebc;">
+            <button onclick="window.print()" class="btn btn-primary px-4 rounded-pill fw-bold shadow-sm">
                 <i class="fa-solid fa-print me-1"></i> Imprimir a PDF
             </button>
             <a href="/admin/dashboard" class="btn btn-light rounded-pill px-4 fw-bold text-muted border shadow-sm">
@@ -25,7 +25,7 @@
 
     <!-- Encabezado de Impresión / PDF -->
     <div class="col-12 d-none d-print-block text-center mb-4 pb-3 border-bottom">
-        <h1 class="fw-bold text-brand-black mb-1"><i class="fa-solid fa-chart-line me-2"></i> LifeStore</h1>
+        <h1 class="fw-bold brand-title mb-1"><i class="fa-solid fa-chart-line me-2"></i> PHONE STORE DC</h1>
         <h4 class="text-muted fw-semibold">REPORTE CONSOLIDADO DE VENTAS</h4>
         <p class="mb-0 text-secondary">
             Período Analizado: <strong>{{ fecha_inicio if fecha_inicio else 'Inicios' }}</strong> hasta <strong>{{ fecha_fin if fecha_fin else 'Hoy' }}</strong>
@@ -122,31 +122,31 @@
         }
         
         /* Dark Theme Support */
-        [data-theme="dark"] .finance-card {
+        .dark .finance-card {
             background: linear-gradient(165deg, #1e293b 0%, #0f172a 100%) !important;
             border-color: rgba(255, 255, 255, 0.09) !important;
             box-shadow: 0 4px 20px rgba(0, 0, 0, 0.4) !important;
         }
-        [data-theme="dark"] .finance-card:hover {
+        .dark .finance-card:hover {
             border-color: rgba(255, 255, 255, 0.25) !important;
             box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7) !important;
         }
-        [data-theme="dark"] .finance-card .amount-display {
+        .dark .finance-card .amount-display {
             color: #f8fafc !important;
         }
-        [data-theme="dark"] .finance-card .text-muted {
+        .dark .finance-card .text-muted {
             color: #94a3b8 !important;
         }
-        [data-theme="dark"] .finance-card .branch-pill {
+        .dark .finance-card .branch-pill {
             background: rgba(255, 255, 255, 0.05) !important;
             border-color: rgba(255, 255, 255, 0.08) !important;
             color: #e2e8f0 !important;
         }
-        [data-theme="dark"] .finance-card .branch-pill:hover {
+        .dark .finance-card .branch-pill:hover {
             background: rgba(255, 255, 255, 0.12) !important;
             border-color: var(--card-accent, #3b82f6) !important;
         }
-        [data-theme="dark"] .finance-card .branch-pill .text-dark {
+        .dark .finance-card .branch-pill .text-dark {
             color: #f8fafc !important;
         }
         .branch-header-bar {
@@ -154,7 +154,7 @@
             border: 1px solid #e2e8f0;
             transition: all 0.2s ease;
         }
-        [data-theme="dark"] .branch-header-bar {
+        .dark .branch-header-bar {
             background: #1e293b !important;
             border-color: rgba(255, 255, 255, 0.1) !important;
         }
@@ -177,12 +177,12 @@
             border-color: #0f172a !important;
             box-shadow: 0 4px 12px rgba(15, 23, 42, 0.25);
         }
-        [data-theme="dark"] .branch-tab-btn {
+        .dark .branch-tab-btn {
             background: #1e293b !important;
             border-color: rgba(255, 255, 255, 0.12) !important;
             color: #cbd5e1 !important;
         }
-        [data-theme="dark"] .branch-tab-btn.active {
+        .dark .branch-tab-btn.active {
             background: #38bdf8 !important;
             color: #0f172a !important;
             border-color: #38bdf8 !important;
@@ -671,7 +671,7 @@
 
                                                 {% if venta.retomas_asociadas and venta.retomas_asociadas|length > 0 %}
                                                 <!-- Sección de Retomas Asociadas a esta Factura (Protegida con PIN 1234) -->
-                                                <div class="p-3 mb-3 rounded-3 border border-danger border-opacity-25" style="background-color: #fff5f5;">
+                                                <div class="p-3 mb-3 rounded-3 border border-danger border-opacity-25 bg-danger bg-opacity-10">
                                                     <div class="d-flex justify-content-between align-items-center mb-2">
                                                         <span class="fw-bold small text-danger">
                                                             <i class="fa-solid fa-recycle me-1"></i> Retoma(s) Recibida(s) en Parte de Pago

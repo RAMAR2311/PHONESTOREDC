@@ -109,7 +109,7 @@
                         
                         <!-- Lista de Sugerencias desplegable -->
                         <div id="resultadosBusqueda" class="list-group position-absolute w-100 shadow-lg mt-1 rounded-3 overflow-auto" 
-                             style="max-height: 320px; z-index: 1050; display: none; background: #FFFFFF; border: 1px solid var(--brand-border);">
+                             style="max-height: 320px; z-index: 1050; display: none; background: var(--bg-surface); border: 1px solid var(--border-default);">
                             <!-- Se inyecta con JavaScript -->
                         </div>
                     </div>
@@ -655,7 +655,7 @@
         ]
     };
 
-    // Referencias registradas en la base de datos de LifeStore
+    // Referencias registradas en la base de datos de PHONE STORE DC
     const REFERENCIAS_BD = {{ (referencias_existentes or [])|tojson|safe }};
 
     function cambioMarcaSeleccionada(marca) {

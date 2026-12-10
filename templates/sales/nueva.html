@@ -206,7 +206,7 @@
                         <input type="hidden" id="abono_comprobante_unico" value="">
                         <div class="d-flex flex-column gap-2">
                             <div class="d-flex gap-2">
-                                <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill text-dark d-flex align-items-center justify-content-center gap-1 shadow-sm" style="cursor: pointer; background: #fff;">
+                                <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill d-flex align-items-center justify-content-center gap-1 shadow-sm bg-light" style="cursor: pointer;">
                                     <i class="fa-solid fa-cloud-arrow-up text-warning"></i>
                                     <span id="label_btn_upload_unico">Adjuntar Imagen Comprobante</span>
                                     <input type="file" id="file_comprobante_unico" accept="image/*,.pdf" style="display: none;" onchange="subirImagenComprobante(this, 'abono_comprobante_unico', 'label_btn_upload_unico', 'preview_comprobante_unico')">
@@ -223,7 +223,7 @@
             <!-- Modo 2: Pago Dividido/Mixto (oculto por defecto) -->
             <div id="pago_mixto_section" style="display: none;">
                 <!-- Indicador visual del saldo restante -->
-                <div class="alert border-0 shadow-sm py-2 px-3 mb-3" id="saldo_restante_alert" style="background: linear-gradient(135deg, #f8f9fa 0%, #e9ecef 100%);">
+                <div class="alert border shadow-sm py-2 px-3 mb-3 bg-light" id="saldo_restante_alert">
                     <div class="d-flex justify-content-between align-items-center">
                         <small class="fw-bold text-muted text-uppercase"><i class="fa-solid fa-scale-balanced me-1"></i> Saldo por cubrir:</small>
                         <span class="fw-bolder fs-5" id="saldo_restante" style="color: var(--brand-blue);">$0</span>
@@ -341,7 +341,7 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
             <div class="modal-body p-4">
-                <div class="alert py-2 mb-4 border-0 small" style="background: #e8f4fd; border: 1px dashed #90c4e8;">
+                <div class="alert alert-info py-2 mb-4 small">
                     <i class="fa-solid fa-circle-info text-primary me-1"></i> <strong>Retoma de Equipo:</strong> Ingresa los datos del celular que el cliente entrega como parte de pago.
                 </div>
                 <!-- Fila 1: Marca, Referencia, Capacidad -->
@@ -923,7 +923,7 @@
                                 <div class="col-sm-6">
                                     <label class="extra-small fw-bold text-muted mb-1 d-block">Imagen Comprobante <span class="text-danger">*</span></label>
                                     <input type="hidden" id="pago_mixto_comp_${index}" value="${pago.comprobante || ''}">
-                                    <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill text-dark d-flex align-items-center justify-content-center gap-1 shadow-sm" style="cursor: pointer; background: #fff;">
+                                    <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill d-flex align-items-center justify-content-center gap-1 shadow-sm bg-light" style="cursor: pointer;">
                                         <i class="fa-solid fa-cloud-arrow-up text-warning"></i>
                                         <span id="label_upload_mixto_${index}">${pago.comprobante ? 'Comprobante Listo' : 'Adjuntar Imagen'}</span>
                                         <input type="file" accept="image/*,.pdf" style="display: none;" onchange="subirImagenComprobanteMixto(this, ${index})">
@@ -939,7 +939,7 @@
                             <div>
                                 <label class="extra-small fw-bold text-muted mb-1 d-block"><i class="fa-solid fa-camera text-warning me-1"></i>Imagen Comprobante de Pago <span class="text-danger">*</span></label>
                                 <input type="hidden" id="pago_mixto_comp_${index}" value="${pago.comprobante || ''}">
-                                <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill text-dark d-flex align-items-center justify-content-center gap-1 shadow-sm" style="cursor: pointer; background: #fff;">
+                                <label class="btn btn-sm btn-outline-warning w-100 fw-bold rounded-pill d-flex align-items-center justify-content-center gap-1 shadow-sm bg-light" style="cursor: pointer;">
                                     <i class="fa-solid fa-cloud-arrow-up text-warning"></i>
                                     <span id="label_upload_mixto_${index}">${pago.comprobante ? 'Comprobante Listo' : 'Adjuntar Imagen Comprobante'}</span>
                                     <input type="file" accept="image/*,.pdf" style="display: none;" onchange="subirImagenComprobanteMixto(this, ${index})">

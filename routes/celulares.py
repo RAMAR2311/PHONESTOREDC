@@ -1193,7 +1193,7 @@ def descargar_plantilla_clientes_csv():
         bytes_out,
         mimetype='text/csv; charset=utf-8',
         as_attachment=True,
-        download_name='plantilla_clientes_lifestore.csv'
+        download_name='plantilla_clientes_phonestoredc.csv'
     )
 
 

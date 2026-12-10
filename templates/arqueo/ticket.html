@@ -3,9 +3,8 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Ticket Arqueo {{ fecha }} - LifeStore - Celulares</title>
-    <!-- Fuente Roboto Mono idéntica al ticket de venta 80mm -->
-    <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <title>Ticket Arqueo {{ fecha }} - PHONE STORE DC</title>
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <style>
         body {
             background-color: #FFFFFF; /* 100% White Canvas */
@@ -13,7 +12,8 @@
             padding: 20px;
             display: flex;
             justify-content: center;
-            font-family: 'Roboto Mono', monospace, sans-serif;
+            font-family: 'JetBrains Mono', monospace, sans-serif;
+            font-variant-numeric: tabular-nums;
         }
         
         .ticket {
@@ -213,9 +213,10 @@
     <div class="ticket">
         <div class="header">
             <div style="margin-bottom: 8px;">
-                <img src="{{ url_for('static', filename='img/lifestore_logo_print.png') }}" alt="LifeStore" style="max-width: 170px; width: 80%; height: auto; object-fit: contain; filter: grayscale(100%) contrast(150%);">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" style="max-width: 170px; width: 80%; height: auto; object-fit: contain; filter: grayscale(100%) contrast(150%);">
             </div>
-            <div class="subtitle">VENTA DE CELULARES &amp; TECNOLOGÍA</div>
+            <div class="logo" style="font-family: 'Barlow Condensed', sans-serif;">PHONE STORE DC</div>
+            <div class="subtitle" style="font-family: 'Plus Jakarta Sans', sans-serif;">TECNOLOGÍA, CELULARES Y ACCESORIOS</div>
             <div style="font-size: 0.8rem; font-weight: 700; margin: 4px 0;">CIERRE DE CAJA Y DETALLE VENTAS</div>
             <div class="info">FECHA CIERRE: <strong>{{ fecha }}</strong></div>
             <div class="info">SEDE: <strong>{{ sucursal }}</strong></div>

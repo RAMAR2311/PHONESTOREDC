@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Colilla de Pago de Nómina - {{ asesor.nombre }} ({{ mes_seleccionado }}) - LifeStore</title>
+    <title>Colilla de Pago de Nómina - {{ asesor.nombre }} ({{ mes_seleccionado }}) - PHONE STORE DC</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Bootstrap 5 CSS -->
@@ -29,9 +29,15 @@
             padding: 40px;
         }
         .brand-title {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Barlow Condensed', sans-serif;
             font-weight: 700;
-            color: #111827;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0F172A;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
         .table-custom-receipt th {
             font-size: 0.78rem;
@@ -53,15 +59,22 @@
             border: 1px solid #e2e8f0;
         }
         @media print {
-            body {
-                background: white;
+            html, body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
                 padding: 0;
             }
             .receipt-card {
-                box-shadow: none;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                box-shadow: none !important;
                 border: none;
                 padding: 15px;
                 max-width: 100%;
+            }
+            * {
+                color: #000000 !important;
+                box-shadow: none !important;
             }
             .no-print {
                 display: none !important;
@@ -85,9 +98,10 @@
     <!-- Encabezado de la Empresa -->
     <div class="row align-items-center border-bottom pb-4 mb-4">
         <div class="col-8">
-            <h3 class="brand-title mb-1 text-uppercase">
-                <i class="fa-solid fa-store text-primary me-2"></i>{{ sucursal.nombre_comercial or sucursal.nombre or 'LifeStore' }}
+            <h3 class="brand-title mb-0 text-uppercase">
+                <i class="fa-solid fa-store text-primary me-2"></i>{{ sucursal.nombre_comercial or sucursal.nombre or 'PHONE STORE DC' }}
             </h3>
+            <p class="text-uppercase text-muted mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.15em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
             <p class="text-muted small mb-0">
                 NIT: {{ sucursal.nit or '900.000.000-1' }}<br>
                 Dirección: {{ sucursal.direccion or 'Sede Principal' }} | Tel: {{ sucursal.telefono or 'N/A' }}
@@ -111,7 +125,7 @@
         <div class="col-md-6 text-md-end">
             <small class="text-muted text-uppercase fw-bold" style="font-size: 0.72rem;">Fecha de Emisión</small>
             <div class="fw-bold text-secondary">{{ data.asesor.created_at.strftime('%d/%m/%Y') if data.asesor.created_at else '' }}</div>
-            <div class="small text-muted">LifeStore Nómina v2.0</div>
+            <div class="small text-muted">PHONE STORE DC Nómina</div>
         </div>
     </div>
 
@@ -144,9 +158,9 @@
                                 </td>
                                 <td class="text-end fw-bold text-primary">+${{ data.comision_retomas|cop }}</td>
                             </tr>
-                            <tr class="table-light">
+                            <tr class="table-light" style="border-bottom: 2px solid #2563EB;">
                                 <td class="fw-bold text-dark">TOTAL DEVENGADO</td>
-                                <td class="text-end fw-bold text-success fs-6">${{ data.total_devengado|cop }}</td>
+                                <td class="text-end fw-bold fs-6 font-mono" style="color: #2563EB;">${{ data.total_devengado|cop }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -181,9 +195,9 @@
                                 <td>Liquidaciones Previas</td>
                                 <td class="text-end text-muted">-${{ data.total_liquidado_previo|cop }}</td>
                             </tr>
-                            <tr class="table-light">
+                            <tr class="table-light" style="border-bottom: 2px solid #2563EB;">
                                 <td class="fw-bold text-dark">TOTAL DEDUCCIONES</td>
-                                <td class="text-end fw-bold text-danger fs-6">-${{ (data.total_vales + data.total_anticipos + data.total_liquidado_previo)|cop }}</td>
+                                <td class="text-end fw-bold text-danger fs-6 font-mono">-${{ (data.total_vales + data.total_anticipos + data.total_liquidado_previo)|cop }}</td>
                             </tr>
                         </tbody>
                     </table>
@@ -262,7 +276,7 @@
                 <div class="fw-bold text-dark text-capitalize small mt-1">Son: {{ monto_en_letras }} pesos M/CTE</div>
             </div>
             <div class="col-sm-5 text-sm-end mt-2 mt-sm-0">
-                <span class="fs-2 fw-bolder text-success">${{ data.neto_a_pagar|cop }}</span>
+                <span class="fs-2 fw-bolder font-mono" style="color: #2563EB;">${{ data.neto_a_pagar|cop }}</span>
             </div>
         </div>
     </div>
@@ -278,7 +292,7 @@
         <div class="col-6">
             <div style="border-top: 1px dashed #9ca3af; width: 80%; margin: 0 auto; padding-top: 8px;">
                 <div class="fw-bold text-dark small">Administración / Pagaduría</div>
-                <div class="text-muted extra-small">{{ sucursal.nombre_comercial or sucursal.nombre or 'LifeStore' }}<br>Firma y Sello Autorizado</div>
+                <div class="text-muted extra-small">{{ sucursal.nombre_comercial or sucursal.nombre or 'PHONE STORE DC' }}<br>Firma y Sello Autorizado</div>
             </div>
         </div>
     </div>

@@ -84,28 +84,28 @@
 <!-- Tarjetas KPI -->
 <div class="row g-3 mb-4">
     <div class="col-md-3 col-6">
-        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #ffffff, #f0f8ff);">
-            <div class="fw-bold text-brand-blue text-nowrap" style="font-size: clamp(1.35rem, 2vw, 2.15rem);">{{ stock_activo }}</div>
+        <div class="card card-custom border shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="border-top: 3px solid var(--brand-primary) !important;">
+            <div class="fw-bold text-primary text-nowrap font-mono" style="font-size: clamp(1.35rem, 2vw, 2.15rem);">{{ stock_activo }}</div>
             <div class="text-muted small fw-bold mt-1">STOCK ACTIVO (EN TIENDA)</div>
         </div>
     </div>
     <div class="col-md-3 col-6">
-        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #ffffff, #fffdf0); border: 1px solid #ffeeba !important;">
-            <div class="fw-bold text-warning text-nowrap" style="font-size: clamp(1.35rem, 2vw, 2.15rem);">{{ celulares_en_maneo }}</div>
+        <div class="card card-custom border shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="border-top: 3px solid #F59E0B !important;">
+            <div class="fw-bold text-warning text-nowrap font-mono" style="font-size: clamp(1.35rem, 2vw, 2.15rem);">{{ celulares_en_maneo }}</div>
             <div class="text-muted small fw-bold mt-1">EN MANEO (PRESTADOS)</div>
         </div>
     </div>
     {% if current_user.rol != 'coordinador' %}
     <div class="col-md-3 col-6">
-        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #ffffff, #fff5f5);">
-            <div class="fw-bold text-danger text-nowrap" style="font-size: clamp(1.25rem, 1.85vw, 2rem);">${{ costo_total|cop }}</div>
+        <div class="card card-custom border shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="border-top: 3px solid #EF4444 !important;">
+            <div class="fw-bold text-danger text-nowrap font-mono" style="font-size: clamp(1.25rem, 1.85vw, 2rem);">${{ costo_total|cop }}</div>
             <div class="text-muted small fw-bold mt-1">COSTO TOTAL MERCANCÍA</div>
         </div>
     </div>
     {% endif %}
     <div class="col-md-3 col-6">
-        <div class="card border-0 shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="background: linear-gradient(135deg, #ffffff, #f0fff4);">
-            <div class="fw-bold text-success text-nowrap" style="font-size: clamp(1.25rem, 1.85vw, 2rem);">${{ ventas_estimadas|cop }}</div>
+        <div class="card card-custom border shadow-sm rounded-4 p-3 text-center h-100 d-flex flex-column justify-content-center" style="border-top: 3px solid #10B981 !important;">
+            <div class="fw-bold text-success text-nowrap font-mono" style="font-size: clamp(1.25rem, 1.85vw, 2rem);">${{ ventas_estimadas|cop }}</div>
             <div class="text-muted small fw-bold mt-1">VALOR ESTIMADO VENTAS</div>
         </div>
     </div>
@@ -303,7 +303,7 @@
                                 </span>
                             {% endif %}
                         {% else %}
-                            <span class="badge rounded-pill px-2 py-1" style="font-size: 0.7rem; background-color: #f1f5f9; color: #64748b; border: 1px solid #e2e8f0;">-</span>
+                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1" style="font-size: 0.7rem;">-</span>
                         {% endif %}
                     </td>
                     <td class="text-truncate" style="max-width: 120px;" title="{{ c.proveedor or '-' }}">{{ c.proveedor or '-' }}</td>
@@ -1165,7 +1165,7 @@ function toggleTipoArregloOtro(sel, targetContainerId) {
     }
 }
 
-const CEL_SELECT_STORAGE_KEY = 'lifestore_celulares_seleccion_lote';
+const CEL_SELECT_STORAGE_KEY = 'phonestoredc_celulares_seleccion_lote';
 const selectedCelularesMap = new Map();
 
 (function cargarSeleccionPersistente() {

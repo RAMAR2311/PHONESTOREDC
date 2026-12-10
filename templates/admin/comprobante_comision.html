@@ -3,11 +3,11 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Comprobante de Pago de Comisión #{{ pago.id }} - LifeStore</title>
+    <title>Comprobante de Pago de Comisión #{{ pago.id }} - PHONE STORE DC</title>
     <!-- Google Fonts -->
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Space+Grotesk:wght@600;700&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@500;700&family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@500;600&family=Plus+Jakarta+Sans:wght@600&display=swap" rel="stylesheet">
     <!-- FontAwesome -->
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
     <!-- Bootstrap 5 CSS -->
@@ -29,9 +29,15 @@
             padding: 40px;
         }
         .brand-title {
-            font-family: 'Space Grotesk', sans-serif;
+            font-family: 'Barlow Condensed', sans-serif;
             font-weight: 700;
-            color: #111827;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            color: #0F172A;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+            font-variant-numeric: tabular-nums;
         }
         .badge-payment {
             font-size: 0.85rem;
@@ -55,15 +61,22 @@
             padding-top: 8px;
         }
         @media print {
-            body {
-                background: #ffffff;
+            html, body {
+                background: #FFFFFF !important;
+                color: #000000 !important;
                 padding: 0;
             }
             .receipt-card {
-                box-shadow: none;
-                border: 1px solid #ddd;
+                background: #FFFFFF !important;
+                color: #000000 !important;
+                box-shadow: none !important;
+                border: 1px solid #000000;
                 max-width: 100%;
                 padding: 25px;
+            }
+            * {
+                color: #000000 !important;
+                box-shadow: none !important;
             }
             .no-print {
                 display: none !important;
@@ -88,9 +101,10 @@
         <!-- Encabezado con Datos Comerciales de Sucursal -->
         <div class="row align-items-center mb-4">
             <div class="col-8">
-                <h3 class="brand-title mb-1">
-                    {{ sucursal.nombre_comercial or sucursal.nombre or 'LifeStore' }}
+                <h3 class="brand-title mb-0">
+                    {{ sucursal.nombre_comercial or sucursal.nombre or 'PHONE STORE DC' }}
                 </h3>
+                <p class="text-uppercase text-muted mb-1" style="font-family: 'Plus Jakarta Sans', sans-serif; font-size: 0.65rem; font-weight: 600; letter-spacing: 0.15em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
                 {% if sucursal.nit %}
                     <p class="text-muted small mb-0"><strong>NIT:</strong> {{ sucursal.nit }}</p>
                 {% endif %}
@@ -145,7 +159,7 @@
         <!-- Caja de Monto Principal -->
         <div class="amount-box mb-4">
             <span class="text-uppercase text-muted small fw-bold d-block mb-1">Valor Pagado</span>
-            <h1 class="fw-bold text-success display-5 mb-1">${{ pago.monto|cop }}</h1>
+            <h1 class="fw-bold text-primary display-5 mb-1 font-mono">${{ pago.monto|cop }}</h1>
             <p class="text-secondary fw-semibold small mb-0 mt-2">
                 <i class="fa-solid fa-quote-left opacity-50 me-1"></i>
                 SON: {{ monto_en_letras }}
@@ -193,7 +207,7 @@
         </div>
 
         <div class="text-center mt-5 pt-3 border-top text-muted extra-small" style="font-size: 0.7rem;">
-            Documento interno de control y liquidación contable de comisiones - LifeStore CRM.
+            Documento interno de control y liquidación contable de comisiones - PHONE STORE DC.
         </div>
     </div>
 </body>

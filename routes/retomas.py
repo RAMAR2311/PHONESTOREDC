@@ -1373,5 +1373,5 @@ def exportar_retomas_excel():
         output,
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         as_attachment=True,
-        download_name=f'retomas_lifestore_{fecha_str}.xlsx'
+        download_name=f'retomas_phonestoredc_{fecha_str}.xlsx'
     )
