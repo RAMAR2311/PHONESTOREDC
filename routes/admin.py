@@ -552,17 +552,6 @@ def dashboard():
                 'gastos_total': float(g_sum)
             })
 
-    # 6. Alertas de Horario en Puntos de Venta (Aperturas > 9:30 AM o Cierres > 7:30 PM)
-    from models import CashShift, Asesor
-    turnos_alertas_q = CashShift.query.filter(
-        (CashShift.apertura_tardia == True) | (CashShift.cierre_tardio == True),
-        CashShift.fecha_apertura >= inicio_hoy
-    ).order_by(CashShift.fecha_apertura.desc())
-    if active_branch_id:
-        turnos_alertas_q = turnos_alertas_q.filter(CashShift.branch_id == active_branch_id)
-    turnos_con_alerta = turnos_alertas_q.all()
-    todos_asesores_map = {a.id: a.nombre for a in Asesor.query.all()}
-
     return render_template('admin/dashboard.html', 
                            total_productos=total_productos,
                            productos_bajo_stock=productos_bajo_stock,
@@ -587,9 +576,7 @@ def dashboard():
                            completados_hoy=completados_hoy,
                            rechazados_hoy=rechazados_hoy,
                            tasa_exito_recepcion=tasa_exito_recepcion,
-                           traslados_jornada=traslados_jornada,
-                           turnos_con_alerta=turnos_con_alerta,
-                           todos_asesores_map=todos_asesores_map)
+                           traslados_jornada=traslados_jornada)
 
 @admin_bp.route('/aprobaciones')
 @login_required
