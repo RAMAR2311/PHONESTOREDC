@@ -1205,6 +1205,20 @@ def activos():
         else:
             query = query.filter(Activo.id == -1)
 
+    sede_actual = Branch.query.get(branch_filtro_id) if branch_filtro_id else None
+
+    resumen_sedes = []
+    if es_admin and not sede_actual:
+        todos_activos = Activo.query.all()
+        for s in sucursales:
+            acts = [a for a in todos_activos if a.branch_id == s.id]
+            resumen_sedes.append({
+                'branch': s,
+                'registros': len(acts),
+                'unidades': sum((a.cantidad or 0) for a in acts),
+                'valor': sum((float(a.valor_estimado or 0) * (a.cantidad or 1)) for a in acts),
+            })
+
     if cat_filtro:
         query = query.filter(Activo.categoria == cat_filtro)
     if q:
@@ -1235,6 +1249,8 @@ def activos():
         total_valor=total_valor,
         next_codigo=_next_activo_codigo() if es_admin else None,
         es_admin=es_admin,
+        sede_actual=sede_actual,
+        resumen_sedes=resumen_sedes,
     )
 
 
@@ -1280,7 +1296,7 @@ def crear_activo():
     db.session.add(nuevo)
     db.session.commit()
     flash(f'Activo "{nombre}" ({codigo_interno}) asignado correctamente.', 'success')
-    return redirect(url_for('inventory_bp.activos'))
+    return redirect(url_for('inventory_bp.activos', branch_id=branch_id))
 
 
 @inventory_bp.route('/activos/<int:id>/editar', methods=['POST'])
@@ -1311,7 +1327,7 @@ def editar_activo(id):
 
     db.session.commit()
     flash(f'Activo "{activo.nombre}" actualizado.', 'success')
-    return redirect(url_for('inventory_bp.activos'))
+    return redirect(url_for('inventory_bp.activos', branch_id=activo.branch_id))
 
 
 @inventory_bp.route('/activos/<int:id>/eliminar', methods=['POST'])
@@ -1321,8 +1337,9 @@ def eliminar_activo(id):
         abort(403)
 
     activo = Activo.query.get_or_404(id)
+    b_id = activo.branch_id
     nom = activo.nombre
     db.session.delete(activo)
     db.session.commit()
     flash(f'Activo "{nom}" eliminado del inventario.', 'success')
-    return redirect(url_for('inventory_bp.activos'))
+    return redirect(url_for('inventory_bp.activos', branch_id=b_id))
