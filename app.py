@@ -572,6 +572,11 @@ def create_app():
     def manifest():
         return send_from_directory(os.path.join(app.root_path, 'static'), 'manifest.json', mimetype='application/manifest+json')
 
+    @app.route('/apple-touch-icon.png')
+    @app.route('/apple-touch-icon-precomposed.png')
+    def apple_touch_icon():
+        return send_from_directory(os.path.join(app.root_path, 'static', 'img', 'icons'), 'apple-touch-icon.png', mimetype='image/png')
+
     # Auto-parcheador de esquema de base de datos para prevenir errores 500 en producción por columnas faltantes
     with app.app_context():
         try:
