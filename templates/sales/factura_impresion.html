@@ -442,7 +442,7 @@
                 {% if sede and sede.logo_url %}
                     <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}" class="brand-logo">
                 {% else %}
-                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}?v=21" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
                 {% endif %}
                 
                 <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper() }}</h1>

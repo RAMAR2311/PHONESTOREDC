@@ -210,7 +210,7 @@
                 <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}"
                     style="max-height: 52px; max-width: 170px; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(140%);">
                 {% else %}
-                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC"
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}?v=21" alt="PHONE STORE DC"
                     style="max-height: 54px; max-width: 170px; width: auto; height: auto; object-fit: contain; filter: grayscale(100%) contrast(150%);">
                 {% endif %}
             </div>

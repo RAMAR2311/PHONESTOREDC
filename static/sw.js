@@ -1,4 +1,4 @@
-const CACHE_NAME = 'phonestoredc-app-v5';
+const CACHE_NAME = 'phonestoredc-app-v6';
 const ASSETS_TO_CACHE = [
     '/manifest.json',
     '/static/manifest.json',
