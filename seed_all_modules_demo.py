@@ -98,10 +98,10 @@ def seed_all():
             ('ASE-05', 'Carlos Gómez', 1500000),
         ]
         asesores_list = []
-        for cod, nom, sal in asesores_spec:
-            a = Asesor.query.filter((Asesor.codigo == cod) | (Asesor.nombre == nom)).first()
+        for _cod, nom, sal in asesores_spec:
+            a = Asesor.query.filter(Asesor.nombre == nom).first()
             if not a:
-                a = Asesor(codigo=cod, nombre=nom, salario_base=sal, activo=True)
+                a = Asesor(nombre=nom, salario_base=sal, activo=True)
                 db.session.add(a)
                 db.session.flush()
             else:
@@ -635,7 +635,7 @@ def seed_all():
                 diagnostico_tecnico='Malla obstruida; se realiza ultrasonido y cambio de sello impermeable.',
                 fecha_estimada=(hoy + timedelta(days=1)).date()
             ))
-            w_cel = Warranty.query.join(Product).filter(Product.tipo_inventario == 'celulares').first()
+            w_cel = Warranty.query.join(Product, Warranty.product_id == Product.id).filter(Product.tipo_inventario == 'celulares').first()
             db.session.add(TechnicalService(
                 origen='GARANTIA',
                 product_id=w_cel.product_id if w_cel else cel_objs[6].id,
