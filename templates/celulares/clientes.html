@@ -107,7 +107,7 @@
                                 <div id="previewCampanaWa" class="text-dark small fw-medium">Cargando vista previa...</div>
                             </div>
                             <div class="d-flex gap-2 mt-2">
-                                <a id="btnPreviewWa" href="#" target="_blank" class="btn btn-sm btn-success rounded-pill px-3 disabled">
+                                <a id="btnPreviewWa" href="#" target="_blank" onclick="marcarPreviewEnviado()" class="btn btn-sm btn-success rounded-pill px-3 disabled">
                                     <i class="fa-brands fa-whatsapp me-1"></i> Enviar a este cliente
                                 </a>
                                 <button type="button" id="btnPreviewCopy" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="copiarPreviewActual()">
@@ -116,6 +116,24 @@
                             </div>
                         </div>
                     </div>
+                </div>
+
+                <!-- Cola desplegable de clientes seleccionados con control de enviados -->
+                <div id="colaCampanaContainer" class="mt-3 pt-3 border-top d-none">
+                    <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <span class="fw-bold text-dark small">
+                                <i class="fa-solid fa-list-check text-primary me-1"></i>Mensajes listos para enviar (<span id="colaTotalSel">0</span>)
+                            </span>
+                            <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill" id="badgeProgresoEnviados">
+                                Enviados: 0 / 0
+                            </span>
+                        </div>
+                        <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small" onclick="limpiarEstadosEnviados()">
+                            <i class="fa-solid fa-rotate-left me-1"></i> Reiniciar enviados
+                        </button>
+                    </div>
+                    <div id="colaCampanaLista" class="d-flex flex-column gap-2" style="max-height: 320px; overflow-y: auto;"></div>
                 </div>
             </div>
         </div>
@@ -143,16 +161,22 @@
                         <tr class="fila-cliente"
                             onclick="seleccionarClientePreview(this, event)"
                             style="cursor: pointer;"
+                            data-doc="{{ cliente.documento|e }}"
                             data-nombre="{{ cliente.nombre|e }}"
                             data-producto="{{ (cliente.producto_campana or '')|e }}"
                             data-tiempo="{{ (cliente.tiempo_campana or '')|e }}"
                             data-fecha="{{ (cliente.fecha_campana or '')|e }}"
                             data-telefono="{{ (cliente.telefono or '')|replace(' ', '')|replace('-', '') }}">
                             <td class="ps-4" onclick="event.stopPropagation()">
-                                <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana()">
+                                <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana(true)">
                             </td>
                             <td>
-                                <div class="fw-bold text-dark">{{ cliente.nombre }}</div>
+                                <div class="fw-bold text-dark">
+                                    {{ cliente.nombre }}
+                                    <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-1 badge-enviado-fila d-none" style="font-size: 0.65rem;">
+                                        <i class="fa-solid fa-check-double me-1"></i>Enviado
+                                    </span>
+                                </div>
                                 <div class="small text-muted">
                                     <i class="fa-regular fa-id-card me-1"></i> CC: {{ cliente.documento }}
                                     {% if cliente.fuente == 'directorio' %}
@@ -165,6 +189,7 @@
                                 <div class="d-flex align-items-center flex-wrap gap-1">
                                     <span><i class="fa-solid fa-phone small text-muted me-1"></i> {{ cliente.telefono }}</span>
                                     <a href="https://wa.me/57{{ cliente.telefono|replace(' ', '')|replace('-', '') }}" target="_blank"
+                                       onclick="marcarDocEnviado('{{ cliente.documento|e }}')"
                                        class="btn btn-sm btn-outline-success rounded-pill py-0 px-2 btn-wa-campana" title="Enviar mensaje personalizado por WhatsApp">
                                         <i class="fa-brands fa-whatsapp"></i> Chat
                                     </a>
@@ -431,7 +456,7 @@
                     ? `<div class="d-flex align-items-center flex-wrap gap-1">
                            <span><i class="fa-solid fa-phone small text-muted me-1"></i> ${escapeHtmlCli(c.telefono)}</span>
                            <a href="https://wa.me/57${encodeURIComponent(telClean)}" target="_blank"
-                              onclick="event.stopPropagation()"
+                              onclick="event.stopPropagation(); marcarDocEnviado('${escapeHtmlCli(c.documento)}')"
                               class="btn btn-sm btn-outline-success rounded-pill py-0 px-2 btn-wa-campana" title="Enviar mensaje personalizado por WhatsApp">
                                <i class="fa-brands fa-whatsapp"></i> Chat
                            </a>
@@ -459,16 +484,22 @@
                     <tr class="fila-cliente"
                         onclick="seleccionarClientePreview(this, event)"
                         style="cursor: pointer;"
+                        data-doc="${escapeHtmlCli(c.documento)}"
                         data-nombre="${escapeHtmlCli(c.nombre)}"
                         data-producto="${escapeHtmlCli(c.producto_campana || '')}"
                         data-tiempo="${escapeHtmlCli(c.tiempo_campana || '')}"
                         data-fecha="${escapeHtmlCli(c.fecha_campana || '')}"
                         data-telefono="${escapeHtmlCli(telClean)}">
                         <td class="ps-4" onclick="event.stopPropagation()">
-                            <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana()">
+                            <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana(true)">
                         </td>
                         <td>
-                            <div class="fw-bold text-dark">${escapeHtmlCli(c.nombre)}</div>
+                            <div class="fw-bold text-dark">
+                                ${escapeHtmlCli(c.nombre)}
+                                <span class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-1 badge-enviado-fila d-none" style="font-size: 0.65rem;">
+                                    <i class="fa-solid fa-check-double me-1"></i>Enviado
+                                </span>
+                            </div>
                             <div class="small text-muted">
                                 <i class="fa-regular fa-id-card me-1"></i> CC: ${escapeHtmlCli(c.documento)}
                                 ${badgeDir}
@@ -633,6 +664,7 @@
         if (previewFila) {
             const msg = previewFila.dataset.mensajePersonalizado || '';
             const nom = previewFila.dataset.nombre || 'Cliente';
+            const doc = previewFila.dataset.doc || '';
             const fecha = previewFila.dataset.fecha || '';
             const tiempo = previewFila.dataset.tiempo || '';
             const tel = previewFila.dataset.telefono || '';
@@ -643,6 +675,7 @@
                 lblFecha.textContent = fecha ? `Compra: ${fecha} (${tiempo === 'hoy' ? 'hoy' : 'hace ' + tiempo})` : 'Sin fecha de compra';
             }
             if (btnWa) {
+                btnWa.dataset.doc = doc;
                 if (tel) {
                     btnWa.href = `https://wa.me/57${encodeURIComponent(tel)}?text=${encodeURIComponent(msg)}`;
                     btnWa.classList.remove('disabled');
@@ -657,6 +690,139 @@
             if (lblFecha) lblFecha.textContent = '';
             if (btnWa) btnWa.classList.add('disabled');
         }
+
+        refrescarBadgesEnviadosTabla();
+        renderColaSeleccionados();
+    }
+
+    const STORAGE_ENVIADOS_KEY = 'phonestoredc_campana_enviados_v1';
+
+    function obtenerDocsEnviados() {
+        try {
+            const raw = localStorage.getItem(STORAGE_ENVIADOS_KEY);
+            return new Set(raw ? JSON.parse(raw) : []);
+        } catch (e) {
+            return new Set();
+        }
+    }
+
+    function guardarDocsEnviados(setDocs) {
+        try {
+            localStorage.setItem(STORAGE_ENVIADOS_KEY, JSON.stringify(Array.from(setDocs)));
+        } catch (e) {}
+    }
+
+    function marcarDocEnviado(doc, estado = true) {
+        if (!doc) return;
+        const setDocs = obtenerDocsEnviados();
+        if (estado) setDocs.add(String(doc));
+        else setDocs.delete(String(doc));
+        guardarDocsEnviados(setDocs);
+        refrescarBadgesEnviadosTabla();
+        renderColaSeleccionados();
+    }
+
+    function toggleDocEnviado(doc) {
+        const setDocs = obtenerDocsEnviados();
+        marcarDocEnviado(doc, !setDocs.has(String(doc)));
+    }
+
+    function marcarPreviewEnviado() {
+        const btnWa = document.getElementById('btnPreviewWa');
+        if (btnWa && btnWa.dataset.doc) {
+            marcarDocEnviado(btnWa.dataset.doc, true);
+        }
+    }
+
+    function limpiarEstadosEnviados() {
+        localStorage.removeItem(STORAGE_ENVIADOS_KEY);
+        refrescarBadgesEnviadosTabla();
+        renderColaSeleccionados();
+    }
+
+    function refrescarBadgesEnviadosTabla() {
+        const setDocs = obtenerDocsEnviados();
+        document.querySelectorAll('#tbodyClientes tr.fila-cliente').forEach(tr => {
+            const doc = tr.dataset.doc || '';
+            const badge = tr.querySelector('.badge-enviado-fila');
+            if (badge) badge.classList.toggle('d-none', !setDocs.has(doc));
+        });
+    }
+
+    function renderColaSeleccionados() {
+        const checked = document.querySelectorAll('#tbodyClientes .chk-cliente-fila:checked');
+        const container = document.getElementById('colaCampanaContainer');
+        const lista = document.getElementById('colaCampanaLista');
+        const totalEl = document.getElementById('colaTotalSel');
+        const progEl = document.getElementById('badgeProgresoEnviados');
+        if (!container || !lista) return;
+
+        if (checked.length === 0) {
+            container.classList.add('d-none');
+            lista.innerHTML = '';
+            return;
+        }
+
+        const setDocs = obtenerDocsEnviados();
+        let enviadosCount = 0;
+        const cardsHtml = [];
+
+        checked.forEach(chk => {
+            const tr = chk.closest('tr.fila-cliente');
+            if (!tr) return;
+            const doc = tr.dataset.doc || '';
+            const nom = tr.dataset.nombre || '';
+            const tel = tr.dataset.telefono || '';
+            const fecha = tr.dataset.fecha || '';
+            const tiempo = tr.dataset.tiempo || '';
+            const msg = tr.dataset.mensajePersonalizado || '';
+            const yaEnviado = setDocs.has(doc);
+            if (yaEnviado) enviadosCount++;
+
+            const tiempoTxt = fecha ? `Compra: ${escapeHtmlCli(fecha)} (${tiempo === 'hoy' ? 'hoy' : 'hace ' + escapeHtmlCli(tiempo)})` : 'Sin compras';
+            const waUrl = tel ? `https://wa.me/57${encodeURIComponent(tel)}?text=${encodeURIComponent(msg)}` : '#';
+
+            cardsHtml.push(`
+                <div class="p-2 px-3 rounded-3 border ${yaEnviado ? 'bg-success bg-opacity-10 border-success border-opacity-50' : 'bg-white'} d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-2">
+                    <div class="flex-grow-1">
+                        <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+                            <span class="fw-bold text-dark small">${escapeHtmlCli(nom)}</span>
+                            <span class="badge bg-light text-secondary border" style="font-size: 0.68rem;">${tiempoTxt}</span>
+                            ${yaEnviado
+                                ? '<span class="badge bg-success text-white rounded-pill" style="font-size: 0.68rem;"><i class="fa-solid fa-check-double me-1"></i>Enviado</span>'
+                                : '<span class="badge bg-warning bg-opacity-25 text-dark rounded-pill" style="font-size: 0.68rem;">Pendiente</span>'}
+                        </div>
+                        <div class="small text-muted fst-italic">"${escapeHtmlCli(msg)}"</div>
+                    </div>
+                    <div class="d-flex align-items-center gap-1 flex-shrink-0">
+                        ${tel ? `<a href="${waUrl}" target="_blank" onclick="marcarDocEnviado('${escapeHtmlCli(doc)}', true)" class="btn btn-sm ${yaEnviado ? 'btn-outline-success' : 'btn-success'} rounded-pill px-3 text-nowrap">
+                            <i class="fa-brands fa-whatsapp me-1"></i>${yaEnviado ? 'Reenviar' : 'Enviar'}
+                        </a>` : '<span class="badge bg-light text-muted">Sin teléfono</span>'}
+                        <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill px-2" onclick="copiarTextoDirecto(this)" data-msg="${escapeHtmlCli(msg)}" title="Copiar mensaje">
+                            <i class="fa-regular fa-copy"></i>
+                        </button>
+                        <button type="button" class="btn btn-sm ${yaEnviado ? 'btn-success' : 'btn-outline-secondary'} rounded-pill px-2" onclick="toggleDocEnviado('${escapeHtmlCli(doc)}')" title="${yaEnviado ? 'Marcar como pendiente' : 'Marcar como enviado'}">
+                            <i class="fa-solid fa-check"></i>
+                        </button>
+                    </div>
+                </div>
+            `);
+        });
+
+        lista.innerHTML = cardsHtml.join('');
+        if (totalEl) totalEl.textContent = checked.length;
+        if (progEl) progEl.textContent = `Enviados: ${enviadosCount} / ${checked.length}`;
+        container.classList.remove('d-none');
+    }
+
+    function copiarTextoDirecto(btn) {
+        const msg = btn.dataset.msg || '';
+        if (!msg) return;
+        navigator.clipboard.writeText(msg).then(() => {
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check text-success"></i>';
+            setTimeout(() => { btn.innerHTML = orig; }, 1400);
+        });
     }
 
     function copiarPreviewActual() {
@@ -677,15 +843,22 @@
         document.querySelectorAll('#tbodyClientes .chk-cliente-fila').forEach(chk => {
             chk.checked = master.checked;
         });
-        actualizarSeleccionadosCampana();
+        actualizarSeleccionadosCampana(true);
     }
 
-    function actualizarSeleccionadosCampana() {
+    function actualizarSeleccionadosCampana(abrirPanel = false) {
         const checked = document.querySelectorAll('#tbodyClientes .chk-cliente-fila:checked');
         const btn = document.getElementById('btnCopiarSeleccionados');
         const cnt = document.getElementById('cntSeleccionados');
         if (cnt) cnt.textContent = checked.length;
         if (btn) btn.classList.toggle('d-none', checked.length === 0);
+        if (abrirPanel && checked.length > 0) {
+            const panel = document.getElementById('panelCampanaWa');
+            if (panel && !panel.classList.contains('show')) {
+                bootstrap.Collapse.getOrCreateInstance(panel).show();
+            }
+        }
+        renderColaSeleccionados();
     }
 
     function copiarMensajesSeleccionados() {
