@@ -638,6 +638,7 @@ def create_app():
             "ALTER TABLE retomas ADD COLUMN evidencia_imei_path VARCHAR(255);",
             "ALTER TABLE retomas ADD COLUMN cedula_frente_path VARCHAR(255);",
             "ALTER TABLE retomas ADD COLUMN cedula_reverso_path VARCHAR(255);",
+            "ALTER TABLE activos ADD COLUMN foto_path VARCHAR(255);",
             "ALTER TABLE retomas ADD COLUMN firma_vendedor TEXT;",
             "ALTER TABLE retomas ADD COLUMN contrato_hash_sha256 VARCHAR(64);",
             "ALTER TABLE device_exchanges ALTER COLUMN product_salida_id DROP NOT NULL;",

@@ -142,6 +142,7 @@
                 <thead class="bg-light">
                     <tr>
                         <th class="ps-4">CÓDIGO</th>
+                        <th>FOTO</th>
                         <th>ACTIVO / CATEGORÍA</th>
                         <th>SERIAL</th>
                         <th>SEDE / LOCAL</th>
@@ -161,6 +162,20 @@
                     <tr>
                         <td class="ps-4">
                             <span class="badge bg-dark font-monospace">{{ a.codigo_interno or ('ACT-%03d' % a.id) }}</span>
+                        </td>
+                        <td>
+                            {% if a.foto_path %}
+                            <button type="button" class="btn p-0 border-0 bg-transparent"
+                                    onclick="verFotoActivo('{{ url_for('static', filename=a.foto_path) }}', '{{ a.nombre|e }} ({{ a.codigo_interno or ('ACT-%03d' % a.id) }})')"
+                                    title="Ver foto ampliada">
+                                <img src="{{ url_for('static', filename=a.foto_path) }}" alt="{{ a.nombre }}"
+                                     class="rounded-3 border shadow-sm" style="width: 48px; height: 48px; object-fit: cover;">
+                            </button>
+                            {% else %}
+                            <span class="d-inline-flex align-items-center justify-content-center rounded-3 bg-light border text-muted" style="width: 48px; height: 48px;" title="Sin foto">
+                                <i class="fa-regular fa-image"></i>
+                            </span>
+                            {% endif %}
                         </td>
                         <td>
                             <div class="fw-bold text-dark">{{ a.nombre }}</div>
@@ -203,7 +218,7 @@
                                             <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen me-2"></i>Editar Activo {{ a.codigo_interno }}</h5>
                                             <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
                                         </div>
-                                        <form action="{{ url_for('inventory_bp.editar_activo', id=a.id) }}" method="POST">
+                                        <form action="{{ url_for('inventory_bp.editar_activo', id=a.id) }}" method="POST" enctype="multipart/form-data">
                                             <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                             <div class="modal-body p-4">
                                                 <div class="mb-3">
@@ -250,9 +265,23 @@
                                                     <label class="form-label small fw-bold">Serial / Referencia</label>
                                                     <input type="text" name="serial" class="form-control font-mono" value="{{ a.serial or '' }}">
                                                 </div>
-                                                <div class="mb-0">
+                                                <div class="mb-3">
                                                     <label class="form-label small fw-bold">Observaciones</label>
                                                     <textarea name="observaciones" class="form-control" rows="2">{{ a.observaciones or '' }}</textarea>
+                                                </div>
+                                                <div class="mb-0">
+                                                    <label class="form-label small fw-bold">Foto del Activo (Opcional)</label>
+                                                    {% if a.foto_path %}
+                                                    <div class="d-flex align-items-center gap-3 mb-2 p-2 rounded-3 bg-light border">
+                                                        <img src="{{ url_for('static', filename=a.foto_path) }}" alt="{{ a.nombre }}" class="rounded-2 border" style="width: 52px; height: 52px; object-fit: cover;">
+                                                        <div class="form-check m-0">
+                                                            <input class="form-check-input" type="checkbox" name="eliminar_foto" value="1" id="delFoto{{ a.id }}">
+                                                            <label class="form-check-label small text-danger fw-semibold" for="delFoto{{ a.id }}">Quitar foto actual</label>
+                                                        </div>
+                                                    </div>
+                                                    {% endif %}
+                                                    <input type="file" name="foto" class="form-control form-control-sm" accept="image/*">
+                                                    <div class="form-text">Sube una imagen nueva para reemplazar la actual (JPG, PNG, WEBP).</div>
                                                 </div>
                                             </div>
                                             <div class="modal-footer border-0 bg-light">
@@ -268,7 +297,7 @@
                     </tr>
                     {% else %}
                     <tr>
-                        <td colspan="9" class="text-center py-5 text-muted">
+                        <td colspan="10" class="text-center py-5 text-muted">
                             <i class="fa-solid fa-couch fa-2x mb-2 opacity-50 d-block"></i>
                             No hay activos registrados para esta vista.
                         </td>
@@ -290,7 +319,7 @@
                 <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus-circle me-2"></i>Registrar Activo Fijo</h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
             </div>
-            <form action="{{ url_for('inventory_bp.crear_activo') }}" method="POST">
+            <form action="{{ url_for('inventory_bp.crear_activo') }}" method="POST" enctype="multipart/form-data">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <div class="modal-body p-4">
                     <div class="row g-2 mb-3">
@@ -344,9 +373,14 @@
                         <label class="form-label small fw-bold">Serial / Referencia (Opcional)</label>
                         <input type="text" name="serial" class="form-control font-mono" placeholder="N.º de serie">
                     </div>
-                    <div class="mb-0">
+                    <div class="mb-3">
                         <label class="form-label small fw-bold">Observaciones</label>
                         <textarea name="observaciones" class="form-control" rows="2" placeholder="Detalles, ubicación exacta dentro del local..."></textarea>
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold"><i class="fa-solid fa-camera me-1 text-primary"></i>Foto del Activo (Opcional)</label>
+                        <input type="file" name="foto" class="form-control form-control-sm" accept="image/*">
+                        <div class="form-text">JPG, PNG o WEBP del estado real del equipo o mobiliario.</div>
                     </div>
                 </div>
                 <div class="modal-footer border-0 bg-light">
@@ -358,4 +392,28 @@
     </div>
 </div>
 {% endif %}
+
+<!-- Modal Preview Foto Activo -->
+<div class="modal fade" id="modalPreviewFotoActivo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered modal-lg">
+        <div class="modal-content border-0 shadow-lg rounded-4 overflow-hidden">
+            <div class="modal-header bg-dark text-white border-0 py-2 px-3">
+                <h6 class="modal-title fw-bold mb-0" id="tituloPreviewFotoActivo">Foto del Activo</h6>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <div class="modal-body p-2 bg-light text-center">
+                <img id="imgPreviewFotoActivo" src="" alt="Foto del activo" class="img-fluid rounded-3" style="max-height: 75vh; object-fit: contain;">
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function verFotoActivo(url, titulo) {
+    document.getElementById('imgPreviewFotoActivo').src = url;
+    document.getElementById('tituloPreviewFotoActivo').textContent = titulo || 'Foto del Activo';
+    const modal = bootstrap.Modal.getOrCreateInstance(document.getElementById('modalPreviewFotoActivo'));
+    modal.show();
+}
+</script>
 {% endblock %}

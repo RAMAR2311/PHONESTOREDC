@@ -1886,6 +1886,7 @@ class Activo(db.Model):
     estado = db.Column(db.String(50), default='Bueno', nullable=False)
     valor_estimado = db.Column(db.Numeric(12, 2), default=0.0, nullable=True)
     observaciones = db.Column(db.Text, nullable=True)
+    foto_path = db.Column(db.String(255), nullable=True)
     branch_id = db.Column(db.Integer, db.ForeignKey('branches.id'), nullable=False, index=True)
     created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
     fecha_registro = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)

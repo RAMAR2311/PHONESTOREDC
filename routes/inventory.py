@@ -1254,6 +1254,32 @@ def activos():
     )
 
 
+def _guardar_foto_activo(file_storage):
+    """Guarda una foto de activo en static/uploads/activos/ y devuelve su ruta relativa a static/."""
+    if not file_storage or not getattr(file_storage, 'filename', ''):
+        return None
+    ext = os.path.splitext(secure_filename(file_storage.filename))[1].lower()
+    if ext not in {'.jpg', '.jpeg', '.png', '.webp', '.gif'}:
+        return None
+    import uuid
+    carpeta = os.path.join(current_app.root_path, 'static', 'uploads', 'activos')
+    os.makedirs(carpeta, exist_ok=True)
+    nombre_archivo = f"activo_{uuid.uuid4().hex[:12]}{ext}"
+    file_storage.save(os.path.join(carpeta, nombre_archivo))
+    return f"uploads/activos/{nombre_archivo}"
+
+
+def _eliminar_foto_activo(foto_path):
+    if not foto_path:
+        return
+    ruta_abs = os.path.join(current_app.root_path, 'static', foto_path.replace('/', os.sep))
+    if os.path.isfile(ruta_abs):
+        try:
+            os.remove(ruta_abs)
+        except OSError:
+            pass
+
+
 @inventory_bp.route('/activos/crear', methods=['POST'])
 @login_required
 def crear_activo():
@@ -1281,6 +1307,8 @@ def crear_activo():
     if Activo.query.filter_by(codigo_interno=codigo_interno).first():
         codigo_interno = _next_activo_codigo()
 
+    foto_path = _guardar_foto_activo(request.files.get('foto'))
+
     nuevo = Activo(
         codigo_interno=codigo_interno,
         nombre=nombre,
@@ -1290,6 +1318,7 @@ def crear_activo():
         estado=estado,
         valor_estimado=valor_est,
         observaciones=obs,
+        foto_path=foto_path,
         branch_id=branch_id,
         created_by_id=current_user.id,
     )
@@ -1325,6 +1354,14 @@ def editar_activo(id):
     except Exception:
         pass
 
+    nueva_foto = _guardar_foto_activo(request.files.get('foto'))
+    if nueva_foto:
+        _eliminar_foto_activo(activo.foto_path)
+        activo.foto_path = nueva_foto
+    elif request.form.get('eliminar_foto') == '1':
+        _eliminar_foto_activo(activo.foto_path)
+        activo.foto_path = None
+
     db.session.commit()
     flash(f'Activo "{activo.nombre}" actualizado.', 'success')
     return redirect(url_for('inventory_bp.activos', branch_id=activo.branch_id))
@@ -1339,6 +1376,7 @@ def eliminar_activo(id):
     activo = Activo.query.get_or_404(id)
     b_id = activo.branch_id
     nom = activo.nombre
+    _eliminar_foto_activo(activo.foto_path)
     db.session.delete(activo)
     db.session.commit()
     flash(f'Activo "{nom}" eliminado del inventario.', 'success')

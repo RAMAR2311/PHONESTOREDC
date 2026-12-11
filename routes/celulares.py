@@ -1007,39 +1007,100 @@ def _norm_texto_cliente(valor):
     )
 
 
-def _consultar_clientes_unificados(q='', page=1, per_page=50):
+def _formatear_tiempo_transcurrido(fecha_venta, ahora_ref=None):
+    """Devuelve texto amigable en español del tiempo transcurrido desde una compra (ej: '10 meses', '8 días', '1 año y 2 meses')."""
+    if not fecha_venta:
+        return ''
+    if ahora_ref is None:
+        ahora_ref = datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
+    f = fecha_venta.replace(tzinfo=None) if getattr(fecha_venta, 'tzinfo', None) else fecha_venta
+    ref = ahora_ref.replace(tzinfo=None) if getattr(ahora_ref, 'tzinfo', None) else ahora_ref
+    if f > ref:
+        return 'hoy'
+    dias = (ref.date() - f.date()).days
+    if dias <= 0:
+        return 'hoy'
+    if dias == 1:
+        return '1 día'
+    if dias < 30:
+        return f'{dias} días'
+
+    meses = (ref.year - f.year) * 12 + (ref.month - f.month)
+    if ref.day < f.day:
+        meses -= 1
+    meses = max(1, meses)
+    if meses < 12:
+        return '1 mes' if meses == 1 else f'{meses} meses'
+
+    anios = meses // 12
+    rem_meses = meses % 12
+    parte_anio = '1 año' if anios == 1 else f'{anios} años'
+    if rem_meses == 0:
+        return parte_anio
+    parte_mes = '1 mes' if rem_meses == 1 else f'{rem_meses} meses'
+    return f'{parte_anio} y {parte_mes}'
+
+
+def _consultar_clientes_unificados(q='', producto='', page=1, per_page=50):
     """
     Unifica clientes de sale_clients (con prioridad) y clients_directory,
-    permite búsqueda en vivo por tokens (nombre, documento, teléfono, correo, dirección o modelo comprado)
-    y retorna una página ordenada de resultados.
+    permite búsqueda en vivo por tokens y filtro por producto comprado,
+    y adjunta historial de compras con tiempo transcurrido para campañas personalizadas.
     """
     page = max(1, int(page or 1))
     per_page = max(1, min(200, int(per_page or 50)))
     q_clean = (q or '').strip()
+    producto_clean = (producto or '').strip()
+    producto_norm = _norm_texto_cliente(producto_clean)
     tokens = [t for t in _norm_texto_cliente(q_clean).split() if t]
 
-    # Mapa de modelos comprados por documento (para permitir búsqueda por modelo en todas las páginas)
+    ahora_bogota = datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
+
+    # Mapa de compras por documento (producto, fecha, tiempo transcurrido) y catálogo de productos vendidos
+    compras_por_doc = {}
     modelos_por_doc = {}
-    if tokens:
-        rows_modelos = db.session.query(
-            SaleClient.documento,
-            Product.modelo_celular,
-            Product.nombre,
-            SaleDetail.nombre_manual
-        ).join(
-            Sale, Sale.id == SaleClient.sale_id
-        ).join(
-            SaleDetail, SaleDetail.sale_id == Sale.id
-        ).outerjoin(
-            Product, Product.id == SaleDetail.product_id
-        ).all()
-        for doc_m, mod_cel, prod_nom, nom_man in rows_modelos:
-            d_key = (doc_m or '').strip().lower()
-            if not d_key:
-                continue
-            partes = ' '.join(filter(None, [mod_cel, prod_nom, nom_man]))
-            if partes:
-                modelos_por_doc[d_key] = (modelos_por_doc.get(d_key, '') + ' ' + _norm_texto_cliente(partes)).strip()
+    productos_set = set()
+    rows_compras = db.session.query(
+        SaleClient.documento,
+        Sale.fecha_venta,
+        Product.modelo_celular,
+        Product.nombre,
+        SaleDetail.nombre_manual
+    ).join(
+        Sale, Sale.id == SaleClient.sale_id
+    ).join(
+        SaleDetail, SaleDetail.sale_id == Sale.id
+    ).outerjoin(
+        Product, Product.id == SaleDetail.product_id
+    ).order_by(
+        Sale.fecha_venta.desc()
+    ).all()
+
+    seen_doc_prod = set()
+    for doc_m, sale_fecha, mod_cel, prod_nom, nom_man in rows_compras:
+        d_key = (doc_m or '').strip().lower()
+        prod_label = (prod_nom or mod_cel or nom_man or '').strip()
+        if prod_label:
+            productos_set.add(prod_label)
+        if not d_key or not prod_label:
+            continue
+
+        partes = ' '.join(filter(None, [mod_cel, prod_nom, nom_man]))
+        if partes:
+            modelos_por_doc[d_key] = (modelos_por_doc.get(d_key, '') + ' ' + _norm_texto_cliente(partes)).strip()
+
+        dedup_key = (d_key, _norm_texto_cliente(prod_label))
+        if dedup_key in seen_doc_prod:
+            continue
+        seen_doc_prod.add(dedup_key)
+
+        compras_por_doc.setdefault(d_key, []).append({
+            'producto': prod_label,
+            'fecha_str': sale_fecha.strftime('%d/%m/%Y') if sale_fecha else '',
+            'tiempo': _formatear_tiempo_transcurrido(sale_fecha, ahora_bogota)
+        })
+
+    productos_disponibles = sorted(productos_set, key=_norm_texto_cliente)
 
     # 1. SaleClient: tomar el registro más reciente por documento (prioridad)
     subquery = db.session.query(
@@ -1060,6 +1121,8 @@ def _consultar_clientes_unificados(q='', page=1, per_page=50):
         key = doc_clean.lower()
         if not key or key in clientes_map:
             continue
+        compras_cli = compras_por_doc.get(key, [])
+        primera = compras_cli[0] if compras_cli else {}
         clientes_map[key] = {
             'documento': doc_clean,
             'nombre': (nom or '').strip(),
@@ -1067,7 +1130,11 @@ def _consultar_clientes_unificados(q='', page=1, per_page=50):
             'email': (email or '').strip() or None,
             'direccion': (direc or '').strip() or None,
             'fuente': 'ventas',
-            'modelos': modelos_por_doc.get(key, '')
+            'modelos': modelos_por_doc.get(key, ''),
+            'compras': compras_cli,
+            'producto_campana': primera.get('producto', ''),
+            'tiempo_campana': primera.get('tiempo', ''),
+            'fecha_campana': primera.get('fecha_str', '')
         }
     total_sale_clients = len(clientes_map)
 
@@ -1094,10 +1161,29 @@ def _consultar_clientes_unificados(q='', page=1, per_page=50):
             'email': (email or '').strip() or None,
             'direccion': (direc or '').strip() or None,
             'fuente': 'directorio',
-            'modelos': ''
+            'modelos': '',
+            'compras': [],
+            'producto_campana': '',
+            'tiempo_campana': '',
+            'fecha_campana': ''
         }
 
     todos = list(clientes_map.values())
+
+    if producto_norm:
+        filtrados_prod = []
+        for c in todos:
+            match_compra = next(
+                (comp for comp in c['compras'] if producto_norm in _norm_texto_cliente(comp['producto'])),
+                None
+            )
+            if match_compra:
+                c['producto_campana'] = match_compra['producto']
+                c['tiempo_campana'] = match_compra['tiempo']
+                c['fecha_campana'] = match_compra['fecha_str']
+                filtrados_prod.append(c)
+        todos = filtrados_prod
+
     if tokens:
         filtrados = []
         for c in todos:
@@ -1125,7 +1211,8 @@ def _consultar_clientes_unificados(q='', page=1, per_page=50):
         'total_pages': total_pages,
         'has_prev': page > 1,
         'has_next': page < total_pages,
-        'total_global': total_sale_clients + total_directory_only
+        'total_global': total_sale_clients + total_directory_only,
+        'productos_disponibles': productos_disponibles
     }
 
 
@@ -1135,14 +1222,17 @@ def clientes():
     if current_user.rol not in ['admin', 'coordinador', 'vendedor']:
         abort(403)
     q = request.args.get('q', '').strip()
+    producto = request.args.get('producto', '').strip()
     page = request.args.get('page', 1, type=int) or 1
-    res = _consultar_clientes_unificados(q=q, page=page, per_page=50)
+    res = _consultar_clientes_unificados(q=q, producto=producto, page=page, per_page=50)
     lotes_importacion = ClientImportBatch.query.order_by(ClientImportBatch.fecha_creacion.desc()).limit(25).all()
     return render_template(
         'celulares/clientes.html',
         clientes=res['items'],
         paginacion=res,
         q=q,
+        producto=producto,
+        productos_disponibles=res['productos_disponibles'],
         lotes_importacion=lotes_importacion
     )
 
@@ -1153,8 +1243,9 @@ def buscar_clientes_ajax():
     if current_user.rol not in ['admin', 'coordinador', 'vendedor']:
         return jsonify({'error': 'Acceso denegado'}), 403
     q = request.args.get('q', '').strip()
+    producto = request.args.get('producto', '').strip()
     page = request.args.get('page', 1, type=int) or 1
-    res = _consultar_clientes_unificados(q=q, page=page, per_page=50)
+    res = _consultar_clientes_unificados(q=q, producto=producto, page=page, per_page=50)
     items_json = []
     for c in res['items']:
         tel = c['telefono'] or ''
@@ -1165,6 +1256,10 @@ def buscar_clientes_ajax():
             'email': c['email'] or '',
             'direccion': c['direccion'] or '',
             'fuente': c['fuente'],
+            'compras': c['compras'],
+            'producto_campana': c['producto_campana'],
+            'tiempo_campana': c['tiempo_campana'],
+            'fecha_campana': c['fecha_campana'],
             'detalle_url': url_for('celulares_bp.detalle_cliente', documento=c['documento'])
         })
     return jsonify({
