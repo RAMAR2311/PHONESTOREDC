@@ -23,7 +23,7 @@
         body {
             background-color: #F1F5F9;
             color: #0F172A;
-            font-family: -apple-system, BlinkMacSystemFont, 'Inter', 'Segoe UI', Roboto, sans-serif;
+            font-family: 'Inter', 'Helvetica Neue', Arial, sans-serif;
             margin: 0;
             padding: 20px;
             display: block;
@@ -39,22 +39,19 @@
             border-radius: 8px;
             box-shadow: 0 10px 25px rgba(0, 0, 0, 0.08);
             border: 1px solid var(--border);
-            position: relative;
         }
 
-        /* HEADER MULTISEDE DINÁMICO */
-        .factura-header {
-            display: flex;
-            justify-content: space-between;
-            align-items: flex-start;
+        /* HEADER MULTISEDE DINÁMICO (TABLA NATIVA COMPATIBLE CON MAC/WINDOWS) */
+        .factura-header-table {
+            width: 100%;
+            border-collapse: collapse;
             border-bottom: 2px solid var(--primary);
-            padding-bottom: 12px;
             margin-bottom: 14px;
-            gap: 20px;
         }
 
-        .brand-info {
-            flex: 1;
+        .factura-header-table td {
+            vertical-align: top;
+            padding-bottom: 12px;
         }
 
         .brand-logo {
@@ -68,7 +65,7 @@
         }
 
         .brand-title {
-            font-family: 'Barlow Condensed', 'Inter', sans-serif;
+            font-family: 'Barlow Condensed', 'Helvetica Neue', Arial, sans-serif;
             font-size: 1.55rem;
             font-weight: 700;
             text-transform: uppercase;
@@ -78,7 +75,7 @@
             line-height: 1.1;
         }
         .brand-descriptor {
-            font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
+            font-family: 'Plus Jakarta Sans', 'Helvetica Neue', Arial, sans-serif;
             font-size: 0.66rem;
             font-weight: 600;
             text-transform: uppercase;
@@ -95,7 +92,7 @@
 
         .invoice-badge-box {
             text-align: right;
-            min-width: 210px;
+            width: 240px;
         }
 
         .invoice-type {
@@ -109,7 +106,6 @@
 
         .invoice-number {
             font-family: 'JetBrains Mono', monospace;
-            font-variant-numeric: tabular-nums;
             font-size: 1.35rem;
             font-weight: 600;
             color: #2563EB;
@@ -124,16 +120,27 @@
         }
 
         /* META GRID: DATOS CLIENTE Y OPERATIVO */
-        .meta-grid {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 12px;
+        .meta-box {
             background: var(--bg-soft);
             border: 1px solid var(--border);
             border-radius: 6px;
             padding: 10px 14px;
             margin-bottom: 14px;
             font-size: 0.8rem;
+        }
+
+        .meta-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .meta-table td {
+            width: 50%;
+            vertical-align: top;
+        }
+
+        .meta-table td:first-child {
+            padding-right: 14px;
         }
 
         .meta-col p {
@@ -206,31 +213,35 @@
             font-size: 0.78rem;
         }
 
-        .retoma-header {
-            display: flex;
-            justify-content: space-between;
+        .retoma-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .retoma-table td {
+            padding: 2px 0;
+            color: #7F1D1D;
+            line-height: 1.3;
+        }
+
+        .retoma-header-cell {
             font-weight: 700;
-            color: #991B1B;
-            margin-bottom: 4px;
+            color: #991B1B !important;
+            padding-bottom: 4px !important;
             text-transform: uppercase;
             font-size: 0.72rem;
             letter-spacing: 0.04em;
         }
 
-        .retoma-item {
-            display: flex;
-            justify-content: space-between;
-            color: #7F1D1D;
-            line-height: 1.3;
+        /* TOTALES Y PAGOS COMPACTOS */
+        .summary-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin-bottom: 12px;
         }
 
-        /* TOTALES Y PAGOS COMPACTOS */
-        .summary-section {
-            display: grid;
-            grid-template-columns: 1.2fr 1fr;
-            gap: 16px;
-            margin-bottom: 12px;
-            align-items: start;
+        .summary-table > tbody > tr > td {
+            vertical-align: top;
         }
 
         .payments-block {
@@ -251,9 +262,12 @@
             padding-bottom: 2px;
         }
 
-        .payment-row {
-            display: flex;
-            justify-content: space-between;
+        .payment-items-table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        .payment-items-table td {
             padding: 2px 0;
             font-weight: 500;
         }
@@ -297,15 +311,15 @@
             font-size: 0.7rem;
         }
 
-        .signatures-row {
-            display: grid;
-            grid-template-columns: 1fr 1fr;
-            gap: 40px;
-            margin-top: 20px;
-            padding-top: 5px;
+        .signatures-table {
+            width: 100%;
+            border-collapse: separate;
+            border-spacing: 36px 0;
+            margin-top: 24px;
         }
 
         .signature-line {
+            width: 50%;
             border-top: 1.5px solid #0F172A;
             text-align: center;
             padding-top: 4px;
@@ -313,6 +327,7 @@
             font-weight: 600;
             color: #0F172A;
             line-height: 1.25;
+            vertical-align: top;
         }
 
         .btn-toolbar {
@@ -355,15 +370,16 @@
         .btn-back:hover { background: #CBD5E1; color: #0F172A; }
 
         /* REGLAS DE IMPRESIÓN COMPATIBLES CON WINDOWS Y MAC */
-        @media print {
-            @page {
-                size: letter;
-                margin: 10mm;
-            }
+        @page {
+            size: letter;
+            margin: 10mm;
+        }
 
+        @media print {
             html,
             body {
                 background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
                 color: #000000 !important;
                 padding: 0 !important;
                 margin: 0 !important;
@@ -374,7 +390,8 @@
             }
 
             .sheet-container {
-                background: transparent !important;
+                background: #FFFFFF !important;
+                background-color: #FFFFFF !important;
                 color: #000000 !important;
                 max-width: 100% !important;
                 width: 100% !important;
@@ -382,7 +399,6 @@
                 padding: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
-                position: static !important;
                 overflow: visible !important;
             }
 
@@ -392,52 +408,21 @@
                 text-shadow: none !important;
             }
 
-            /* Convertir Grid/Flex a Table/Block para evitar hojas en blanco en macOS */
-            .factura-header,
-            .meta-grid,
-            .summary-section,
-            .signatures-row {
-                display: table !important;
-                width: 100% !important;
-                table-layout: fixed !important;
-            }
-            .brand-info,
-            .invoice-badge-box,
-            .meta-col,
-            .payments-block,
-            .totals-block,
-            .signature-line {
-                display: table-cell !important;
-                vertical-align: top !important;
-            }
-            .meta-col:first-child,
-            .payments-block { padding-right: 14px !important; }
-            .retoma-header,
-            .retoma-item,
-            .payment-row {
-                display: block !important;
-            }
-            .retoma-header span:last-child,
-            .retoma-item span:last-child,
-            .payment-row span:last-child {
-                float: right !important;
-            }
-
-            .signatures-row,
+            .signatures-table,
             .table-products tr {
                 page-break-inside: avoid;
                 break-inside: avoid;
             }
 
             .table-products thead th {
-                background: transparent !important;
+                background: #FFFFFF !important;
                 color: #000000 !important;
                 border-top: 1.5px solid #000000 !important;
                 border-bottom: 1.5px solid #000000 !important;
             }
 
-            .meta-grid, .payments-block, .retoma-box, .legal-block {
-                background: transparent !important;
+            .meta-box, .payments-block, .retoma-box, .legal-block {
+                background: #FFFFFF !important;
             }
 
             .btn-toolbar, .d-print-none {
@@ -451,65 +436,69 @@
 {% set sede = venta.branch %}
 <div class="sheet-container">
     <!-- ENCABEZADO COMERCIAL POR SEDE -->
-    <div class="factura-header">
-        <div class="brand-info">
-            {% if sede and sede.logo_url %}
-                <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}" class="brand-logo">
-            {% else %}
-                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
-            {% endif %}
-            
-            <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper() }}</h1>
-            <p class="brand-descriptor">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
-            
-            <div class="brand-meta">
-                {% if sede and sede.nit %}<div><strong>NIT / CC:</strong> {{ sede.nit }}</div>{% endif %}
-                <div><i class="fa-solid fa-location-dot" style="font-size: 10px;"></i> {{ (sede.direccion if (sede and sede.direccion) else 'Principal') }}</div>
-                {% if sede and sede.telefono %}<div><i class="fa-solid fa-phone" style="font-size: 10px;"></i> {{ sede.telefono }}</div>{% endif %}
-                {% if sede and sede.resolucion_dian %}
-                <div style="font-size: 0.7rem; color: #475569; margin-top: 1px;">{{ sede.resolucion_dian }}</div>
+    <table class="factura-header-table">
+        <tr>
+            <td>
+                {% if sede and sede.logo_url %}
+                    <img src="{{ sede.logo_url }}" alt="{{ sede.nombre_comercial or sede.nombre }}" class="brand-logo">
+                {% else %}
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="PHONE STORE DC" class="brand-logo" onerror="this.style.display='none';">
                 {% endif %}
-            </div>
-        </div>
-
-        <div class="invoice-badge-box">
-            <div class="invoice-type">Documento Equivalente / Remisión</div>
-            <div class="invoice-number">{{ venta.numero_factura or ('#' ~ "{:05d}".format(venta.id)) }}</div>
-            <div class="invoice-date">
-                <div><strong>Fecha:</strong> {{ venta.fecha_venta.strftime('%d/%m/%Y %I:%M %p') }}</div>
-                <div><strong>Sede:</strong> {{ (sede.nombre if sede else (venta.sucursal or 'Principal')) }}</div>
-            </div>
-        </div>
-    </div>
+                
+                <h1 class="brand-title">{{ (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper() }}</h1>
+                <p class="brand-descriptor">TECNOLOGÍA, CELULARES Y ACCESORIOS</p>
+                
+                <div class="brand-meta">
+                    {% if sede and sede.nit %}<div><strong>NIT / CC:</strong> {{ sede.nit }}</div>{% endif %}
+                    <div><i class="fa-solid fa-location-dot" style="font-size: 10px;"></i> {{ (sede.direccion if (sede and sede.direccion) else 'Principal') }}</div>
+                    {% if sede and sede.telefono %}<div><i class="fa-solid fa-phone" style="font-size: 10px;"></i> {{ sede.telefono }}</div>{% endif %}
+                    {% if sede and sede.resolucion_dian %}
+                    <div style="font-size: 0.7rem; color: #475569; margin-top: 1px;">{{ sede.resolucion_dian }}</div>
+                    {% endif %}
+                </div>
+            </td>
+            <td class="invoice-badge-box">
+                <div class="invoice-type">Documento Equivalente / Remisión</div>
+                <div class="invoice-number">{{ venta.numero_factura or ('#' ~ "{:05d}".format(venta.id)) }}</div>
+                <div class="invoice-date">
+                    <div><strong>Fecha:</strong> {{ venta.fecha_venta.strftime('%d/%m/%Y %I:%M %p') }}</div>
+                    <div><strong>Sede:</strong> {{ (sede.nombre if sede else (venta.sucursal or 'Principal')) }}</div>
+                </div>
+            </td>
+        </tr>
+    </table>
 
     <!-- CUADRO DE METADATOS: CLIENTE & ATENCIÓN COMERCIAL -->
-    <div class="meta-grid">
-        <div class="meta-col">
-            <p class="meta-title"><i class="fa-solid fa-user me-1"></i> Datos del Cliente</p>
-            {% if venta.cliente %}
-                <p><strong>Cliente:</strong> {{ venta.cliente.nombre }}</p>
-                <p><strong>C.C. / NIT:</strong> {{ venta.cliente.documento }}</p>
-                <p><strong>Teléfono:</strong> {{ venta.cliente.telefono }}{% if venta.cliente.direccion %} &bull; <strong>Dir:</strong> {{ venta.cliente.direccion }}{% endif %}</p>
-            {% else %}
-                <p><strong>Cliente:</strong> Consumidor Final / Mostrador</p>
-                <p><strong>Documento:</strong> 222222222222</p>
-                <p><strong>Teléfono:</strong> N/A</p>
-            {% endif %}
-        </div>
-
-        <div class="meta-col">
-            <p class="meta-title"><i class="fa-solid fa-id-badge me-1"></i> Responsables de Atención</p>
-            <p><strong>Cajero:</strong> {{ venta.vendedor.nombre }}</p>
-            {% if venta.turno and venta.turno.asesores_obj %}
-            <p style="font-size: 0.72rem; color: #475569;">
-                <strong>Asesores de Turno:</strong> {{ venta.turno.asesores_obj|map(attribute='nombre')|join(', ') }}
-            </p>
-            {% elif venta.asesor %}
-            <p><strong>Asesor:</strong> {{ venta.asesor.nombre }}</p>
-            {% else %}
-            <p><strong>Atención:</strong> Ventas Mostrador</p>
-            {% endif %}
-        </div>
+    <div class="meta-box">
+        <table class="meta-table">
+            <tr>
+                <td class="meta-col">
+                    <p class="meta-title"><i class="fa-solid fa-user me-1"></i> Datos del Cliente</p>
+                    {% if venta.cliente %}
+                        <p><strong>Cliente:</strong> {{ venta.cliente.nombre }}</p>
+                        <p><strong>C.C. / NIT:</strong> {{ venta.cliente.documento }}</p>
+                        <p><strong>Teléfono:</strong> {{ venta.cliente.telefono }}{% if venta.cliente.direccion %} &bull; <strong>Dir:</strong> {{ venta.cliente.direccion }}{% endif %}</p>
+                    {% else %}
+                        <p><strong>Cliente:</strong> Consumidor Final / Mostrador</p>
+                        <p><strong>Documento:</strong> 222222222222</p>
+                        <p><strong>Teléfono:</strong> N/A</p>
+                    {% endif %}
+                </td>
+                <td class="meta-col">
+                    <p class="meta-title"><i class="fa-solid fa-id-badge me-1"></i> Responsables de Atención</p>
+                    <p><strong>Cajero:</strong> {{ venta.vendedor.nombre }}</p>
+                    {% if venta.turno and venta.turno.asesores_obj %}
+                    <p style="font-size: 0.72rem; color: #475569;">
+                        <strong>Asesores de Turno:</strong> {{ venta.turno.asesores_obj|map(attribute='nombre')|join(', ') }}
+                    </p>
+                    {% elif venta.asesor %}
+                    <p><strong>Asesor:</strong> {{ venta.asesor.nombre }}</p>
+                    {% else %}
+                    <p><strong>Atención:</strong> Ventas Mostrador</p>
+                    {% endif %}
+                </td>
+            </tr>
+        </table>
     </div>
 
     <!-- TABLA DE PRODUCTOS / SERVICIOS VENDIDOS -->
@@ -576,85 +565,92 @@
     <!-- CUADRO DESTACADO DE RETOMA (SI APLICA) -->
     {% if venta.retomas_asociadas %}
     <div class="retoma-box">
-        <div class="retoma-header">
-            <span><i class="fa-solid fa-recycle me-1"></i> Dispositivos Recibidos en Retoma (Parte de Pago)</span>
-            <span>Total Retomas: -${{ (venta.retomas_asociadas|sum(attribute='valor_retoma'))|cop }}</span>
-        </div>
-        {% for retoma in venta.retomas_asociadas %}
-        <div class="retoma-item">
-            <span>
-                &bull; <strong>{{ retoma.modelo }}</strong> 
-                (IMEI 1: {{ retoma.imei1 }}{% if retoma.imei2 %} | IMEI 2: {{ retoma.imei2 }}{% endif %})
-                {% if retoma.color %}[{{ retoma.color }}]{% endif %}
-                {% if retoma.memoria %}[{{ retoma.memoria }}]{% endif %}
-            </span>
-            <span style="font-weight: 700; font-family: 'Roboto Mono', monospace;">-${{ retoma.valor_retoma|cop }}</span>
-        </div>
-        {% endfor %}
+        <table class="retoma-table">
+            <tr>
+                <td class="retoma-header-cell"><i class="fa-solid fa-recycle me-1"></i> Dispositivos Recibidos en Retoma (Parte de Pago)</td>
+                <td class="retoma-header-cell" style="text-align: right;">Total Retomas: -${{ (venta.retomas_asociadas|sum(attribute='valor_retoma'))|cop }}</td>
+            </tr>
+            {% for retoma in venta.retomas_asociadas %}
+            <tr>
+                <td>
+                    &bull; <strong>{{ retoma.modelo }}</strong> 
+                    (IMEI 1: {{ retoma.imei1 }}{% if retoma.imei2 %} | IMEI 2: {{ retoma.imei2 }}{% endif %})
+                    {% if retoma.color %}[{{ retoma.color }}]{% endif %}
+                    {% if retoma.memoria %}[{{ retoma.memoria }}]{% endif %}
+                </td>
+                <td style="text-align: right; font-weight: 700; font-family: 'JetBrains Mono', monospace;">-${{ retoma.valor_retoma|cop }}</td>
+            </tr>
+            {% endfor %}
+        </table>
     </div>
     {% endif %}
 
     <!-- TOTALES Y DESGLOSE DE MÉTODOS DE PAGO -->
-    <div class="summary-section">
-        <!-- Formas de Pago Aplicadas -->
-        <div class="payments-block">
-            <div class="payments-title"><i class="fa-solid fa-credit-card me-1"></i> Desglose de Pago</div>
-            {% if venta.pagos and venta.pagos|length > 0 %}
-                {% for pago in venta.pagos %}
-                <div class="payment-row">
-                    <span style="text-transform: capitalize;">
-                        {% if pago.metodo_pago == 'efectivo' %}<i class="fa-solid fa-money-bill-wave me-1 text-success"></i> Efectivo
-                        {% elif pago.metodo_pago == 'nequi' %}<i class="fa-solid fa-mobile-screen me-1 text-purple"></i> Nequi
-                        {% elif pago.metodo_pago == 'bancolombia' %}<i class="fa-solid fa-building-columns me-1 text-warning"></i> Bancolombia
-                        {% elif pago.metodo_pago == 'davivienda' %}<i class="fa-solid fa-building-columns me-1 text-danger"></i> Davivienda
-                        {% elif pago.metodo_pago == 'daviplata' %}<i class="fa-solid fa-mobile-retro me-1 text-danger"></i> Daviplata
-                        {% elif pago.metodo_pago in ['bold', 'bolt'] %}<i class="fa-solid fa-bolt me-1 text-warning"></i> Bold
-                        {% elif pago.metodo_pago == 'addi' %}<i class="fa-solid fa-cart-shopping me-1 text-info"></i> Addi
-                        {% elif pago.metodo_pago == 'sistecredito' %}<i class="fa-solid fa-id-card me-1 text-primary"></i> Sistecrédito
-                        {% elif pago.metodo_pago == 'abono_tercero' %}<i class="fa-solid fa-globe me-1 text-primary"></i> Pago Electrónico
-                        {% else %}{{ pago.metodo_pago_cliente }}
+    <table class="summary-table">
+        <tbody>
+            <tr>
+                <td style="width: 55%; padding-right: 16px;">
+                    <div class="payments-block">
+                        <div class="payments-title"><i class="fa-solid fa-credit-card me-1"></i> Desglose de Pago</div>
+                        <table class="payment-items-table">
+                            {% if venta.pagos and venta.pagos|length > 0 %}
+                                {% for pago in venta.pagos %}
+                                <tr>
+                                    <td style="text-transform: capitalize;">
+                                        {% if pago.metodo_pago == 'efectivo' %}<i class="fa-solid fa-money-bill-wave me-1 text-success"></i> Efectivo
+                                        {% elif pago.metodo_pago == 'nequi' %}<i class="fa-solid fa-mobile-screen me-1 text-purple"></i> Nequi
+                                        {% elif pago.metodo_pago == 'bancolombia' %}<i class="fa-solid fa-building-columns me-1 text-warning"></i> Bancolombia
+                                        {% elif pago.metodo_pago == 'davivienda' %}<i class="fa-solid fa-building-columns me-1 text-danger"></i> Davivienda
+                                        {% elif pago.metodo_pago == 'daviplata' %}<i class="fa-solid fa-mobile-retro me-1 text-danger"></i> Daviplata
+                                        {% elif pago.metodo_pago in ['bold', 'bolt'] %}<i class="fa-solid fa-bolt me-1 text-warning"></i> Bold
+                                        {% elif pago.metodo_pago == 'addi' %}<i class="fa-solid fa-cart-shopping me-1 text-info"></i> Addi
+                                        {% elif pago.metodo_pago == 'sistecredito' %}<i class="fa-solid fa-id-card me-1 text-primary"></i> Sistecrédito
+                                        {% elif pago.metodo_pago == 'abono_tercero' %}<i class="fa-solid fa-globe me-1 text-primary"></i> Pago Electrónico
+                                        {% else %}{{ pago.metodo_pago_cliente }}
+                                        {% endif %}
+                                    </td>
+                                    <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">${{ pago.monto|cop }}</td>
+                                </tr>
+                                {% endfor %}
+                            {% else %}
+                                <tr>
+                                    <td style="text-transform: capitalize;">{{ venta.metodo_pago_cliente }}</td>
+                                    <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">${{ venta.monto_total|cop }}</td>
+                                </tr>
+                            {% endif %}
+                        </table>
+                    </div>
+                </td>
+                <td style="width: 45%;">
+                    {% set ns = namespace(subtotal=venta.monto_total) %}
+                    {% for r in venta.retomas_asociadas %}
+                        {% set ns.subtotal = ns.subtotal + r.valor_retoma %}
+                    {% endfor %}
+
+                    <table class="totals-table">
+                        {% if venta.retomas_asociadas %}
+                        <tr>
+                            <td class="text-muted">Subtotal Productos:</td>
+                            <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">${{ ns.subtotal|cop }}</td>
+                        </tr>
+                        <tr>
+                            <td style="color: #DC2626;">Descuento por Retoma:</td>
+                            <td style="text-align: right; color: #DC2626; font-family: 'JetBrains Mono', monospace;">
+                                -${{ (venta.retomas_asociadas|sum(attribute='valor_retoma'))|cop }}
+                            </td>
+                        </tr>
                         {% endif %}
-                    </span>
-                    <span style="font-family: 'Roboto Mono', monospace;">${{ pago.monto|cop }}</span>
-                </div>
-                {% endfor %}
-            {% else %}
-                <div class="payment-row">
-                    <span style="text-transform: capitalize;">{{ venta.metodo_pago_cliente }}</span>
-                    <span style="font-family: 'Roboto Mono', monospace;">${{ venta.monto_total|cop }}</span>
-                </div>
-            {% endif %}
-        </div>
-
-        <!-- Columna de Totales -->
-        <div>
-            {% set ns = namespace(subtotal=venta.monto_total) %}
-            {% for r in venta.retomas_asociadas %}
-                {% set ns.subtotal = ns.subtotal + r.valor_retoma %}
-            {% endfor %}
-
-            <table class="totals-table">
-                {% if venta.retomas_asociadas %}
-                <tr>
-                    <td class="text-muted">Subtotal Productos:</td>
-                    <td style="text-align: right; font-family: 'Roboto Mono', monospace;">${{ ns.subtotal|cop }}</td>
-                </tr>
-                <tr>
-                    <td style="color: #DC2626;">Descuento por Retoma:</td>
-                    <td style="text-align: right; color: #DC2626; font-family: 'Roboto Mono', monospace;">
-                        -${{ (venta.retomas_asociadas|sum(attribute='valor_retoma'))|cop }}
-                    </td>
-                </tr>
-                {% endif %}
-                <tr>
-                    <td class="total-highlight">TOTAL A PAGAR:</td>
-                    <td class="total-highlight" style="text-align: right; font-family: 'Roboto Mono', monospace;">
-                        ${{ venta.monto_total|cop }}
-                    </td>
-                </tr>
-            </table>
-        </div>
-    </div>
+                        <tr>
+                            <td class="total-highlight">TOTAL A PAGAR:</td>
+                            <td class="total-highlight" style="text-align: right; font-family: 'JetBrains Mono', monospace;">
+                                ${{ venta.monto_total|cop }}
+                            </td>
+                        </tr>
+                    </table>
+                </td>
+            </tr>
+        </tbody>
+    </table>
 
     <!-- CERTIFICADO DE GARANTÍA COMPACTO AL FRENTE (LEY 1480 DE 2011) -->
     <div class="legal-block">
@@ -663,16 +659,18 @@
     </div>
 
     <!-- LÍNEAS DE FIRMA AL FRENTE -->
-    <div class="signatures-row">
-        <div class="signature-line">
-            Entregado por: {{ venta.vendedor.nombre }}<br>
-            <span style="font-size: 0.68rem; color: #64748B;">Responsable de Tienda / Despacho</span>
-        </div>
-        <div class="signature-line">
-            Recibido a conformidad (Firma y Cédula)<br>
-            <span style="font-size: 0.68rem; color: #64748B;">Acepto especificaciones, IMEI y términos de garantía</span>
-        </div>
-    </div>
+    <table class="signatures-table">
+        <tr>
+            <td class="signature-line">
+                Entregado por: {{ venta.vendedor.nombre }}<br>
+                <span style="font-size: 0.68rem; color: #64748B;">Responsable de Tienda / Despacho</span>
+            </td>
+            <td class="signature-line">
+                Recibido a conformidad (Firma y Cédula)<br>
+                <span style="font-size: 0.68rem; color: #64748B;">Acepto especificaciones, IMEI y términos de garantía</span>
+            </td>
+        </tr>
+    </table>
 
     <!-- BARRA DE ACCIONES (NO IMPRESA) -->
     <div class="btn-toolbar d-print-none">
@@ -681,7 +679,7 @@
         </button>
 
         <a href="{{ url_for('sales_bp.descargar_factura_pdf', sale_id=venta.id, t=(public_token if public_token is defined else None)) }}" class="btn-action" style="background: #2563EB; color: #FFFFFF;">
-            <i class="fa-solid fa-file-pdf"></i> Descargar PDF
+            <i class="fa-solid fa-file-pdf"></i> Descargar PDF (Mac / Celular)
         </a>
 
         {% if current_user.is_authenticated and venta.cliente and venta.cliente.telefono %}
