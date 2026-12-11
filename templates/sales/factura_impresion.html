@@ -358,11 +358,11 @@
         }
         .btn-back:hover { background: #CBD5E1; color: #0F172A; }
 
-        /* REGLAS ESTRICTAS DE IMPRESIÓN: 1 SOLA CARA SIN DESBORDES */
+        /* REGLAS DE IMPRESIÓN COMPATIBLES CON WINDOWS Y MAC */
         @media print {
             @page {
-                size: letter portrait;
-                margin: 8mm 8mm 8mm 8mm;
+                size: letter;
+                margin: 8mm;
             }
 
             html,
@@ -372,10 +372,13 @@
                 color: #000000 !important;
                 padding: 0 !important;
                 margin: 0 !important;
-                min-height: auto !important;
+                min-height: 0 !important;
                 height: auto !important;
+                width: 100% !important;
                 display: block !important;
+                overflow: visible !important;
                 -webkit-print-color-adjust: exact !important;
+                print-color-adjust: exact !important;
             }
 
             .sheet-container {
@@ -387,17 +390,20 @@
                 padding: 0 !important;
                 border: none !important;
                 box-shadow: none !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
-                page-break-after: avoid !important;
+                position: static !important;
+                overflow: visible !important;
             }
 
             * {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
                 color: #000000 !important;
                 box-shadow: none !important;
                 text-shadow: none !important;
+            }
+
+            .signatures-row,
+            .table-products tr {
+                page-break-inside: avoid;
+                break-inside: avoid;
             }
 
             .table-products thead th {
