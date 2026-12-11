@@ -865,15 +865,7 @@ def importar_masivo_preview():
         asesor_by_id_map = {}
         for a in todos_asesores:
             asesor_by_id_map[str(a.id)] = a
-            if a.codigo:
-                cod_clean = a.codigo.strip().upper()
-                asesor_by_code[cod_clean] = a
-                # Fallback con ceros a la izquierda y sin ceros si el código es numérico
-                if cod_clean.isdigit():
-                    num_val = int(cod_clean)
-                    asesor_by_code[str(num_val)] = a
-                    asesor_by_code[str(num_val).zfill(3)] = a
-                    asesor_by_code[str(num_val).zfill(2)] = a
+            asesor_by_code[a.nombre.strip().upper()] = a
             asesor_by_code[f"ASE-{a.id:03d}"] = a
             asesor_by_code[f"ASE-{a.id}"] = a
 

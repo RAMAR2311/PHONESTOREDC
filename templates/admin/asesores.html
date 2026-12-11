@@ -24,12 +24,6 @@
             <h5 class="fw-bold text-brand-black mb-4"><i class="fa-solid fa-user-plus me-2 text-brand-pink"></i> Registrar Nuevo Asesor</h5>
             <form method="POST" action="{{ url_for('admin_bp.asesores') }}">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-                
-                <div class="mb-3">
-                    <label class="form-label text-brand-black fw-semibold small">Código Único del Asesor</label>
-                    <input type="text" name="codigo" class="form-control bg-light border-0 py-2 text-uppercase font-monospace" placeholder="Ej. ASE-001 (opcional, autogenerado)">
-                    <small class="text-muted extra-small">Identificador exclusivo para seguimiento y ventas.</small>
-                </div>
 
                 <div class="mb-3">
                     <label class="form-label text-brand-black fw-semibold small">Nombre Completo <span class="text-danger">*</span></label>
@@ -65,8 +59,7 @@
                 <table class="table table-hover align-middle m-0">
                     <thead class="bg-light">
                         <tr>
-                            <th class="ps-4">CÓDIGO</th>
-                            <th>NOMBRE DEL ASESOR</th>
+                            <th class="ps-4">NOMBRE DEL ASESOR</th>
                             <th class="text-end">SALARIO BASE</th>
                             <th>FECHA REGISTRO</th>
                             <th class="text-center">ESTADO</th>

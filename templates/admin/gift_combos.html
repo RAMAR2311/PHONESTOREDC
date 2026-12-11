@@ -340,9 +340,6 @@
                             <td class="small">
                                 {% if det.venta and det.venta.asesor %}
                                     <span class="fw-semibold text-brand-black">{{ det.venta.asesor.nombre }}</span>
-                                    {% if det.venta.asesor.codigo %}
-                                        <span class="badge bg-secondary font-monospace extra-small">{{ det.venta.asesor.codigo }}</span>
-                                    {% endif %}
                                 {% elif det.venta and det.venta.vendedor %}
                                     <span class="text-muted">{{ det.venta.vendedor.nombre }}</span>
                                 {% else %}

@@ -2007,19 +2007,6 @@ def recibo_comision(payment_id):
     )
 
 
-def get_next_asesor_code():
-    from models import Asesor
-    max_num = 0
-    for a in Asesor.query.all():
-        if a.codigo and a.codigo.startswith('ASE-'):
-            part = a.codigo.replace('ASE-', '').strip()
-            if part.isdigit():
-                max_num = max(max_num, int(part))
-        elif a.codigo and a.codigo.isdigit():
-            max_num = max(max_num, int(a.codigo))
-    return f"ASE-{(max_num + 1):03d}"
-
-
 @admin_bp.route('/asesores', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -2028,42 +2015,23 @@ def asesores():
     if request.method == 'POST':
         nombre = request.form.get('nombre')
         salario_base_raw = request.form.get('salario_base', '0')
-        codigo = request.form.get('codigo', '').strip().upper()
         
         if not nombre or not nombre.strip():
             flash('Acción Denegada: El nombre del asesor no puede estar vacío.', 'danger')
         else:
             try:
-                if not codigo:
-                    codigo = get_next_asesor_code()
-                elif Asesor.query.filter_by(codigo=codigo).first():
-                    flash(f"Acción Denegada: El código '{codigo}' ya está asignado a otro asesor.", 'danger')
-                    return redirect(url_for('admin_bp.asesores'))
-
                 sal_clean = str(salario_base_raw).replace('$', '').replace('.', '').replace(',', '').strip()
                 sal_num = Decimal(sal_clean) if sal_clean else Decimal('0.0')
-                nuevo_asesor = Asesor(codigo=codigo, nombre=nombre.strip(), salario_base=sal_num, activo=True)
+                nuevo_asesor = Asesor(nombre=nombre.strip(), salario_base=sal_num, activo=True)
                 db.session.add(nuevo_asesor)
                 db.session.commit()
-                flash(f"¡Asesor '{nombre.strip()}' [Cód: {codigo}] registrado exitosamente con salario base de ${sal_num:,.0f}!", "success")
+                flash(f"¡Asesor '{nombre.strip()}' registrado exitosamente con salario base de ${sal_num:,.0f}!", "success")
             except Exception as e:
                 db.session.rollback()
                 flash(f'Ocurrió un error al registrar el asesor: {str(e)}', 'danger')
         return redirect(url_for('admin_bp.asesores'))
         
     lista_asesores = Asesor.query.order_by(Asesor.nombre).all()
-    # Auto-asignar código a asesores existentes que no lo tengan
-    cambios = False
-    for a in lista_asesores:
-        if not a.codigo:
-            a.codigo = f"ASE-{a.id:03d}"
-            cambios = True
-    if cambios:
-        try:
-            db.session.commit()
-        except Exception:
-            db.session.rollback()
-
     return render_template('admin/asesores.html', asesores=lista_asesores)
 
 
