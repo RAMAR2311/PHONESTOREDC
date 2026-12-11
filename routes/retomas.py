@@ -3,9 +3,11 @@ import re
 import io
 import json
 import uuid
+import hashlib
 from datetime import datetime
 import pandas as pd
-from flask import Blueprint, request, flash, redirect, render_template, url_for, jsonify, session, current_app, send_file
+from flask import Blueprint, request, flash, redirect, render_template, url_for, jsonify, session, current_app, send_file, send_from_directory, abort
+from werkzeug.utils import secure_filename
 from flask_login import login_required, current_user
 from models import (
     db, Product, Retoma, obtener_hora_bogota, AuditLog, TechnicalService, 
@@ -17,6 +19,37 @@ from sqlalchemy.orm import joinedload
 from sqlalchemy import or_
 
 retomas_bp = Blueprint('retomas_bp', __name__)
+
+ALLOWED_RETOMA_EXTS = {'.png', '.jpg', '.jpeg', '.webp', '.pdf'}
+
+def _get_retomas_upload_dir():
+    upload_dir = os.path.join(current_app.root_path, 'uploads', 'retomas')
+    os.makedirs(upload_dir, exist_ok=True)
+    return upload_dir
+
+def _guardar_archivo_privado_retoma(file_storage, prefijo):
+    if not file_storage or not file_storage.filename:
+        return None
+    filename = secure_filename(file_storage.filename)
+    _, ext = os.path.splitext(filename.lower())
+    if ext not in ALLOWED_RETOMA_EXTS:
+        return None
+    unique_name = f"{prefijo}_{datetime.now().strftime('%Y%m%d%H%M%S')}_{uuid.uuid4().hex[:8]}{ext}"
+    dest = os.path.join(_get_retomas_upload_dir(), unique_name)
+    file_storage.save(dest)
+    return unique_name
+
+def _calcular_hash_contrato(retoma):
+    partes = [
+        str(retoma.id or ''),
+        str(retoma.imei1 or ''),
+        str(retoma.serial or ''),
+        str(retoma.valor_retoma or '0'),
+        str(retoma.vendedor_documento or ''),
+        str(retoma.fecha_consulta_imei or ''),
+        str(retoma.firma_vendedor or '')[:64],
+    ]
+    return hashlib.sha256('|'.join(partes).encode('utf-8')).hexdigest()
 
 @retomas_bp.route('/cuarentena', methods=['GET'])
 @login_required
@@ -109,6 +142,7 @@ def crear_retoma_directa():
     memorias = request.form.getlist('memoria[]')
     valores_raw = request.form.getlist('valor_retoma[]')
     observaciones_list = request.form.getlist('observaciones[]')
+    serials = request.form.getlist('serial[]')
 
     # Si no vienen en arrays, tomar valores simples para compatibilidad
     if not modelos and request.form.get('modelo'):
@@ -121,43 +155,42 @@ def crear_retoma_directa():
         memorias = [request.form.get('memoria')]
         valores_raw = [request.form.get('valor_retoma')]
         observaciones_list = [request.form.get('observaciones')]
+        serials = [request.form.get('serial')]
 
     if not modelos or not imeis1:
         flash('Debes ingresar al menos un equipo con modelo e IMEI.', 'danger')
         return redirect(url_for('retomas_bp.cuarentena'))
 
-    # Datos compartidos del lote
-    proveedor = request.form.get('proveedor', '').strip() or 'Cliente'
+    # Checklist obligatorio de verificación IMEI y cuentas
+    imei_verificado = request.form.get('imei_verificado') in ('1', 'true', 'on', 'True')
+    if not imei_verificado:
+        flash('Debes confirmar el checklist obligatorio de consulta de IMEI y equipo libre de cuentas antes de guardar.', 'danger')
+        return redirect(url_for('retomas_bp.cuarentena'))
+
+    # Datos del vendedor (cliente) y transacción
+    vendedor_nombre = (request.form.get('vendedor_nombre') or '').strip()
+    vendedor_tipo_doc = (request.form.get('vendedor_tipo_doc') or 'CC').strip()
+    vendedor_documento = (request.form.get('vendedor_documento') or '').strip()
+    vendedor_telefono = (request.form.get('vendedor_telefono') or '').strip()
+    lugar_expedicion_doc = (request.form.get('lugar_expedicion_doc') or '').strip()
+    direccion = (request.form.get('direccion') or '').strip()
+    correo = (request.form.get('correo') or '').strip()
+    modalidad_pago = (request.form.get('modalidad_pago') or 'Retoma / Parte de pago').strip()
+    firma_vendedor = (request.form.get('firma_vendedor') or '').strip() or None
+
+    proveedor = vendedor_nombre or request.form.get('proveedor', '').strip() or 'Cliente'
     branch_id_input = request.form.get('branch_id', type=int)
     asesor_id_input = request.form.get('asesor_retoma_id', type=int)
-    codigo_asesor_input = (request.form.get('codigo_asesor') or '').strip().upper()
     target_branch_id = branch_id_input or current_user.branch_id or 1
 
-    # Blindaje de Seguridad: Identificación y validación obligatoria mediante Código de Asesor
-    if not codigo_asesor_input:
-        flash('Debes ingresar tu Código de Asesor para certificar la retoma.', 'danger')
-        return redirect(url_for('retomas_bp.cuarentena'))
+    asesor_obj = Asesor.query.get(asesor_id_input) if asesor_id_input else None
+    asesor_id_input = asesor_obj.id if asesor_obj else None
 
-    asesor_obj = None
-    asesores_activos = Asesor.query.filter_by(activo=True).all()
-    for asr in asesores_activos:
-        cod_esperado = (asr.codigo or f"ASE-{asr.id:03d}").strip().upper()
-        if codigo_asesor_input == cod_esperado:
-            asesor_obj = asr
-            break
-
-    if not asesor_obj and asesor_id_input:
-        asr_cand = Asesor.query.get(asesor_id_input)
-        if asr_cand and asr_cand.activo:
-            cod_esperado = (asr_cand.codigo or f"ASE-{asr_cand.id:03d}").strip().upper()
-            if codigo_asesor_input == cod_esperado:
-                asesor_obj = asr_cand
-
-    if not asesor_obj:
-        flash(f"Código de asesor '{codigo_asesor_input}' no reconocido o el asesor no se encuentra activo.", 'danger')
-        return redirect(url_for('retomas_bp.cuarentena'))
-
-    asesor_id_input = asesor_obj.id
+    # Guardar archivos privados fuera de static/ (Ley 1581)
+    evidencia_imei_path = _guardar_archivo_privado_retoma(request.files.get('evidencia_imei'), 'imei')
+    cedula_frente_path = _guardar_archivo_privado_retoma(request.files.get('cedula_frente'), 'cc_frente')
+    cedula_reverso_path = _guardar_archivo_privado_retoma(request.files.get('cedula_reverso'), 'cc_reverso')
+    fecha_consulta_imei = obtener_hora_bogota()
 
     # Validar duplicados dentro del mismo lote enviado
     vistos_en_lote = set()
@@ -173,6 +206,7 @@ def crear_retoma_directa():
         mem = (memorias[i] or '').strip() if i < len(memorias) else ''
         v_raw = valores_raw[i] if i < len(valores_raw) else '0'
         obs = (observaciones_list[i] or '').strip() if i < len(observaciones_list) else ''
+        ser = (serials[i] or '').strip() if i < len(serials) else ''
 
         if not mod or not im1:
             continue
@@ -212,6 +246,7 @@ def crear_retoma_directa():
             'color': col or None,
             'bateria': bat or None,
             'memoria': mem or None,
+            'serial': ser or None,
             'valor_retoma': val_dec,
             'observaciones': obs or None
         })
@@ -235,21 +270,37 @@ def crear_retoma_directa():
                 color=eq['color'],
                 bateria=eq['bateria'],
                 memoria=eq['memoria'],
+                serial=eq['serial'],
+                modalidad_pago=modalidad_pago,
                 observaciones=eq['observaciones'],
+                vendedor_nombre=vendedor_nombre or proveedor,
+                vendedor_tipo_doc=vendedor_tipo_doc,
+                vendedor_documento=vendedor_documento or None,
+                vendedor_telefono=vendedor_telefono or None,
+                lugar_expedicion_doc=lugar_expedicion_doc or None,
+                direccion=direccion or None,
+                correo=correo or None,
+                imei_verificado=True,
+                fecha_consulta_imei=fecha_consulta_imei,
+                evidencia_imei_path=evidencia_imei_path,
+                cedula_frente_path=cedula_frente_path,
+                cedula_reverso_path=cedula_reverso_path,
+                firma_vendedor=firma_vendedor,
                 estado='en_evaluacion',
-                ok_contabilidad=False,
-                ok_venta=False,
                 vendedor_id=current_user.id,
                 branch_id=target_branch_id,
                 asesor_retoma_id=asesor_id_input
             )
             db.session.add(nueva_retoma)
+            db.session.flush()
+            nueva_retoma.contrato_hash_sha256 = _calcular_hash_contrato(nueva_retoma)
             creados.append(nueva_retoma)
 
         db.session.commit()
 
         # Registro en auditoría
-        detalles_log = f"Lote de {len(creados)} retoma(s) directas creado por Asesor {asesor_obj.nombre} (Código verificado): " + ", ".join([f"#{r.id} ({r.marca} {r.modelo} - IMEI {r.imei1})" for r in creados])
+        asesor_label = asesor_obj.nombre if asesor_obj else current_user.nombre
+        detalles_log = f"Lote de {len(creados)} retoma(s) directas creado por {asesor_label}: " + ", ".join([f"#{r.id} ({r.marca} {r.modelo} - IMEI {r.imei1})" for r in creados])
         log = AuditLog(
             user_id=current_user.id,
             action='CREAR_RETOMAS_LOTE',
@@ -259,9 +310,9 @@ def crear_retoma_directa():
         db.session.commit()
 
         if len(creados) == 1:
-            flash(f'Retoma #{creados[0].id} ({creados[0].marca} {creados[0].modelo}) registrada exitosamente en Cuarentena por el asesor {asesor_obj.nombre}.', 'success')
+            flash(f'Retoma #{creados[0].id} ({creados[0].marca} {creados[0].modelo}) registrada exitosamente en Cuarentena.', 'success')
         else:
-            flash(f'¡Se registraron exitosamente {len(creados)} retomas en Cuarentena a nombre del asesor {asesor_obj.nombre}!', 'success')
+            flash(f'¡Se registraron exitosamente {len(creados)} retomas en Cuarentena!', 'success')
 
     except Exception as e:
         db.session.rollback()
@@ -459,12 +510,54 @@ def editar_retoma(id):
     retoma.marca = marca
     retoma.modelo = modelo
     retoma.memoria = memoria
+    retoma.serial = (request.form.get('serial') or '').strip() or retoma.serial
     retoma.color = color
     retoma.bateria = bateria
     retoma.imei1 = imei1
     retoma.imei2 = imei2
     retoma.valor_retoma = valor_retoma
     retoma.observaciones = observaciones
+    retoma.modalidad_pago = (request.form.get('modalidad_pago') or '').strip() or retoma.modalidad_pago
+
+    # Completar / actualizar datos del vendedor (cliente) y evidencias (ej. retomas desde POS)
+    if 'vendedor_nombre' in request.form:
+        v_nom = request.form.get('vendedor_nombre', '').strip()
+        if v_nom:
+            retoma.vendedor_nombre = v_nom
+            retoma.proveedor = v_nom
+    if 'vendedor_tipo_doc' in request.form:
+        retoma.vendedor_tipo_doc = request.form.get('vendedor_tipo_doc', 'CC').strip()
+    if 'vendedor_documento' in request.form:
+        retoma.vendedor_documento = request.form.get('vendedor_documento', '').strip() or None
+    if 'vendedor_telefono' in request.form:
+        retoma.vendedor_telefono = request.form.get('vendedor_telefono', '').strip() or None
+    if 'lugar_expedicion_doc' in request.form:
+        retoma.lugar_expedicion_doc = request.form.get('lugar_expedicion_doc', '').strip() or None
+    if 'direccion' in request.form:
+        retoma.direccion = request.form.get('direccion', '').strip() or None
+    if 'correo' in request.form:
+        retoma.correo = request.form.get('correo', '').strip() or None
+
+    firma_nueva = (request.form.get('firma_vendedor') or '').strip()
+    if firma_nueva:
+        retoma.firma_vendedor = firma_nueva
+
+    if request.form.get('imei_verificado') in ('1', 'true', 'on', 'True'):
+        retoma.imei_verificado = True
+        if not retoma.fecha_consulta_imei:
+            retoma.fecha_consulta_imei = obtener_hora_bogota()
+
+    ev_imei = _guardar_archivo_privado_retoma(request.files.get('evidencia_imei'), f'imei_{retoma.id}')
+    if ev_imei:
+        retoma.evidencia_imei_path = ev_imei
+    cc_fr = _guardar_archivo_privado_retoma(request.files.get('cedula_frente'), f'cc_frente_{retoma.id}')
+    if cc_fr:
+        retoma.cedula_frente_path = cc_fr
+    cc_rev = _guardar_archivo_privado_retoma(request.files.get('cedula_reverso'), f'cc_reverso_{retoma.id}')
+    if cc_rev:
+        retoma.cedula_reverso_path = cc_rev
+
+    retoma.contrato_hash_sha256 = _calcular_hash_contrato(retoma)
 
     # Si la retoma ya había generado un producto en el inventario, mantener el producto sincronizado
     if retoma.producto_generado:
@@ -495,42 +588,6 @@ def editar_retoma(id):
         flash(f'Error al actualizar la retoma: {str(e)}', 'danger')
 
     return redirect(url_for('retomas_bp.cuarentena'))
-
-@retomas_bp.route('/toggle_ok_contabilidad/<int:id>', methods=['POST'])
-@login_required
-@admin_required
-def toggle_ok_contabilidad(id):
-    retoma = Retoma.query.get_or_404(id)
-    retoma.ok_contabilidad = not retoma.ok_contabilidad
-    db.session.commit()
-
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
-        return jsonify({
-            'success': True,
-            'ok_contabilidad': retoma.ok_contabilidad,
-            'message': 'Estado de contabilidad actualizado.'
-        })
-
-    flash(f"Estado OK Contabilidad actualizado a {'Aprobado' if retoma.ok_contabilidad else 'Pendiente'}.", "success")
-    return redirect(request.referrer or url_for('retomas_bp.cuarentena'))
-
-@retomas_bp.route('/toggle_ok_venta/<int:id>', methods=['POST'])
-@login_required
-@admin_required
-def toggle_ok_venta(id):
-    retoma = Retoma.query.get_or_404(id)
-    retoma.ok_venta = not retoma.ok_venta
-    db.session.commit()
-
-    if request.headers.get('X-Requested-With') == 'XMLHttpRequest' or request.is_json:
-        return jsonify({
-            'success': True,
-            'ok_venta': retoma.ok_venta,
-            'message': 'Estado de OK Venta actualizado.'
-        })
-
-    flash(f"Estado OK Venta actualizado a {'Aprobado' if retoma.ok_venta else 'Pendiente'}.", "success")
-    return redirect(request.referrer or url_for('retomas_bp.cuarentena'))
 
 @retomas_bp.route('/enviar-soporte-lote', methods=['POST'])
 @login_required
@@ -1093,8 +1150,6 @@ def importar_masivo_ejecutar():
                 memoria=f['almacenamiento'],
                 observaciones=f"{f['observaciones']} [Lote: {batch_code}]".strip(),
                 estado='aprobado',
-                ok_contabilidad=True,
-                ok_venta=True,
                 vendedor_id=current_user.id,
                 branch_id=f['branch_id'],
                 asesor_retoma_id=f['asesor_id'],
@@ -1308,7 +1363,7 @@ def exportar_retomas_excel():
         'ID', 'Marca', 'Referencia / Modelo', 'Capacidad', 'Batería',
         'Local / Sede', 'Color', 'IMEI 1', 'IMEI 2', 'Proveedor',
         'Asesores Recepción', 'Fecha Registro', 'Valor Retoma', 'Arreglos',
-        'Estado', 'OK Contabilidad', 'OK Venta', 'Observaciones'
+        'Estado', 'Observaciones'
     ]
     ws.append(headers)
 
@@ -1345,8 +1400,6 @@ def exportar_retomas_excel():
             float(r.valor_retoma or 0),
             float(r.arreglos or 0),
             estado_txt,
-            'OK' if r.ok_contabilidad else 'Pendiente',
-            'OK' if r.ok_venta else 'Pendiente',
             r.observaciones or ''
         ]
         ws.append(row_vals)
@@ -1374,4 +1427,87 @@ def exportar_retomas_excel():
         mimetype='application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
         as_attachment=True,
         download_name=f'retomas_phonestoredc_{fecha_str}.xlsx'
+    )
+
+
+@retomas_bp.route('/subir-evidencias-pos', methods=['POST'])
+@login_required
+def subir_evidencias_pos():
+    """Guarda archivos privados de retoma desde el POS fuera de static/ (Ley 1581)."""
+    ev_imei = _guardar_archivo_privado_retoma(request.files.get('evidencia_imei'), 'pos_imei')
+    cc_frente = _guardar_archivo_privado_retoma(request.files.get('cedula_frente'), 'pos_cc_frente')
+    cc_reverso = _guardar_archivo_privado_retoma(request.files.get('cedula_reverso'), 'pos_cc_reverso')
+    return jsonify({
+        'success': True,
+        'evidencia_imei_path': ev_imei,
+        'cedula_frente_path': cc_frente,
+        'cedula_reverso_path': cc_reverso,
+    })
+
+
+@retomas_bp.route('/evidencia/<int:id>/<string:tipo>', methods=['GET'])
+@login_required
+def ver_evidencia(id, tipo):
+    """Ruta protegida para servir evidencias privadas (cédulas, pantallazo IMEI) fuera de static/."""
+    retoma = Retoma.query.get_or_404(id)
+    mapa_campos = {
+        'imei': retoma.evidencia_imei_path,
+        'cedula_frente': retoma.cedula_frente_path,
+        'cedula_reverso': retoma.cedula_reverso_path,
+    }
+    filename = mapa_campos.get(tipo)
+    if not filename:
+        abort(404)
+    upload_dir = _get_retomas_upload_dir()
+    filepath = os.path.join(upload_dir, filename)
+    if not os.path.isfile(filepath):
+        abort(404)
+    return send_from_directory(upload_dir, filename)
+
+
+@retomas_bp.route('/contrato/<int:id>', methods=['GET'])
+@login_required
+def ver_contrato(id):
+    """Genera el Contrato de Compraventa y Retoma de Equipo Móvil Usado (Colombia)."""
+    from routes.admin import numero_a_letras
+
+    retoma = Retoma.query.get_or_404(id)
+    sucursal = (
+        retoma.local_actual_obj
+        or retoma.branch
+        or (current_user.branch if current_user.branch else None)
+        or Branch.query.filter_by(activa=True, tipo='tienda').order_by(Branch.id.asc()).first()
+        or Branch.query.filter_by(activa=True).order_by(Branch.id.asc()).first()
+    )
+
+    # Resolver asesor / usuario receptor (nunca mostrar 'admin' literal)
+    asesor_obj = retoma.asesor_retoma
+    receptor_nombre = None
+    if asesor_obj and asesor_obj.nombre:
+        receptor_nombre = asesor_obj.nombre
+    elif retoma.vendedor and retoma.vendedor.nombre and retoma.vendedor.rol != 'admin':
+        receptor_nombre = retoma.vendedor.nombre
+    elif current_user.nombre and current_user.rol != 'admin':
+        receptor_nombre = current_user.nombre
+    elif retoma.vendedor and retoma.vendedor.nombre:
+        receptor_nombre = retoma.vendedor.nombre
+    else:
+        receptor_nombre = "Representante Autorizado de Tienda"
+
+    if not retoma.contrato_hash_sha256:
+        retoma.contrato_hash_sha256 = _calcular_hash_contrato(retoma)
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    valor_en_letras = numero_a_letras(retoma.valor_retoma or 0)
+
+    return render_template(
+        'retomas/contrato.html',
+        retoma=retoma,
+        sucursal=sucursal,
+        receptor_nombre=receptor_nombre,
+        valor_en_letras=valor_en_letras,
+        fecha_emision=obtener_hora_bogota()
     )

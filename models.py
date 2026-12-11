@@ -234,7 +234,6 @@ CATALOGO_PERMISOS_SISTEMA = [
             ('directorio_clientes', 'Directorio Clientes'),
             ('abrir_turno', 'Abrir Turno Caja'),
             ('arqueo_cierre', 'Arqueo & Cierre'),
-            ('auditoria_turnos', 'Auditoría Turnos'),
             ('log_sobrantes', 'Log de Sobrantes'),
             ('garantias', 'Garantías Clientes'),
             ('perdidas_accesorios', 'Pérdidas / Mermas Accesorios'),
@@ -356,14 +355,13 @@ class User(UserMixin, db.Model):
     rol = db.Column(db.String(50), nullable=False, default='vendedor')
     sucursal = db.Column(db.String(100), nullable=False, default='PRINCIPAL')
     branch_id = db.Column(db.Integer, db.ForeignKey('branches.id'), nullable=True, index=True)
-    codigo_asesor = db.Column(db.String(50), unique=True, nullable=True, index=True)
     permisos_json = db.Column(db.Text, nullable=True)
     
     ventas = db.relationship('Sale', foreign_keys='Sale.vendedor_id', backref='vendedor', lazy=True)
     ajustes_stock = db.relationship('StockAdjustment', backref='admin', lazy=True)
     arqueos = db.relationship('ArqueoCaja', foreign_keys='ArqueoCaja.vendedor_id', backref='cajero', lazy=True, overlaps="arqueos_registrados,vendedor")
 
-    def __init__(self, nombre=None, email=None, telefono=None, password_hash=None, rol=None, branch_id=None, codigo_asesor=None, permisos_json=None, **kwargs):
+    def __init__(self, nombre=None, email=None, telefono=None, password_hash=None, rol=None, branch_id=None, permisos_json=None, **kwargs):
         if nombre is not None:
             kwargs['nombre'] = nombre
         if email is not None:
@@ -376,8 +374,6 @@ class User(UserMixin, db.Model):
             kwargs['rol'] = rol
         if branch_id is not None:
             kwargs['branch_id'] = branch_id
-        if codigo_asesor is not None:
-            kwargs['codigo_asesor'] = codigo_asesor
         if permisos_json is not None:
             kwargs['permisos_json'] = permisos_json
         super(User, self).__init__(**kwargs)
@@ -542,8 +538,6 @@ class Sale(db.Model):
     tiene_obsequio = db.Column(db.Boolean, default=False, nullable=False)
     costo_total_obsequios = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
     ingreso_neto_real = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
-    canal_venta = db.Column(db.String(50), nullable=True)
-    observaciones = db.Column(db.Text, nullable=True)
     
     detalles = db.relationship('SaleDetail', backref='venta', lazy=True, cascade="all, delete-orphan")
     pagos = db.relationship('SalePayment', backref='venta', lazy=True, cascade="all, delete-orphan")
@@ -679,7 +673,6 @@ class SaleDetail(db.Model):
     # Campos para productos manuales (prestados de otros locales)
     nombre_manual = db.Column(db.String(200), nullable=True)
     precio_costo_manual = db.Column(db.Numeric(10, 2), nullable=True)
-    ok_contabilidad = db.Column(db.Boolean, default=False, nullable=False)
     ok_inventario = db.Column(db.Boolean, default=False, nullable=False)
     es_obsequio = db.Column(db.Boolean, default=False, nullable=False)
     costo_unitario = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
@@ -753,10 +746,28 @@ class Retoma(db.Model):
     color = db.Column(db.String(50), nullable=True)
     bateria = db.Column(db.String(50), nullable=True)
     memoria = db.Column(db.String(50), nullable=True)
+    serial = db.Column(db.String(100), nullable=True)
+    modalidad_pago = db.Column(db.String(80), nullable=True)
     observaciones = db.Column(db.Text, nullable=True)
+
+    # Datos del vendedor (cliente que entrega el equipo)
+    vendedor_nombre = db.Column(db.String(150), nullable=True)
+    vendedor_tipo_doc = db.Column(db.String(20), nullable=True, default='CC')
+    vendedor_documento = db.Column(db.String(50), nullable=True)
+    vendedor_telefono = db.Column(db.String(50), nullable=True)
+    lugar_expedicion_doc = db.Column(db.String(120), nullable=True)
+    direccion = db.Column(db.String(200), nullable=True)
+    correo = db.Column(db.String(150), nullable=True)
+
+    # Trazabilidad legal, verificación IMEI y soportes privados (Ley 1581)
+    imei_verificado = db.Column(db.Boolean, default=False, nullable=False)
+    fecha_consulta_imei = db.Column(db.DateTime, nullable=True)
+    evidencia_imei_path = db.Column(db.String(255), nullable=True)
+    cedula_frente_path = db.Column(db.String(255), nullable=True)
+    cedula_reverso_path = db.Column(db.String(255), nullable=True)
+    firma_vendedor = db.Column(db.Text, nullable=True)
+    contrato_hash_sha256 = db.Column(db.String(64), nullable=True)
     estado = db.Column(db.String(50), nullable=False, default='en_evaluacion') # en_evaluacion, aprobado
-    ok_contabilidad = db.Column(db.Boolean, default=False, nullable=False)
-    ok_venta = db.Column(db.Boolean, default=False, nullable=False)
     producto_generado_id = db.Column(db.Integer, db.ForeignKey('products.id'), nullable=True)
     fecha_registro = db.Column(db.DateTime, default=obtener_hora_bogota)
     vendedor_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=False)
@@ -1312,7 +1323,6 @@ class PriceApproval(db.Model):
 class Asesor(db.Model):
     __tablename__ = 'asesores'
     id = db.Column(db.Integer, primary_key=True)
-    codigo = db.Column(db.String(50), unique=True, nullable=True, index=True)
     nombre = db.Column(db.String(100), nullable=False)
     salario_base = db.Column(db.Numeric(14, 2), default=0.0, nullable=False)
     activo = db.Column(db.Boolean, default=True, nullable=False)

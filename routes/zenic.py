@@ -539,10 +539,6 @@ def _t_consultar_retomas(args: dict) -> dict:
         q = q.filter(Retoma.estado == 'en_evaluacion')
     elif estado == 'aprobado':
         q = q.filter(Retoma.estado == 'aprobado')
-    elif estado == 'pendiente_contabilidad':
-        q = q.filter(Retoma.ok_contabilidad.is_(False))
-    elif estado == 'pendiente_venta':
-        q = q.filter(Retoma.ok_venta.is_(False))
 
     retomas = q.order_by(Retoma.fecha_registro.desc()).limit(60).all()
     return {
@@ -559,8 +555,6 @@ def _t_consultar_retomas(args: dict) -> dict:
                 'valor': float(r.valor_retoma or 0),
                 'arreglos': float(r.arreglos or 0),
                 'estado': r.estado,
-                'ok_contabilidad': r.ok_contabilidad,
-                'ok_venta': r.ok_venta,
                 'venta_id': r.sale_id,
                 'fecha': r.fecha_registro.strftime('%Y-%m-%d') if r.fecha_registro else None,
             }
@@ -1722,9 +1716,6 @@ def _resumen_sistema() -> str:
 
     alertas = []
     try:
-        pendientes_ret = Retoma.query.filter(Retoma.ok_contabilidad.is_(False)).count()
-        if pendientes_ret:
-            alertas.append(f"{pendientes_ret} retomas sin OK contabilidad")
         garantias = Warranty.query.filter(Warranty.resolution.ilike('pendiente')).count()
         if garantias:
             alertas.append(f"{garantias} garantías pendientes")

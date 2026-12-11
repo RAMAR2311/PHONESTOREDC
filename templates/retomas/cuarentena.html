@@ -81,8 +81,6 @@
                         <th class="py-2 fw-bold">PROVEEDOR</th>
                         <th class="py-2 fw-bold">FECHA</th>
                         <th class="py-2 fw-bold">VALOR RETOMA</th>
-                        <th class="py-2 fw-bold text-center">OK CONTAB.</th>
-                        <th class="py-2 fw-bold text-center">OK VENTA</th>
                         <th class="pe-3 py-2 fw-bold text-center">ACCIONES</th>
                     </tr>
                 </thead>
@@ -146,30 +144,6 @@
                         </td>
                         <td>{{ r.fecha_registro.strftime('%d/%m/%Y') }}</td>
                         <td class="text-success fw-bold">${{ r.valor_retoma|cop }}</td>
-                        <td class="text-center">
-                            <button type="button"
-                                class="btn btn-sm {% if r.ok_contabilidad %}btn-success text-white fw-bold{% else %}btn-outline-secondary text-muted{% endif %} rounded-pill px-2 py-1 shadow-sm"
-                                data-id="{{ r.id }}" onclick="toggleOkContabilidad(this.dataset.id, this)"
-                                title="Haz clic para cambiar estado de OK Contabilidad">
-                                {% if r.ok_contabilidad %}
-                                <i class="fa-solid fa-circle-check me-1"></i> OK
-                                {% else %}
-                                <i class="fa-regular fa-circle me-1"></i> Pendiente
-                                {% endif %}
-                            </button>
-                        </td>
-                        <td class="text-center">
-                            <button type="button"
-                                class="btn btn-sm {% if r.ok_venta %}btn-success text-white fw-bold{% else %}btn-outline-secondary text-muted{% endif %} rounded-pill px-2 py-1 shadow-sm"
-                                data-id="{{ r.id }}" onclick="toggleOkVenta(this.dataset.id, this)"
-                                title="Haz clic para cambiar estado de OK Venta">
-                                {% if r.ok_venta %}
-                                <i class="fa-solid fa-circle-check me-1"></i> OK
-                                {% else %}
-                                <i class="fa-regular fa-circle me-1"></i> Pendiente
-                                {% endif %}
-                            </button>
-                        </td>
                         <td class="pe-3 text-center">
                             <div
                                 class="d-inline-flex align-items-center justify-content-center gap-1 bg-light p-1 rounded-3 border">
@@ -201,10 +175,16 @@
                                 </button>
                                 {% endif %}
 
+                                <a href="{{ url_for('retomas_bp.ver_contrato', id=r.id) }}" target="_blank"
+                                    class="btn btn-sm btn-outline-primary py-1 px-2 rounded-2"
+                                    title="Contrato de Compraventa y Retoma (PDF)">
+                                    <i class="fa-solid fa-file-contract"></i>
+                                </a>
+
                                 <button type="button"
                                     class="btn btn-sm btn-outline-warning text-dark py-1 px-2 rounded-2"
                                     data-bs-toggle="modal" data-bs-target="#modalEditarRetoma{{ r.id }}"
-                                    title="Editar Datos de Retoma">
+                                    title="Editar / Completar Datos y Evidencias">
                                     <i class="fa-solid fa-pen-to-square"></i>
                                 </button>
 
@@ -268,7 +248,7 @@
                     <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen-to-square me-2"></i> Editar Retoma</h5>
                     <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
                 </div>
-                <form action="{{ url_for('retomas_bp.editar_retoma', id=r.id) }}" method="POST"
+                <form action="{{ url_for('retomas_bp.editar_retoma', id=r.id) }}" method="POST" enctype="multipart/form-data"
                     class="d-flex flex-column m-0" style="min-height: 0; flex: 1 1 auto; overflow: hidden;">
                     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}" />
                     <div class="modal-body p-4" style="overflow-y: auto; -webkit-overflow-scrolling: touch;">
@@ -303,27 +283,117 @@
                             </div>
                         </div>
                         <div class="row g-3 mb-3">
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-bold">IMEI 1 <span class="text-danger">*</span></label>
-                                <input type="text" name="imei1" class="form-control bg-light" value="{{ r.imei1 }}"
-                                    required>
+                                <div class="input-group">
+                                    <input type="text" name="imei1" class="form-control bg-light font-mono" value="{{ r.imei1 }}" required>
+                                    <button type="button" class="btn btn-outline-primary btn-sm" onclick="copiarYConsultarImei(this)" title="Copiar y consultar en IMEI Colombia">
+                                        <i class="fa-solid fa-shield-halved"></i>
+                                    </button>
+                                </div>
                             </div>
-                            <div class="col-md-6">
+                            <div class="col-md-4">
                                 <label class="form-label fw-bold">IMEI 2 (Opcional)</label>
-                                <input type="text" name="imei2" class="form-control bg-light"
+                                <input type="text" name="imei2" class="form-control bg-light font-mono"
                                     value="{{ r.imei2 or '' }}">
                             </div>
+                            <div class="col-md-4">
+                                <label class="form-label fw-bold">N.º de Serie (Opcional)</label>
+                                <input type="text" name="serial" class="form-control bg-light font-mono"
+                                    value="{{ r.serial or '' }}" placeholder="Serial">
+                            </div>
                         </div>
-                        <div class="mb-3">
-                            <label class="form-label fw-bold">Valor de Retoma ($)</label>
-                            <input type="text" inputmode="numeric" name="valor_retoma"
-                                class="form-control bg-light fw-bold text-success cop-miles-input"
-                                value="{{ r.valor_retoma|int }}" required>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Valor de Retoma ($)</label>
+                                <input type="text" inputmode="numeric" name="valor_retoma"
+                                    class="form-control bg-light fw-bold text-success cop-miles-input"
+                                    value="{{ r.valor_retoma|int }}" required>
+                            </div>
+                            <div class="col-md-6">
+                                <label class="form-label fw-bold">Modalidad de Pago</label>
+                                <select name="modalidad_pago" class="form-select bg-light">
+                                    <option value="Retoma / Parte de pago" {% if r.modalidad_pago == 'Retoma / Parte de pago' or not r.modalidad_pago %}selected{% endif %}>Retoma / Parte de pago</option>
+                                    <option value="Efectivo" {% if r.modalidad_pago == 'Efectivo' %}selected{% endif %}>Efectivo</option>
+                                    <option value="Transferencia" {% if r.modalidad_pago == 'Transferencia' %}selected{% endif %}>Transferencia</option>
+                                </select>
+                            </div>
                         </div>
                         <div class="mb-3">
                             <label class="form-label fw-bold">Observaciones / Estado del Equipo</label>
                             <textarea name="observaciones" class="form-control bg-light"
                                 rows="2">{{ r.observaciones or '' }}</textarea>
+                        </div>
+
+                        <hr class="my-3">
+                        <h6 class="fw-bold text-primary small text-uppercase mb-2"><i class="fa-solid fa-user me-1"></i> Datos del Vendedor (Para Contrato)</h6>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold">Nombre Completo</label>
+                                <input type="text" name="vendedor_nombre" class="form-control form-control-sm bg-light" value="{{ r.vendedor_nombre or r.proveedor or '' }}">
+                            </div>
+                            <div class="col-md-2">
+                                <label class="form-label small fw-bold">Tipo Doc.</label>
+                                <select name="vendedor_tipo_doc" class="form-select form-select-sm bg-light">
+                                    <option value="CC" {% if r.vendedor_tipo_doc == 'CC' or not r.vendedor_tipo_doc %}selected{% endif %}>CC</option>
+                                    <option value="CE" {% if r.vendedor_tipo_doc == 'CE' %}selected{% endif %}>CE</option>
+                                    <option value="PPT" {% if r.vendedor_tipo_doc == 'PPT' %}selected{% endif %}>PPT</option>
+                                    <option value="PAS" {% if r.vendedor_tipo_doc == 'PAS' %}selected{% endif %}>PAS</option>
+                                </select>
+                            </div>
+                            <div class="col-md-5">
+                                <label class="form-label small fw-bold">N.º Documento</label>
+                                <input type="text" name="vendedor_documento" class="form-control form-control-sm bg-light" value="{{ r.vendedor_documento or '' }}">
+                            </div>
+                        </div>
+                        <div class="row g-2 mb-2">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Lugar Expedición</label>
+                                <input type="text" name="lugar_expedicion_doc" class="form-control form-control-sm bg-light" value="{{ r.lugar_expedicion_doc or '' }}" placeholder="Ej: Bogotá D.C.">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Teléfono</label>
+                                <input type="text" name="vendedor_telefono" class="form-control form-control-sm bg-light" value="{{ r.vendedor_telefono or '' }}">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Correo</label>
+                                <input type="email" name="correo" class="form-control form-control-sm bg-light" value="{{ r.correo or '' }}">
+                            </div>
+                        </div>
+                        <div class="mb-3">
+                            <label class="form-label small fw-bold">Dirección</label>
+                            <input type="text" name="direccion" class="form-control form-control-sm bg-light" value="{{ r.direccion or '' }}">
+                        </div>
+
+                        <div class="row g-2 mb-3">
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Pantallazo IMEI Colombia</label>
+                                <input type="file" name="evidencia_imei" class="form-control form-control-sm" accept="image/*,.pdf">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Cédula Frente</label>
+                                <input type="file" name="cedula_frente" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                            <div class="col-md-4">
+                                <label class="form-label small fw-bold">Cédula Reverso</label>
+                                <input type="file" name="cedula_reverso" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                        </div>
+
+                        <div class="form-check mb-3">
+                            <input class="form-check-input" type="checkbox" name="imei_verificado" id="editImeiVerif{{ r.id }}" value="1" {% if r.imei_verificado %}checked{% endif %}>
+                            <label class="form-check-label small fw-semibold" for="editImeiVerif{{ r.id }}">
+                                Confirmo que el IMEI fue consultado sin reporte negativo y el equipo está libre de cuentas (iCloud, Google, Samsung, PayJoy/financieras).
+                            </label>
+                        </div>
+
+                        <div class="mb-2">
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-bold m-0">Firma Digital del Vendedor {% if r.firma_vendedor %}<span class="badge bg-success ms-1">Firmado</span>{% endif %}</label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnClearSigEdit{{ r.id }}">Limpiar</button>
+                            </div>
+                            <input type="hidden" name="firma_vendedor" id="firmaEditInput{{ r.id }}">
+                            <canvas id="sigCanvasEdit{{ r.id }}" class="border rounded bg-white w-100 signature-pad-edit" data-hidden-id="firmaEditInput{{ r.id }}" data-clear-id="btnClearSigEdit{{ r.id }}" height="120" style="touch-action: none; cursor: crosshair;"></canvas>
                         </div>
                     </div>
                     <div class="modal-footer bg-light border-0 flex-shrink-0">
@@ -336,7 +406,6 @@
             </div>
         </div>
     </div>
-
     {% if r.estado != 'aprobado' %}
     <!-- Modal Aprobar/Pasar al Inventario -->
     <div class="modal fade text-start text-wrap retoma-row-modal" id="modalAprobar{{ r.id }}" tabindex="-1"
@@ -465,6 +534,61 @@
             </div>
         </div>
     </div>
+    {% if r.evidencia_imei_path or r.cedula_frente_path or r.cedula_reverso_path or r.firma_vendedor %}
+    <!-- Modal Evidencias Privadas Retoma #{{ r.id }} -->
+    <div class="modal fade" id="modalEvidencias{{ r.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-lg modal-dialog-centered modal-dialog-scrollable">
+            <div class="modal-content border-0 shadow-lg rounded-4">
+                <div class="modal-header bg-dark text-white">
+                    <h5 class="modal-title fw-bold"><i class="fa-solid fa-shield-halved me-2 text-info"></i>Evidencias y Firma — Retoma #{{ r.id }}</h5>
+                    <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="row g-3">
+                        {% if r.evidencia_imei_path %}
+                        <div class="col-md-12">
+                            <h6 class="fw-bold small text-uppercase text-muted">Consulta IMEI Colombia</h6>
+                            {% if r.evidencia_imei_path.lower().endswith('.pdf') %}
+                            <a href="{{ url_for('retomas_bp.ver_evidencia', id=r.id, tipo='imei') }}" target="_blank" class="btn btn-outline-primary btn-sm rounded-pill">
+                                <i class="fa-solid fa-file-pdf me-1"></i> Abrir PDF de Consulta IMEI
+                            </a>
+                            {% else %}
+                            <img src="{{ url_for('retomas_bp.ver_evidencia', id=r.id, tipo='imei') }}" class="img-fluid rounded border shadow-sm" style="max-height: 280px;">
+                            {% endif %}
+                        </div>
+                        {% endif %}
+                        {% if r.cedula_frente_path %}
+                        <div class="col-md-6">
+                            <h6 class="fw-bold small text-uppercase text-muted">Cédula (Frente)</h6>
+                            <img src="{{ url_for('retomas_bp.ver_evidencia', id=r.id, tipo='cedula_frente') }}" class="img-fluid rounded border shadow-sm" style="max-height: 220px;">
+                        </div>
+                        {% endif %}
+                        {% if r.cedula_reverso_path %}
+                        <div class="col-md-6">
+                            <h6 class="fw-bold small text-uppercase text-muted">Cédula (Reverso)</h6>
+                            <img src="{{ url_for('retomas_bp.ver_evidencia', id=r.id, tipo='cedula_reverso') }}" class="img-fluid rounded border shadow-sm" style="max-height: 220px;">
+                        </div>
+                        {% endif %}
+                        {% if r.firma_vendedor %}
+                        <div class="col-12">
+                            <h6 class="fw-bold small text-uppercase text-muted">Firma del Vendedor</h6>
+                            <div class="p-2 border rounded bg-light d-inline-block">
+                                <img src="{{ r.firma_vendedor }}" style="max-height: 110px;">
+                            </div>
+                        </div>
+                        {% endif %}
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light">
+                    <a href="{{ url_for('retomas_bp.ver_contrato', id=r.id) }}" target="_blank" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold">
+                        <i class="fa-solid fa-file-contract me-1"></i> Imprimir Contrato PDF
+                    </a>
+                    <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
+                </div>
+            </div>
+        </div>
+    </div>
+    {% endif %}
     {% endif %}
 
     <!-- Modal Observación (visible para todos los estados) -->
@@ -696,66 +820,6 @@
         const arreglosVal = parseInt(arreglosInput.value.replace(/\D/g, ''), 10) || 0;
         const total = base + arreglosVal;
         totalInput.value = '$' + total.toLocaleString('es-CO');
-    }
-
-    function toggleOkContabilidad(retomaId, btnEl) {
-        const csrfToken = "{{ csrf_token() }}";
-        btnEl.disabled = true;
-
-        fetch(`/retomas/toggle_ok_contabilidad/${retomaId}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': csrfToken,
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-            .then(res => res.json())
-            .then(data => {
-                btnEl.disabled = false;
-                if (data.success) {
-                    if (data.ok_contabilidad) {
-                        btnEl.className = 'btn btn-sm btn-success text-white fw-bold rounded-pill px-2 py-1 shadow-sm';
-                        btnEl.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> OK';
-                    } else {
-                        btnEl.className = 'btn btn-sm btn-outline-secondary text-muted rounded-pill px-2 py-1';
-                        btnEl.innerHTML = '<i class="fa-regular fa-circle me-1"></i> Pendiente';
-                    }
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert("Ocurrió un error de red al intentar actualizar el estado.");
-            });
-    }
-
-    function toggleOkVenta(retomaId, buttonElement) {
-        fetch(`/retomas/toggle_ok_venta/${retomaId}`, {
-            method: 'POST',
-            headers: {
-                'Content-Type': 'application/json',
-                'X-CSRFToken': '{{ csrf_token() }}',
-                'X-Requested-With': 'XMLHttpRequest'
-            }
-        })
-            .then(response => response.json())
-            .then(data => {
-                if (data.success) {
-                    if (data.ok_venta) {
-                        buttonElement.className = 'btn btn-sm btn-success text-white fw-bold rounded-pill px-2 py-1 shadow-sm';
-                        buttonElement.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> OK';
-                    } else {
-                        buttonElement.className = 'btn btn-sm btn-outline-secondary text-muted rounded-pill px-2 py-1 shadow-sm';
-                        buttonElement.innerHTML = '<i class="fa-regular fa-circle me-1"></i> Pendiente';
-                    }
-                } else {
-                    alert("Error al actualizar el estado: " + data.message);
-                }
-            })
-            .catch(error => {
-                console.error('Error:', error);
-                alert("Ocurrió un error de red al intentar actualizar el estado.");
-            });
     }
 
     // Funciones para selección en lote y modales de Retomas
@@ -1140,61 +1204,87 @@
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"
                     aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('retomas_bp.crear_retoma_directa') }}" method="POST" id="formRegistroRetomasLote"
+            <form action="{{ url_for('retomas_bp.crear_retoma_directa') }}" method="POST" id="formRegistroRetomasLote" enctype="multipart/form-data"
                 class="d-flex flex-column m-0" style="min-height: 0; flex: 1 1 auto; overflow: hidden;">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4" style="overflow-y: auto; max-height: calc(88vh - 135px);">
                     <!-- Datos Generales de la Operación / Sede -->
                     <div class="p-3 bg-light rounded-3 border mb-3">
-                        <div class="row g-2 align-items-center">
-                            <div class="col-12 col-md-3">
+                        <div class="row g-2 align-items-center mb-2">
+                            <div class="col-12 col-md-4">
                                 <label class="form-label small fw-bold text-dark mb-1">
                                     <i class="fa-solid fa-shop text-primary me-1"></i> Sede de Ingreso *
                                 </label>
                                 <select name="branch_id" class="form-select form-select-sm" required>
                                     {% if sucursales_disponibles %}
                                     {% for br in sucursales_disponibles %}
-                                    <option value="{{ br.id }}" {% if current_user.branch_id==br.id %}selected{% endif
-                                        %}>{{ br.nombre }}</option>
+                                    <option value="{{ br.id }}" {% if current_user.branch_id==br.id %}selected{% endif %}>{{ br.nombre }}</option>
                                     {% endfor %}
                                     {% else %}
                                     <option value="1">Principal</option>
                                     {% endif %}
                                 </select>
                             </div>
-                            <div class="col-12 col-md-3">
+                            <div class="col-12 col-md-4">
                                 <label class="form-label small fw-bold text-dark mb-1">
-                                    <i class="fa-solid fa-id-badge text-primary me-1"></i> Código de Asesor *
+                                    <i class="fa-solid fa-user-tie text-muted me-1"></i> Asesor que Recibe
                                 </label>
-                                <input type="text" name="codigo_asesor" id="codigoAsesorRetomaInput"
-                                    class="form-control form-control-sm font-mono fw-bold"
-                                    placeholder="Escribe tu código" required autocomplete="off"
-                                    oninput="buscarAsesorPorCodigo(this.value)">
+                                <select name="asesor_retoma_id" class="form-select form-select-sm">
+                                    <option value="">-- Seleccionar Asesor --</option>
+                                    {% if asesores_disponibles %}
+                                    {% for asr in asesores_disponibles %}
+                                    <option value="{{ asr.id }}">{{ asr.nombre }}</option>
+                                    {% endfor %}
+                                    {% endif %}
+                                </select>
                             </div>
-                            <div class="col-12 col-md-3">
+                            <div class="col-12 col-md-4">
                                 <label class="form-label small fw-bold text-dark mb-1">
-                                    <i class="fa-solid fa-user-tie text-muted me-1"></i> Asesor Responsable
+                                    <i class="fa-solid fa-hand-holding-dollar text-success me-1"></i> Modalidad de Pago *
                                 </label>
-                                <input type="hidden" name="asesor_retoma_id" id="asesorRetomaIdHidden">
-                                <div id="asesorDetectadoBox"
-                                    class="form-control form-control-sm bg-white d-flex align-items-center text-muted fst-italic text-truncate"
-                                    style="min-height: 31px;">
-                                    <span class="small"><i class="fa-solid fa-arrow-left me-1 text-primary"></i> Ingresa
-                                        tu código</span>
-                                </div>
-                            </div>
-                            <div class="col-12 col-md-3">
-                                <label class="form-label small fw-bold text-dark mb-1">
-                                    <i class="fa-solid fa-user text-muted me-1"></i> Cliente / Proveedor
-                                </label>
-                                <input type="text" name="proveedor" class="form-control form-control-sm" value="Cliente"
-                                    placeholder="Nombre de quien entrega">
+                                <select name="modalidad_pago" class="form-select form-select-sm" required>
+                                    <option value="Retoma / Parte de pago" selected>Retoma / Parte de pago</option>
+                                    <option value="Efectivo">Efectivo</option>
+                                    <option value="Transferencia">Transferencia</option>
+                                </select>
                             </div>
                         </div>
-                        <div class="mt-2 text-muted small d-flex align-items-center gap-1" style="font-size: 0.72rem;">
-                            <i class="fa-solid fa-shield-halved text-success"></i>
-                            <span>Seguridad: El asesor digita su código y el sistema certifica automáticamente su
-                                identidad en la retoma.</span>
+
+                        <!-- Datos del Vendedor (Cliente) -->
+                        <div class="border-top pt-2 mt-2">
+                            <div class="small fw-bold text-primary text-uppercase mb-2" style="font-size: 0.7rem;">
+                                <i class="fa-solid fa-address-card me-1"></i> Datos del Vendedor (Cliente)
+                            </div>
+                            <div class="row g-2 mb-2">
+                                <div class="col-12 col-md-4">
+                                    <input type="text" name="vendedor_nombre" class="form-control form-control-sm" placeholder="Nombre completo del vendedor *" required>
+                                </div>
+                                <div class="col-4 col-md-2">
+                                    <select name="vendedor_tipo_doc" class="form-select form-select-sm">
+                                        <option value="CC" selected>CC</option>
+                                        <option value="CE">CE</option>
+                                        <option value="PPT">PPT</option>
+                                        <option value="PAS">PAS</option>
+                                    </select>
+                                </div>
+                                <div class="col-8 col-md-3">
+                                    <input type="text" name="vendedor_documento" class="form-control form-control-sm" placeholder="N.º Documento *" required>
+                                </div>
+                                <div class="col-12 col-md-3">
+                                    <input type="text" name="lugar_expedicion_doc" class="form-control form-control-sm" placeholder="Lugar de expedición">
+                                </div>
+                            </div>
+                            <div class="row g-2">
+                                <div class="col-12 col-md-4">
+                                    <input type="text" name="vendedor_telefono" class="form-control form-control-sm" placeholder="Teléfono / WhatsApp">
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <input type="text" name="direccion" class="form-control form-control-sm" placeholder="Dirección de residencia">
+                                </div>
+                                <div class="col-12 col-md-4">
+                                    <input type="email" name="correo" class="form-control form-control-sm" placeholder="Correo electrónico">
+                                </div>
+                            </div>
                         </div>
                     </div>
 
@@ -1264,19 +1354,28 @@
 
                             <!-- Fila 2: Seriales, Valor y Observaciones -->
                             <div class="row g-2">
-                                <div class="col-12 col-sm-6 col-md-3">
+                                <div class="col-12 col-sm-6 col-md-4">
                                     <label class="form-label small fw-bold text-muted mb-1">IMEI 1 (Principal) *</label>
-                                    <input type="text" name="imei1[]" class="form-control form-control-sm font-mono"
-                                        placeholder="15 dígitos" required maxlength="20">
+                                    <div class="input-group input-group-sm">
+                                        <input type="text" name="imei1[]" class="form-control form-control-sm font-mono"
+                                            placeholder="15 dígitos" required maxlength="20">
+                                        <button type="button" class="btn btn-outline-primary" onclick="copiarYConsultarImei(this)" title="Copiar y consultar en IMEI Colombia">
+                                            <i class="fa-solid fa-magnifying-glass me-1"></i> IMEI Colombia
+                                        </button>
+                                    </div>
                                 </div>
                                 <div class="col-12 col-sm-6 col-md-2">
                                     <label class="form-label small fw-bold text-muted mb-1">IMEI 2 (Opcional)</label>
                                     <input type="text" name="imei2[]" class="form-control form-control-sm font-mono"
                                         placeholder="Opcional" maxlength="20">
                                 </div>
-                                <div class="col-12 col-sm-6 col-md-3">
-                                    <label class="form-label small fw-bold text-muted mb-1">Valor Retoma ($ COP)
-                                        *</label>
+                                <div class="col-12 col-sm-6 col-md-2">
+                                    <label class="form-label small fw-bold text-muted mb-1">N.º de Serie</label>
+                                    <input type="text" name="serial[]" class="form-control form-control-sm font-mono"
+                                        placeholder="Serial (Opcional)">
+                                </div>
+                                <div class="col-12 col-sm-6 col-md-2">
+                                    <label class="form-label small fw-bold text-muted mb-1">Valor Retoma *</label>
                                     <div class="input-group input-group-sm">
                                         <span class="input-group-text">$</span>
                                         <input type="text" name="valor_retoma[]"
@@ -1285,11 +1384,10 @@
                                             onkeyup="formatInputCOP(this); recalcularTotalRetomasLote();">
                                     </div>
                                 </div>
-                                <div class="col-12 col-sm-6 col-md-4">
-                                    <label class="form-label small fw-bold text-muted mb-1">Observaciones /
-                                        Detalles</label>
+                                <div class="col-12 col-sm-12 col-md-2">
+                                    <label class="form-label small fw-bold text-muted mb-1">Detalles Físicos</label>
                                     <input type="text" name="observaciones[]" class="form-control form-control-sm"
-                                        placeholder="Rayones, estado físico, etc.">
+                                        placeholder="Rayones, golpes...">
                                 </div>
                             </div>
                         </div>
@@ -1311,6 +1409,43 @@
                                 <span class="font-mono fw-bold text-success fs-5">$<span
                                         id="valorTotalLote">0</span></span>
                             </div>
+                        </div>
+                    </div>
+
+                    <!-- Evidencias Privadas, Checklist Obligatorio y Firma Digital -->
+                    <div class="p-3 bg-light rounded-3 border mb-3">
+                        <div class="small fw-bold text-primary text-uppercase mb-2" style="font-size: 0.72rem;">
+                            <i class="fa-solid fa-shield-halved me-1"></i> Soportes de Seguridad y Firma Digital (Privado - Ley 1581)
+                        </div>
+                        <div class="row g-2 mb-3">
+                            <div class="col-12 col-md-4">
+                                <label class="form-label small fw-bold mb-1">Pantallazo / PDF IMEI Colombia</label>
+                                <input type="file" name="evidencia_imei" class="form-control form-control-sm" accept="image/*,.pdf">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-bold mb-1">Foto Cédula (Frente)</label>
+                                <input type="file" name="cedula_frente" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                            <div class="col-6 col-md-4">
+                                <label class="form-label small fw-bold mb-1">Foto Cédula (Reverso)</label>
+                                <input type="file" name="cedula_reverso" class="form-control form-control-sm" accept="image/*">
+                            </div>
+                        </div>
+
+                        <div class="form-check p-2 px-3 bg-white rounded border mb-3">
+                            <input class="form-check-input ms-0 me-2" type="checkbox" name="imei_verificado" id="checkImeiVerificadoCreate" value="1" required>
+                            <label class="form-check-label small fw-semibold text-dark" for="checkImeiVerificadoCreate">
+                                Confirmo que el IMEI fue consultado sin reporte negativo y que el equipo se entrega restaurado y libre de cuentas (iCloud, Google, Samsung, PayJoy/financieras). <span class="text-danger">*</span>
+                            </label>
+                        </div>
+
+                        <div>
+                            <div class="d-flex justify-content-between align-items-center mb-1">
+                                <label class="form-label small fw-bold m-0">Firma Digital del Vendedor</label>
+                                <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnLimpiarFirmaCreate">Limpiar firma</button>
+                            </div>
+                            <input type="hidden" name="firma_vendedor" id="firmaCreateInput">
+                            <canvas id="sigCanvasCreate" class="border rounded bg-white w-100" height="125" style="touch-action: none; cursor: crosshair;"></canvas>
                         </div>
                     </div>
 
@@ -1337,12 +1472,6 @@
         </div>
     </div>
 </div>
-
-<div id="asesoresRetomaData" class="d-none" data-asesores='[
-    {% if asesores_disponibles %}
-        {% for asr in asesores_disponibles %}
-        {"id": {{ asr.id }}, "nombre": {{ asr.nombre | tojson }}, "codigo": {{ (asr.codigo or (' ASE-%03d' % asr.id)) |
-    tojson }}}{% if not loop.last %},{% endif %} {% endfor %} {% endif %} ]'></div>
 
 <script>
     function agregarFilaRetoma() {
@@ -1396,24 +1525,33 @@
 
         <!-- Fila 2: Seriales, Valor y Observaciones -->
         <div class="row g-2">
-            <div class="col-12 col-sm-6 col-md-3">
+            <div class="col-12 col-sm-6 col-md-4">
                 <label class="form-label small fw-bold text-muted mb-1">IMEI 1 (Principal) *</label>
-                <input type="text" name="imei1[]" class="form-control form-control-sm font-mono" placeholder="15 dígitos" required maxlength="20">
+                <div class="input-group input-group-sm">
+                    <input type="text" name="imei1[]" class="form-control form-control-sm font-mono" placeholder="15 dígitos" required maxlength="20">
+                    <button type="button" class="btn btn-outline-primary" onclick="copiarYConsultarImei(this)" title="Copiar y consultar en IMEI Colombia">
+                        <i class="fa-solid fa-magnifying-glass me-1"></i> IMEI Colombia
+                    </button>
+                </div>
             </div>
             <div class="col-12 col-sm-6 col-md-2">
                 <label class="form-label small fw-bold text-muted mb-1">IMEI 2 (Opcional)</label>
                 <input type="text" name="imei2[]" class="form-control form-control-sm font-mono" placeholder="Opcional" maxlength="20">
             </div>
-            <div class="col-12 col-sm-6 col-md-3">
-                <label class="form-label small fw-bold text-muted mb-1">Valor Retoma ($ COP) *</label>
+            <div class="col-12 col-sm-6 col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">N.º de Serie</label>
+                <input type="text" name="serial[]" class="form-control form-control-sm font-mono" placeholder="Serial (Opcional)">
+            </div>
+            <div class="col-12 col-sm-6 col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">Valor Retoma *</label>
                 <div class="input-group input-group-sm">
                     <span class="input-group-text">$</span>
                     <input type="text" name="valor_retoma[]" class="form-control form-control-sm format-price fw-bold input-valor-retoma" placeholder="0" required onkeyup="formatInputCOP(this); recalcularTotalRetomasLote();">
                 </div>
             </div>
-            <div class="col-12 col-sm-6 col-md-4">
-                <label class="form-label small fw-bold text-muted mb-1">Observaciones / Detalles</label>
-                <input type="text" name="observaciones[]" class="form-control form-control-sm" placeholder="Rayones, estado físico, etc.">
+            <div class="col-12 col-sm-12 col-md-2">
+                <label class="form-label small fw-bold text-muted mb-1">Detalles Físicos</label>
+                <input type="text" name="observaciones[]" class="form-control form-control-sm" placeholder="Rayones, golpes...">
             </div>
         </div>
     `;
@@ -1458,81 +1596,109 @@
         if (totalEl) totalEl.textContent = total.toLocaleString('es-CO');
     }
 
-    const ASESORES_RETOMA_LISTA = JSON.parse(
-        (document.getElementById('asesoresRetomaData') && document.getElementById('asesoresRetomaData').dataset.asesores) || '[]'
-    );
-
-    function buscarAsesorPorCodigo(rawVal) {
-        const val = (rawVal || '').trim().toUpperCase();
-        const box = document.getElementById('asesorDetectadoBox');
-        const hiddenId = document.getElementById('asesorRetomaIdHidden');
-        const inputCodigo = document.getElementById('codigoAsesorRetomaInput');
-
-        if (!val) {
-            if (box) {
-                box.className = 'form-control form-control-sm bg-white d-flex align-items-center text-muted fst-italic text-truncate';
-                box.innerHTML = '<span class="small"><i class="fa-solid fa-arrow-left me-1 text-primary"></i> Ingresa tu código</span>';
+    async function copiarYConsultarImei(btn) {
+        const group = btn.closest('.input-group');
+        const inp = group ? group.querySelector('input') : null;
+        const imei = inp ? inp.value.trim() : '';
+        if (imei) {
+            try {
+                inp.select();
+                inp.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+            } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try { await navigator.clipboard.writeText(imei); } catch (e) {}
             }
-            if (hiddenId) hiddenId.value = '';
-            if (inputCodigo) {
-                inputCodigo.classList.remove('is-valid', 'is-invalid');
+            const orig = btn.innerHTML;
+            btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Copiado';
+            setTimeout(() => { btn.innerHTML = orig; }, 2000);
+        }
+        window.open('https://www.imeicolombia.com.co/', '_blank', 'noopener');
+    }
+
+    function initSignaturePad(canvas, hiddenInput, clearBtn) {
+        if (!canvas || !hiddenInput || canvas.dataset.sigReady === '1') return;
+        canvas.dataset.sigReady = '1';
+        const ctx = canvas.getContext('2d');
+        let drawing = false;
+        let hasStrokes = false;
+
+        function resizeCanvas() {
+            const rect = canvas.getBoundingClientRect();
+            if (rect.width > 0) {
+                canvas.width = rect.width;
             }
-            return;
+            ctx.lineWidth = 2.2;
+            ctx.lineCap = 'round';
+            ctx.lineJoin = 'round';
+            ctx.strokeStyle = '#0F172A';
         }
 
-        const encontrado = ASESORES_RETOMA_LISTA.find(a => (a.codigo || '').toUpperCase() === val);
-        if (encontrado) {
-            if (box) {
-                box.className = 'form-control form-control-sm bg-success-subtle border-success text-success fw-bold d-flex align-items-center justify-content-between text-truncate';
-                box.innerHTML = `<span><i class="fa-solid fa-circle-check me-1"></i> ${encontrado.nombre}</span> <span class="badge bg-success text-white py-0.5 px-1.5 ms-1" style="font-size:0.65rem;">Verificado</span>`;
-            }
-            if (hiddenId) hiddenId.value = encontrado.id;
-            if (inputCodigo) {
-                inputCodigo.classList.remove('is-invalid');
-                inputCodigo.classList.add('is-valid');
-            }/*  */
-        } else {
-            if (box) {
-                box.className = 'form-control form-control-sm bg-danger-subtle border-danger text-danger d-flex align-items-center text-truncate';
-                box.innerHTML = '<span class="small"><i class="fa-solid fa-circle-xmark me-1"></i> Código no reconocido</span>';
-            }
-            if (hiddenId) hiddenId.value = '';
-            if (inputCodigo) {
-                inputCodigo.classList.remove('is-valid');
-                inputCodigo.classList.add('is-invalid');
-            }
+        function getPos(e) {
+            const rect = canvas.getBoundingClientRect();
+            const pt = e.touches && e.touches[0] ? e.touches[0] : e;
+            return { x: pt.clientX - rect.left, y: pt.clientY - rect.top };
+        }
+
+        function startDraw(e) {
+            if (canvas.width === 300) resizeCanvas();
+            drawing = true;
+            const p = getPos(e);
+            ctx.beginPath();
+            ctx.moveTo(p.x, p.y);
+            e.preventDefault();
+        }
+
+        function moveDraw(e) {
+            if (!drawing) return;
+            const p = getPos(e);
+            ctx.lineTo(p.x, p.y);
+            ctx.stroke();
+            hasStrokes = true;
+            hiddenInput.value = canvas.toDataURL('image/png');
+            e.preventDefault();
+        }
+
+        function endDraw() {
+            if (!drawing) return;
+            drawing = false;
+            if (hasStrokes) hiddenInput.value = canvas.toDataURL('image/png');
+        }
+
+        canvas.addEventListener('mousedown', startDraw);
+        canvas.addEventListener('mousemove', moveDraw);
+        window.addEventListener('mouseup', endDraw);
+        canvas.addEventListener('touchstart', startDraw, { passive: false });
+        canvas.addEventListener('touchmove', moveDraw, { passive: false });
+        canvas.addEventListener('touchend', endDraw);
+
+        if (clearBtn) {
+            clearBtn.addEventListener('click', function () {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+                hiddenInput.value = '';
+                hasStrokes = false;
+            });
+        }
+
+        const parentModal = canvas.closest('.modal');
+        if (parentModal) {
+            parentModal.addEventListener('shown.bs.modal', resizeCanvas);
         }
     }
 
     document.addEventListener('DOMContentLoaded', function () {
-        const formLote = document.getElementById('formRegistroRetomasLote');
-        if (formLote) {
-            formLote.addEventListener('submit', function (e) {
-                const hiddenId = document.getElementById('asesorRetomaIdHidden');
-                const inputCodigo = document.getElementById('codigoAsesorRetomaInput');
-                if (!hiddenId || !hiddenId.value) {
-                    e.preventDefault();
-                    alert('Debes ingresar un Código de Asesor válido para poder certificar y guardar la retoma.');
-                    if (inputCodigo) {
-                        inputCodigo.focus();
-                        inputCodigo.classList.add('is-invalid');
-                    }
-                }
-            });
-        }
-
-        const modalNuevaRetoma = document.getElementById('modalNuevaRetoma');
-        if (modalNuevaRetoma) {
-            modalNuevaRetoma.addEventListener('hidden.bs.modal', function () {
-                const codInp = document.getElementById('codigoAsesorRetomaInput');
-                if (codInp) codInp.value = '';
-                buscarAsesorPorCodigo('');
-            });
-            modalNuevaRetoma.addEventListener('shown.bs.modal', function () {
-                const codInp = document.getElementById('codigoAsesorRetomaInput');
-                if (codInp) codInp.focus();
-            });
-        }
+        initSignaturePad(
+            document.getElementById('sigCanvasCreate'),
+            document.getElementById('firmaCreateInput'),
+            document.getElementById('btnLimpiarFirmaCreate')
+        );
+        document.querySelectorAll('.signature-pad-edit').forEach(canvas => {
+            initSignaturePad(
+                canvas,
+                document.getElementById(canvas.dataset.hiddenId),
+                document.getElementById(canvas.dataset.clearId)
+            );
+        });
     });
 </script>
 {% endblock %}

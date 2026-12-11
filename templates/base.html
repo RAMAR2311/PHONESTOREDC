@@ -21,23 +21,13 @@
     <link rel="apple-touch-icon" sizes="180x180" href="{{ url_for('static', filename='img/icons/apple-touch-icon.png') }}?v=17">
     <meta name="theme-color" id="metaThemeColor" content="#FFFFFF">
 
-    <!-- Script anti-FOUC para Tema Dual (Light White Canvas / Dark Mode .dark) -->
+    <!-- Tema único Light -->
     <script>
         (function() {
             try {
-                const savedTheme = localStorage.getItem('phonestoredc_theme');
-                const prefersDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
-                const isDark = savedTheme === 'dark' || (!savedTheme && prefersDark);
-                const metaTheme = document.getElementById('metaThemeColor');
-                if (isDark) {
-                    document.documentElement.classList.add('dark');
-                    document.documentElement.setAttribute('data-bs-theme', 'dark');
-                    if (metaTheme) metaTheme.setAttribute('content', '#0B0F19');
-                } else {
-                    document.documentElement.classList.remove('dark');
-                    document.documentElement.setAttribute('data-bs-theme', 'light');
-                    if (metaTheme) metaTheme.setAttribute('content', '#FFFFFF');
-                }
+                localStorage.removeItem('phonestoredc_theme');
+                document.documentElement.classList.remove('dark');
+                document.documentElement.setAttribute('data-bs-theme', 'light');
             } catch (e) {}
         })();
     </script>
@@ -411,17 +401,16 @@
            SIDEBAR OFFCANVAS PREMIUM HIGH-TECH (SILVER TECH & OBSIDIAN DESIGN SYSTEM)
            ========================================================================== */
         .offcanvas {
-            background-color: var(--bg-surface) !important;
-            color: var(--text-primary) !important;
-            border-right: 1px solid var(--border-default) !important;
-            box-shadow: 6px 0 30px rgba(0, 0, 0, 0.12) !important;
+            background: #F8FAFC !important;
+            color: #0F172A !important;
+            border-right: 1px solid #E2E8F0 !important;
+            box-shadow: 6px 0 30px rgba(15, 23, 42, 0.12) !important;
             max-width: 88vw !important;
             z-index: 1055 !important;
-            transition: background-color 0.25s ease, border-color 0.25s ease;
         }
         .offcanvas-header {
-            background: var(--offcanvas-bg) !important;
-            border-bottom: 1px solid var(--brand-border) !important;
+            background: #FFFFFF !important;
+            border-bottom: 1px solid #E2E8F0 !important;
             padding: 1.15rem 1.15rem;
             padding-top: calc(1.15rem + env(safe-area-inset-top, 0px));
         }
@@ -461,7 +450,7 @@
         .sidebar-user-name {
             font-size: 0.92rem;
             font-weight: 700;
-            color: var(--text-primary);
+            color: #0F172A !important;
             letter-spacing: -0.01em;
             line-height: 1.25;
         }
@@ -607,46 +596,51 @@
 
         /* Links de Navegación */
         .offcanvas-body .sidebar-link {
-            color: var(--text-primary) !important;
+            color: #334155 !important;
             font-size: 0.86rem;
             font-weight: 600;
-            padding: 0.52rem 0.75rem;
-            border-radius: 10px;
+            padding: 0.55rem 0.85rem;
+            border-radius: 999px;
             display: flex;
             align-items: center;
-            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+            transition: all 0.18s ease;
             text-decoration: none;
             border: 1px solid transparent;
-            margin-bottom: 2px;
+            margin-bottom: 3px;
         }
         .offcanvas-body .sidebar-link:hover {
-            background: rgba(148, 163, 184, 0.12) !important;
-            color: var(--brand-primary) !important;
-            border-color: rgba(148, 163, 184, 0.2);
+            background: #E2E8F0 !important;
+            color: #0F172A !important;
             transform: translateX(3px);
         }
         .offcanvas-body .sidebar-link.active,
         .offcanvas-body .sidebar-sublink.active {
-            background: var(--sidebar-active-bg) !important;
-            color: var(--brand-primary) !important;
-            border: 1px solid transparent !important;
-            border-left: 3px solid var(--brand-primary) !important;
+            background: #2563EB !important;
+            color: #FFFFFF !important;
+            border: 1px solid #2563EB !important;
             font-weight: 700;
+            box-shadow: 0 4px 12px rgba(37, 99, 235, 0.25);
+        }
+        .offcanvas-body .sidebar-link.active .sidebar-icon-box,
+        .offcanvas-body .sidebar-sublink.active i {
+            background: rgba(255, 255, 255, 0.22) !important;
+            color: #FFFFFF !important;
+            border-color: transparent !important;
         }
 
-        /* Iconos estilizados dentro de caja tecnológica */
+        /* Iconos estilizados dentro de caja circular */
         .sidebar-icon-box {
-            width: 28px;
-            height: 28px;
-            border-radius: 8px;
+            width: 30px;
+            height: 30px;
+            border-radius: 50%;
             display: inline-flex;
             align-items: center;
             justify-content: center;
             margin-right: 0.75rem;
             font-size: 0.85rem;
-            background: rgba(148, 163, 184, 0.1);
-            color: var(--brand-titanium);
-            border: 1px solid rgba(148, 163, 184, 0.12);
+            background: #E2E8F0;
+            color: #475569;
+            border: none;
             transition: all 0.2s ease;
             flex-shrink: 0;
         }
@@ -681,27 +675,26 @@
             width: 100%;
             background: transparent;
             border: 1px solid transparent;
-            color: var(--text-primary);
+            color: #334155 !important;
             font-size: 0.86rem;
             font-weight: 600;
-            padding: 0.52rem 0.75rem;
-            border-radius: 10px;
+            padding: 0.55rem 0.85rem;
+            border-radius: 999px;
             display: flex;
             align-items: center;
             justify-content: space-between;
             cursor: pointer;
-            transition: all 0.2s ease;
-            margin-bottom: 2px;
+            transition: all 0.18s ease;
+            margin-bottom: 3px;
         }
         .sidebar-accordion-btn:hover {
-            background: rgba(148, 163, 184, 0.12);
-            color: var(--brand-primary);
-            border-color: rgba(148, 163, 184, 0.18);
+            background: #E2E8F0;
+            color: #0F172A !important;
         }
         .sidebar-accordion-btn[aria-expanded="true"] {
-            background: rgba(59, 130, 246, 0.08);
-            color: #2563eb;
-            border: 1px solid rgba(59, 130, 246, 0.2);
+            background: #EFF6FF;
+            color: #2563EB !important;
+            border: 1px solid #BFDBFE;
             font-weight: 700;
         }
         .sidebar-accordion-btn .chevron-arrow {
@@ -716,35 +709,34 @@
 
         /* Submenú Flotante / Tarjeta de Submódulos */
         .sidebar-submenu {
-            background: rgba(241, 245, 249, 0.65);
-            border: 1px solid rgba(226, 232, 240, 0.8);
-            border-left: 2.5px solid #3b82f6;
-            border-radius: 11px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-left: 3px solid #2563EB;
+            border-radius: 12px;
             padding: 0.4rem 0.4rem;
             margin: 0.3rem 0 0.55rem 0.55rem;
-            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02);
+            box-shadow: 0 2px 8px rgba(15, 23, 42, 0.04);
             position: relative;
         }
         .sidebar-submenu .sidebar-sublink {
-            color: var(--text-secondary);
+            color: #475569;
             font-size: 0.81rem;
             font-weight: 500;
-            padding: 0.42rem 0.65rem;
-            border-radius: 7px;
+            padding: 0.42rem 0.75rem;
+            border-radius: 999px;
             display: flex;
             align-items: center;
             text-decoration: none;
             transition: all 0.15s ease;
-            margin-bottom: 1px;
+            margin-bottom: 2px;
         }
         .sidebar-submenu .sidebar-sublink i {
             color: #94a3b8 !important;
             transition: transform 0.15s ease, color 0.15s ease;
         }
         .sidebar-submenu .sidebar-sublink:hover {
-            background: var(--brand-card-bg);
-            color: var(--text-primary);
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.04);
+            background: #F1F5F9;
+            color: #0F172A;
             transform: translateX(3px);
         }
         .sidebar-submenu .sidebar-sublink:hover i {
@@ -1317,9 +1309,6 @@
                     <span class="d-inline d-sm-none">Zenic</span>
                 </button>
                 {% endif %}
-                <button class="btn-theme-toggle" type="button" id="btnToggleTheme" title="Alternar Modo Día / Noche" aria-label="Alternar Modo Día / Noche">
-                    <i class="fa-solid fa-moon" id="themeToggleIcon"></i>
-                </button>
             </div>
         </div>
 
@@ -1358,16 +1347,16 @@
     <!-- Offcanvas Menú Lateral (Sidebar Optimizado y Categorizado) -->
     <div class="offcanvas offcanvas-start border-0 shadow" tabindex="-1" id="offcanvasNavbar" aria-labelledby="offcanvasNavbarLabel" style="width: 315px;">
         <div class="offcanvas-header flex-column align-items-stretch gap-2">
-            <div class="sidebar-brand-banner d-flex align-items-center justify-content-between pb-2 border-bottom" style="border-color: var(--border-default) !important;">
-                <div class="d-flex align-items-center gap-2 min-w-0">
-                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-light" style="height: 36px; width: auto; object-fit: contain;">
-                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_dark.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-dark" style="height: 36px; width: auto; object-fit: contain;">
-                    <div class="d-flex flex-column min-w-0">
-                        <span class="brand-title text-truncate" style="font-size: 1.05rem; line-height: 1;">PHONE STORE DC</span>
-                        <span class="brand-subtitle text-truncate" style="font-size: 0.56rem; letter-spacing: 0.14em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</span>
+            <div class="sidebar-brand-banner d-flex align-items-center justify-content-between gap-2 pb-2 border-bottom w-100" style="border-color: var(--border-default) !important;">
+                <div class="d-flex align-items-center gap-2 flex-grow-1" style="min-width: 0; overflow: hidden;">
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-light flex-shrink-0" style="height: 34px; width: auto; object-fit: contain;">
+                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_dark.png') }}?v=17" alt="PHONE STORE DC" class="brand-logo-dark flex-shrink-0" style="height: 34px; width: auto; object-fit: contain;">
+                    <div class="d-flex flex-column" style="min-width: 0;">
+                        <span class="brand-title text-truncate" style="font-size: 1rem; line-height: 1.05;">PHONE STORE DC</span>
+                        <span class="brand-subtitle text-truncate" style="font-size: 0.52rem; letter-spacing: 0.08em;">TECNOLOGÍA, CELULARES Y ACCESORIOS</span>
                     </div>
                 </div>
-                <button type="button" class="sidebar-close-btn" data-bs-dismiss="offcanvas" aria-label="Close">
+                <button type="button" class="sidebar-close-btn flex-shrink-0" data-bs-dismiss="offcanvas" aria-label="Close">
                     <i class="fa-solid fa-xmark"></i>
                 </button>
             </div>
@@ -1457,9 +1446,6 @@
                             </a>
                             <a class="sidebar-sublink" href="/arqueo/nuevo">
                                 <i class="fa-solid fa-calculator me-2" style="width: 16px;"></i> Arqueo &amp; Cierre
-                            </a>
-                            <a class="sidebar-sublink" href="{{ url_for('arqueo_bp.auditoria_turnos') }}">
-                                <i class="fa-solid fa-clipboard-check me-2" style="width: 16px;"></i> Auditoría Turnos
                             </a>
                             <a class="sidebar-sublink" href="{{ url_for('arqueo_bp.log_sobrantes') }}">
                                 <i class="fa-solid fa-scale-unbalanced-flip me-2" style="width: 16px;"></i> Log de Sobrantes
@@ -1625,7 +1611,7 @@
 
                 {% else %}
                     {% set p_list = current_user.lista_permisos %}
-                    {% set show_ventas = ('punto_pago' in p_list) or ('catalogo_celulares' in p_list) or ('historial_ventas' in p_list) or ('ventas_hoy' in p_list) or ('directorio_clientes' in p_list) or ('abrir_turno' in p_list) or ('arqueo_cierre' in p_list) or ('auditoria_turnos' in p_list) or ('log_sobrantes' in p_list) or ('garantias' in p_list) or ('perdidas_accesorios' in p_list) or ('soporte_tecnico' in p_list) %}
+                    {% set show_ventas = ('punto_pago' in p_list) or ('catalogo_celulares' in p_list) or ('historial_ventas' in p_list) or ('ventas_hoy' in p_list) or ('directorio_clientes' in p_list) or ('abrir_turno' in p_list) or ('arqueo_cierre' in p_list) or ('log_sobrantes' in p_list) or ('garantias' in p_list) or ('perdidas_accesorios' in p_list) or ('soporte_tecnico' in p_list) %}
                     {% set show_inventario = ('inventario_celulares' in p_list) or ('inventario_accesorios' in p_list) or ('celulares_externos' in p_list) or ('accesorios_externos' in p_list) or ('retomas' in p_list) or ('compras' in p_list) or ('proveedores' in p_list) or ('traslados' in p_list) or ('cambio_celulares' in p_list) or ('maneos' in p_list) or ('trazabilidad_imei' in p_list) or ('trazabilidad_kardex' in p_list) or ('alerta_equipos' in p_list) or ('combos_obsequios' in p_list) %}
                     {% set show_admin_fin = ('sucursales' in p_list) or ('asesores' in p_list) or ('nomina' in p_list) or ('rendimiento_asesores' in p_list) or ('vales' in p_list) or ('gastos' in p_list) or ('aprobaciones' in p_list) or ('auditoria' in p_list) %}
 
@@ -1678,11 +1664,6 @@
                             {% if 'arqueo_cierre' in p_list %}
                             <a class="sidebar-sublink" href="/arqueo/nuevo">
                                 <i class="fa-solid fa-calculator me-2" style="width: 16px;"></i> Arqueo &amp; Cierre
-                            </a>
-                            {% endif %}
-                            {% if 'auditoria_turnos' in p_list %}
-                            <a class="sidebar-sublink" href="{{ url_for('arqueo_bp.auditoria_turnos') }}">
-                                <i class="fa-solid fa-clipboard-check me-2" style="width: 16px;"></i> Auditoría Turnos
                             </a>
                             {% endif %}
                             {% if 'log_sobrantes' in p_list %}
@@ -2340,53 +2321,8 @@
     <!-- Bootstrap JS Bundle -->
     <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
 
-    <!-- CONTROLADOR DE MODO DÍA / NOCHE (PHONE STORE DC) -->
     <script>
         (function() {
-            const btnToggleTheme = document.getElementById('btnToggleTheme');
-            const themeToggleIcon = document.getElementById('themeToggleIcon');
-            const metaTheme = document.getElementById('metaThemeColor');
-
-            function updateThemeUI(isDark) {
-                document.documentElement.classList.toggle('dark', isDark);
-                document.documentElement.setAttribute('data-bs-theme', isDark ? 'dark' : 'light');
-                if (metaTheme) {
-                    metaTheme.setAttribute('content', isDark ? '#0B0F19' : '#FFFFFF');
-                }
-                if (isDark) {
-                    if (themeToggleIcon) {
-                        themeToggleIcon.classList.remove('fa-moon');
-                        themeToggleIcon.classList.add('fa-sun');
-                        themeToggleIcon.style.color = '#F59E0B';
-                    }
-                    if (btnToggleTheme) {
-                        btnToggleTheme.setAttribute('title', 'Cambiar a Light Mode');
-                    }
-                } else {
-                    if (themeToggleIcon) {
-                        themeToggleIcon.classList.remove('fa-sun');
-                        themeToggleIcon.classList.add('fa-moon');
-                        themeToggleIcon.style.color = '';
-                    }
-                    if (btnToggleTheme) {
-                        btnToggleTheme.setAttribute('title', 'Cambiar a Dark Mode');
-                    }
-                }
-            }
-
-            // Sincronizar estado visual al cargar
-            updateThemeUI(document.documentElement.classList.contains('dark'));
-
-            if (btnToggleTheme) {
-                btnToggleTheme.addEventListener('click', function() {
-                    const nextIsDark = !document.documentElement.classList.contains('dark');
-                    try {
-                        localStorage.setItem('phonestoredc_theme', nextIsDark ? 'dark' : 'light');
-                    } catch (e) {}
-                    updateThemeUI(nextIsDark);
-                });
-            }
-
             // Resaltar ítem activo en Sidebar con indicador de 3px var(--brand-primary)
             document.addEventListener('DOMContentLoaded', function() {
                 const path = window.location.pathname;

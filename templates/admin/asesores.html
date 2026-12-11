@@ -76,10 +76,7 @@
                     <tbody>
                         {% for asesor in asesores %}
                         <tr>
-                            <td class="ps-4">
-                                <span class="badge bg-dark font-monospace px-2 py-1">{{ asesor.codigo or ('ASE-%03d' % asesor.id) }}</span>
-                            </td>
-                            <td class="fw-bold text-brand-black">
+                            <td class="ps-4 fw-bold text-brand-black">
                                 <i class="fa-solid fa-user-tie text-muted me-2"></i>{{ asesor.nombre }}
                             </td>
                             <td class="text-end fw-bold text-success">
@@ -126,11 +123,6 @@
                                             <form action="{{ url_for('admin_bp.editar_asesor', id=asesor.id) }}" method="POST">
                                                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                                                 <div class="modal-body p-4">
-                                                    <div class="mb-3">
-                                                        <label class="form-label fw-bold">Código Único del Asesor</label>
-                                                        <input type="text" name="codigo" class="form-control bg-light text-uppercase font-monospace" value="{{ asesor.codigo or ('ASE-%03d' % asesor.id) }}">
-                                                        <small class="text-muted">Identificador único asignado.</small>
-                                                    </div>
                                                     <div class="mb-3">
                                                         <label class="form-label fw-bold">Nombre Completo</label>
                                                         <input type="text" name="nombre" class="form-control bg-light" value="{{ asesor.nombre }}" required>

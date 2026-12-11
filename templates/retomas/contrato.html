@@ -1,0 +1,377 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Contrato de Compraventa y Retoma #{{ '%05d' % retoma.id }} - PHONE STORE DC</title>
+    <style>
+        @page { size: letter; margin: 12mm; }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Segoe UI', Arial, Helvetica, sans-serif;
+            color: #0F172A;
+            background: #F1F5F9;
+            margin: 0;
+            padding: 16px;
+            font-size: 11px;
+            line-height: 1.42;
+        }
+        .toolbar {
+            max-width: 820px;
+            margin: 0 auto 12px auto;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 10px;
+        }
+        .btn-action {
+            background: #2563EB;
+            color: #FFFFFF;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 999px;
+            font-weight: 700;
+            font-size: 12px;
+            cursor: pointer;
+            text-decoration: none;
+        }
+        .btn-secondary {
+            background: #FFFFFF;
+            color: #334155;
+            border: 1px solid #CBD5E1;
+        }
+        .sheet {
+            max-width: 820px;
+            margin: 0 auto;
+            background: #FFFFFF;
+            padding: 24px 28px;
+            border: 1px solid #CBD5E1;
+            border-radius: 8px;
+            box-shadow: 0 4px 18px rgba(15, 23, 42, 0.08);
+        }
+        .header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            border-bottom: 2px solid #0F172A;
+            padding-bottom: 10px;
+            margin-bottom: 12px;
+        }
+        .header-left {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+        .header-left img {
+            height: 46px;
+            width: auto;
+            object-fit: contain;
+        }
+        .store-name {
+            font-size: 15px;
+            font-weight: 800;
+            margin: 0;
+            text-transform: uppercase;
+        }
+        .store-meta {
+            font-size: 10px;
+            color: #475569;
+            margin: 2px 0 0 0;
+        }
+        .op-box {
+            text-align: right;
+            font-size: 10.5px;
+        }
+        .op-num {
+            font-size: 13px;
+            font-weight: 800;
+            color: #2563EB;
+        }
+        .doc-title {
+            text-align: center;
+            font-size: 13px;
+            font-weight: 800;
+            text-transform: uppercase;
+            letter-spacing: 0.04em;
+            background: #F8FAFC;
+            border: 1px solid #E2E8F0;
+            padding: 6px 10px;
+            margin-bottom: 12px;
+        }
+        .parties-grid {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 10px;
+            margin-bottom: 12px;
+        }
+        .party-box {
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 8px 10px;
+            background: #FFFFFF;
+        }
+        .party-title {
+            font-size: 10px;
+            font-weight: 800;
+            text-transform: uppercase;
+            color: #1E3A8A;
+            border-bottom: 1px solid #E2E8F0;
+            padding-bottom: 3px;
+            margin-bottom: 5px;
+        }
+        .party-box p { margin: 2px 0; font-size: 10.5px; }
+        table.spec-table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 6px 0 10px 0;
+            font-size: 10.5px;
+        }
+        table.spec-table th, table.spec-table td {
+            border: 1px solid #CBD5E1;
+            padding: 5px 7px;
+            text-align: left;
+        }
+        table.spec-table th {
+            background: #F1F5F9;
+            font-weight: 700;
+            color: #1E293B;
+            width: 16%;
+        }
+        .clause {
+            margin-bottom: 8px;
+            text-align: justify;
+            font-size: 10.5px;
+        }
+        .clause strong.c-title {
+            color: #0F172A;
+            text-transform: uppercase;
+        }
+        .signatures {
+            display: grid;
+            grid-template-columns: 1.2fr 1fr;
+            gap: 18px;
+            margin-top: 16px;
+            page-break-inside: avoid;
+        }
+        .sig-box {
+            border: 1px solid #CBD5E1;
+            border-radius: 6px;
+            padding: 10px 12px;
+        }
+        .sig-row {
+            display: flex;
+            align-items: flex-end;
+            justify-content: space-between;
+            gap: 12px;
+        }
+        .sig-area {
+            flex: 1;
+            height: 76px;
+            border-bottom: 1px solid #0F172A;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+        .sig-area img {
+            max-height: 70px;
+            max-width: 100%;
+            object-fit: contain;
+        }
+        .fingerprint-box {
+            width: 68px;
+            height: 82px;
+            border: 1px dashed #64748B;
+            border-radius: 4px;
+            display: flex;
+            align-items: flex-end;
+            justify-content: center;
+            padding-bottom: 4px;
+            font-size: 8.5px;
+            color: #64748B;
+            text-align: center;
+            flex-shrink: 0;
+        }
+        .sig-meta {
+            margin-top: 6px;
+            font-size: 10px;
+            color: #334155;
+        }
+        .audit-footer {
+            margin-top: 14px;
+            padding-top: 8px;
+            border-top: 1px dashed #94A3B8;
+            font-size: 9px;
+            color: #475569;
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            gap: 8px;
+            font-family: Consolas, monospace;
+        }
+        @media print {
+            body { background: #FFFFFF; padding: 0; }
+            .toolbar { display: none !important; }
+            .sheet { border: none; box-shadow: none; padding: 0; max-width: 100%; }
+        }
+    </style>
+</head>
+<body>
+    {% set razon_social = (sucursal.nombre_comercial if sucursal and sucursal.nombre_comercial else (sucursal.nombre if sucursal else 'PHONE STORE DC')) %}
+    {% set nit_tienda = (sucursal.nit if sucursal and sucursal.nit else 'Por registrar') %}
+    {% set dir_tienda = (sucursal.direccion if sucursal and sucursal.direccion else 'Sede Comercial Autorizada') %}
+
+    <div class="toolbar">
+        <a href="{{ url_for('retomas_bp.cuarentena') }}" class="btn-action btn-secondary">← Volver a Retomas</a>
+        <button type="button" class="btn-action" onclick="window.print()">Imprimir / Guardar PDF</button>
+    </div>
+
+    <div class="sheet">
+        <div class="header">
+            <div class="header-left">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_print.png') }}" alt="Logo">
+                <div>
+                    <p class="store-name">{{ razon_social }}</p>
+                    <p class="store-meta">
+                        NIT: {{ nit_tienda }} • {{ dir_tienda }}
+                        {% if sucursal and sucursal.telefono %} • Tel: {{ sucursal.telefono }}{% endif %}
+                    </p>
+                </div>
+            </div>
+            <div class="op-box">
+                <div>Fecha (UTC-5): {{ (retoma.fecha_registro or fecha_emision).strftime('%d/%m/%Y %H:%M:%S') }}</div>
+            </div>
+        </div>
+
+        <div class="doc-title">
+            Contrato de Compraventa y Retoma de Equipo Móvil Usado
+        </div>
+
+        <div class="parties-grid">
+            <div class="party-box">
+                <div class="party-title">EL VENDEDOR (Cedente del Equipo)</div>
+                <p><strong>Nombre:</strong> {{ retoma.vendedor_nombre or retoma.proveedor or 'Por diligenciar' }}</p>
+                <p><strong>Documento:</strong> {{ retoma.vendedor_tipo_doc or 'CC' }} {{ retoma.vendedor_documento or 'Por diligenciar' }}{% if retoma.lugar_expedicion_doc %} de {{ retoma.lugar_expedicion_doc }}{% endif %}</p>
+                <p><strong>Dirección:</strong> {{ retoma.direccion or 'No registrada' }}</p>
+                <p><strong>Teléfono:</strong> {{ retoma.vendedor_telefono or 'No registrado' }}{% if retoma.correo %} • <strong>Correo:</strong> {{ retoma.correo }}{% endif %}</p>
+            </div>
+            <div class="party-box">
+                <div class="party-title">EL COMPRADOR (Establecimiento Receptor)</div>
+                <p><strong>Razón Social:</strong> {{ razon_social }}</p>
+                <p><strong>NIT:</strong> {{ nit_tienda }}</p>
+                <p><strong>Dirección:</strong> {{ dir_tienda }}</p>
+                <p><strong>Asesor Receptor:</strong> {{ receptor_nombre }}</p>
+            </div>
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">PRIMERA (Objeto y descripción del equipo):</strong>
+            EL VENDEDOR transfiere a título de compraventa / retoma en favor de EL COMPRADOR el equipo móvil usado cuyas características se detallan a continuación:
+            <table class="spec-table">
+                <tr>
+                    <th>Marca</th><td>{{ retoma.marca or 'N/D' }}</td>
+                    <th>Modelo</th><td>{{ retoma.modelo }}</td>
+                    <th>Capacidad</th><td>{{ retoma.memoria or 'N/D' }}</td>
+                </tr>
+                <tr>
+                    <th>Color</th><td>{{ retoma.color or 'N/D' }}</td>
+                    <th>IMEI 1</th><td><strong>{{ retoma.imei1 }}</strong></td>
+                    <th>IMEI 2</th><td>{{ retoma.imei2 or 'N/A' }}</td>
+                </tr>
+                <tr>
+                    <th>N.º de Serie</th><td>{{ retoma.serial or 'N/A' }}</td>
+                    <th>Batería</th><td>{{ retoma.bateria or 'N/D' }}</td>
+                    <th>Estado / Detalles</th><td>{{ retoma.observaciones or 'Equipo funcional revisado en tienda' }}</td>
+                </tr>
+            </table>
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">SEGUNDA (Precio y forma de pago):</strong>
+            Las partes acuerdan como precio total de la operación la suma de
+            <strong>${{ '{:,.0f}'.format(retoma.valor_retoma or 0).replace(',', '.') }} COP</strong>
+            (<strong>{{ valor_en_letras }} PESOS M/CTE</strong>),
+            pagaderos bajo la modalidad de <strong>{{ retoma.modalidad_pago or 'Retoma / Parte de pago' }}</strong>.
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">TERCERA (Declaración de procedencia lícita y responsabilidad penal):</strong>
+            EL VENDEDOR declara bajo la gravedad de juramento que el equipo descrito es de su legítima y exclusiva propiedad, de origen lícito, y que se encuentra libre de hurto, extravío, reportes negativos, embargos, prendas o bloqueos financieros o de cartera (incluidos PayJoy, Sistecrédito, entidades bancarias u operadores móviles). En consecuencia, EL VENDEDOR asume de manera exclusiva toda responsabilidad penal y civil derivada de la falsedad de esta declaración y se obliga a restituir el 100% del valor pactado de forma inmediata si el equipo llegare a resultar reportado o requerido por autoridades judiciales o administrativas, exonerando integralmente a EL COMPRADOR por actuar de buena fe comercial.
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">CUARTA (Verificación de IMEI y liberación de cuentas):</strong>
+            Se deja constancia de la consulta efectuada en la base de datos oficial IMEI Colombia el día
+            <strong>{{ retoma.fecha_consulta_imei.strftime('%d/%m/%Y %H:%M:%S') if retoma.fecha_consulta_imei else (retoma.fecha_registro or fecha_emision).strftime('%d/%m/%Y %H:%M:%S') }} (UTC-5)</strong>
+            con resultado <strong>SIN REPORTE NEGATIVO</strong>, y de que el dispositivo se entrega restaurado de fábrica y libre de cuentas personales, bloqueos iCloud, Google, Samsung Account o sistemas MDM.
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">QUINTA (Estado del equipo):</strong>
+            EL COMPRADOR recibe el equipo en las condiciones físicas y funcionales descritas en la Cláusula Primera, sin perjuicio del saneamiento por evicción, vicios ocultos y las garantías legales de procedencia establecidas en la Cláusula Tercera.
+        </div>
+
+        <div class="clause">
+            <strong class="c-title">SEXTA (Autorización de tratamiento de datos personales — Ley 1581 de 2012):</strong>
+            EL VENDEDOR autoriza de manera previa, expresa e informada a EL COMPRADOR para almacenar, tratar y custodiar sus datos personales, firma digital, huella dactilar y copia de su documento de identidad con fines exclusivamente contables, de trazabilidad comercial, seguridad y atención de requerimientos de la Policía Nacional, Fiscalía General de la Nación o autoridades competentes.
+        </div>
+
+        <div class="signatures">
+            <div class="sig-box">
+                <div class="sig-row">
+                    <div class="sig-area">
+                        {% if retoma.firma_vendedor %}
+                        <img src="{{ retoma.firma_vendedor }}" alt="Firma Vendedor">
+                        {% endif %}
+                    </div>
+                    <div class="fingerprint-box">Huella Índice Der.</div>
+                </div>
+                <div class="sig-meta">
+                    <strong>EL VENDEDOR:</strong> {{ retoma.vendedor_nombre or retoma.proveedor or '________________________' }}<br>
+                    <strong>{{ retoma.vendedor_tipo_doc or 'CC' }}:</strong> {{ retoma.vendedor_documento or '________________________' }}
+                </div>
+            </div>
+
+            <div class="sig-box">
+                <div class="sig-area"></div>
+                <div class="sig-meta">
+                    <strong>EL COMPRADOR:</strong> {{ razon_social }}<br>
+                    <strong>Recibe:</strong> {{ receptor_nombre }}
+                </div>
+            </div>
+        </div>
+
+        <div class="audit-footer">
+            <span>ID Retoma: #{{ retoma.id }} | Emisión UTC-5: {{ fecha_emision.strftime('%Y-%m-%d %H:%M:%S') }}</span>
+            <span>SHA-256: {{ retoma.contrato_hash_sha256 }}</span>
+        </div>
+
+        {% if retoma.cedula_frente_path or retoma.cedula_reverso_path or (retoma.evidencia_imei_path and not retoma.evidencia_imei_path.lower().endswith('.pdf')) %}
+        <div style="page-break-before: always; padding-top: 12px;">
+            <div class="doc-title" style="margin-bottom: 14px;">
+                Anexo — Documento de Identidad y Soportes de Seguridad
+            </div>
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 14px;">
+                {% if retoma.cedula_frente_path %}
+                <div style="border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 8px;">Cédula del Vendedor (Frente)</div>
+                    <img src="{{ url_for('retomas_bp.ver_evidencia', id=retoma.id, tipo='cedula_frente') }}" style="max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 4px;">
+                </div>
+                {% endif %}
+                {% if retoma.cedula_reverso_path %}
+                <div style="border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px; text-align: center;">
+                    <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 8px;">Cédula del Vendedor (Reverso)</div>
+                    <img src="{{ url_for('retomas_bp.ver_evidencia', id=retoma.id, tipo='cedula_reverso') }}" style="max-width: 100%; max-height: 240px; object-fit: contain; border-radius: 4px;">
+                </div>
+                {% endif %}
+            </div>
+            {% if retoma.evidencia_imei_path and not retoma.evidencia_imei_path.lower().endswith('.pdf') %}
+            <div style="margin-top: 14px; border: 1px solid #CBD5E1; border-radius: 6px; padding: 10px; text-align: center;">
+                <div style="font-size: 10px; font-weight: 700; text-transform: uppercase; color: #475569; margin-bottom: 8px;">Soporte de Consulta IMEI Colombia</div>
+                <img src="{{ url_for('retomas_bp.ver_evidencia', id=retoma.id, tipo='imei') }}" style="max-width: 100%; max-height: 300px; object-fit: contain; border-radius: 4px;">
+            </div>
+            {% endif %}
+        </div>
+        {% endif %}
+    </div>
+</body>
+</html>

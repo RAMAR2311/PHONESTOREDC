@@ -471,15 +471,12 @@
         <div class="meta-col">
             <p class="meta-title"><i class="fa-solid fa-id-badge me-1"></i> Responsables de Atención</p>
             <p><strong>Cajero:</strong> {{ venta.vendedor.nombre }}</p>
-            {% if venta.canal_venta %}
-            <p><strong>Canal de Venta:</strong> {{ venta.canal_venta }}</p>
-            {% endif %}
             {% if venta.turno and venta.turno.asesores_obj %}
             <p style="font-size: 0.72rem; color: #475569;">
                 <strong>Asesores de Turno:</strong> {{ venta.turno.asesores_obj|map(attribute='nombre')|join(', ') }}
             </p>
             {% elif venta.asesor %}
-            <p><strong>Asesor:</strong> {{ venta.asesor.nombre }} {% if venta.asesor.codigo %}({{ venta.asesor.codigo }}){% endif %}</p>
+            <p><strong>Asesor:</strong> {{ venta.asesor.nombre }}</p>
             {% else %}
             <p><strong>Atención:</strong> Ventas Mostrador</p>
             {% endif %}
@@ -629,13 +626,6 @@
             </table>
         </div>
     </div>
-
-    {% if venta.observaciones %}
-    <div class="legal-block" style="background: #F8FAFC; border-color: #CBD5E1; color: #0F172A; margin-bottom: 10px;">
-        <div class="legal-title" style="color: #0F172A;"><i class="fa-regular fa-comment-dots me-1"></i> Observaciones de la Compra</div>
-        <div style="white-space: pre-wrap;">{{ venta.observaciones }}</div>
-    </div>
-    {% endif %}
 
     <!-- CERTIFICADO DE GARANTÍA COMPACTO AL FRENTE (LEY 1480 DE 2011) -->
     <div class="legal-block">

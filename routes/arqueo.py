@@ -106,8 +106,21 @@ def abrir_turno():
         flash('Tu perfil no tiene permiso habilitado para abrir turnos de caja.', 'warning')
         return redirect(url_for('celulares_bp.inventario'))
 
-    branch_id = request.args.get('branch_id', type=int) or get_current_branch_id()
-    sucursal = Branch.query.get_or_404(branch_id)
+    explicit_branch_id = request.form.get('branch_id', type=int) or request.args.get('branch_id', type=int)
+    session_branch_id = session.get('active_branch_id')
+    if current_user.rol in ['admin', 'coordinador'] and not explicit_branch_id and not session_branch_id:
+        sucursales_tienda = Branch.query.filter_by(activa=True, tipo='tienda').order_by(Branch.nombre.asc()).all()
+        if not sucursales_tienda:
+            flash('No hay sucursales tipo tienda activas registradas. Crea una sucursal primero.', 'warning')
+            return redirect(url_for('admin_bp.sucursales'))
+        asesores_activos = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre.asc()).all()
+        return render_template('arqueo/abrir_turno.html', sucursal=None, sucursales_tienda=sucursales_tienda, asesores=asesores_activos)
+
+    branch_id = explicit_branch_id or get_current_branch_id()
+    sucursal = Branch.query.get(branch_id) if branch_id else None
+    if not sucursal:
+        flash('No se encontró una sucursal activa válida. Crea o selecciona una sucursal primero.', 'warning')
+        return redirect(url_for('admin_bp.sucursales') if current_user.rol == 'admin' else url_for('admin_bp.dashboard'))
 
     # Regla: Las sucursales de tipo bodega quedan completamente exentas de turnos
     if sucursal.tipo == 'bodega':
@@ -159,17 +172,6 @@ def abrir_turno():
             flash("Debes seleccionar al menos un asesor en turno e ingresar su código personal.", "danger")
             asesores_activos = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre.asc()).all()
             return render_template('arqueo/abrir_turno.html', sucursal=sucursal, asesores=asesores_activos)
-
-        for a_id_str in asesores_ids:
-            asesor_obj = Asesor.query.get(int(a_id_str))
-            if not asesor_obj:
-                continue
-            codigo_ingresado = (request.form.get(f'codigo_asesor_{asesor_obj.id}') or '').strip().upper()
-            codigo_esperado = (asesor_obj.codigo or f"ASE-{asesor_obj.id:03d}").strip().upper()
-            if not codigo_ingresado or codigo_ingresado != codigo_esperado:
-                flash(f"El código personal ingresado para el asesor '{asesor_obj.nombre}' es incorrecto.", "danger")
-                asesores_activos = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre.asc()).all()
-                return render_template('arqueo/abrir_turno.html', sucursal=sucursal, asesores=asesores_activos)
 
         ahora_apertura = obtener_hora_bogota()
         apertura_tardia = False
@@ -233,7 +235,6 @@ def incorporar_asesor_turno():
     from models import AuditLog
     branch_id = request.form.get('branch_id', type=int) or get_current_branch_id()
     asesor_id = request.form.get('asesor_id', type=int)
-    codigo_ingresado = (request.form.get('codigo_asesor') or '').strip().upper()
     nota_ingreso = (request.form.get('nota_ingreso') or '').strip()
 
     turno = obtener_turno_abierto(branch_id)
@@ -248,11 +249,6 @@ def incorporar_asesor_turno():
     asesor = Asesor.query.get(asesor_id)
     if not asesor or not asesor.activo:
         flash('El asesor seleccionado no existe o no está activo.', 'danger')
-        return redirect(request.referrer or url_for('sales_bp.caja_visual'))
-
-    codigo_esperado = (asesor.codigo or f"ASE-{asesor.id:03d}").strip().upper()
-    if not codigo_ingresado or codigo_ingresado != codigo_esperado:
-        flash(f"🚫 El código personal ingresado para el asesor '{asesor.nombre}' es incorrecto.", 'danger')
         return redirect(request.referrer or url_for('sales_bp.caja_visual'))
 
     ids_actuales = turno.lista_asesores_ids
@@ -311,40 +307,6 @@ def incorporar_asesor_turno():
         flash(f'Error al incorporar asesor al turno: {str(e)}', 'danger')
 
     return redirect(request.referrer or url_for('sales_bp.caja_visual'))
-
-@arqueo_bp.route('/turnos/auditoria', methods=['GET'])
-@login_required
-@admin_required
-def auditoria_turnos():
-    """Vista de auditoría para Admin: Monitorea qué sucursales tienen caja abierta hoy,
-    quién la abrió, monto de base y qué asesores están de turno."""
-    sucursales = Branch.query.filter_by(activa=True).order_by(Branch.tipo.desc(), Branch.nombre.asc()).all()
-    hoy = obtener_hora_bogota().date()
-
-    for s_b in sucursales:
-        obtener_turno_abierto(s_b.id)
-    turnos_abiertos = CashShift.query.filter(
-        CashShift.estado == 'ABIERTA',
-        db.func.date(CashShift.fecha_apertura) == hoy
-    ).all()
-    turnos_por_branch = {t.branch_id: t for t in turnos_abiertos}
-
-    # Historial reciente de turnos de hoy
-    historial_hoy = CashShift.query.filter(
-        db.func.date(CashShift.fecha_apertura) == hoy
-    ).order_by(CashShift.fecha_apertura.desc()).all()
-
-    todos_asesores = {a.id: a.nombre for a in Asesor.query.all()}
-
-    return render_template(
-        'arqueo/auditoria_turnos.html',
-        sucursales=sucursales,
-        turnos_por_branch=turnos_por_branch,
-        historial_hoy=historial_hoy,
-        todos_asesores=todos_asesores,
-        hoy=hoy
-    )
-
 
 def calcular_totales_dia(ventas_del_dia):
     """Calcula los totales de efectivo, transferencias y retomas del día.

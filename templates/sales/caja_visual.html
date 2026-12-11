@@ -305,12 +305,20 @@
         </div>
     </div>
 
-    <!-- Panel Derecho: Carrito -->
+    <!-- Panel Derecho: Carrito Rediseñado -->
     <div class="col-lg-4">
-        <div class="card card-custom checkout-panel pos-cart p-3 p-xl-4 position-sticky" style="top: 100px; height: 100%;">
-            <div class="d-flex justify-content-between align-items-center mb-3">
-                <h5 class="fw-bold m-0 text-brand-black"><i class="fa-solid fa-cart-shopping text-brand-pink me-2"></i> Balance</h5>
-                <span class="badge rounded-pill bg-dark border border-secondary text-light px-3" id="total_items">0 items</span>
+        <div class="card border-0 shadow-sm p-3 p-xl-4 position-sticky" style="top: 90px; border-radius: 22px; background: #FFFFFF; border: 1px solid #E2E8F0 !important;">
+            <div class="d-flex justify-content-between align-items-center pb-3 mb-3 border-bottom" style="border-color: #F1F5F9 !important;">
+                <div class="d-flex align-items-center gap-2">
+                    <span class="d-inline-flex align-items-center justify-content-center rounded-circle" style="width: 36px; height: 36px; background: #EFF6FF; color: #2563EB;">
+                        <i class="fa-solid fa-bag-shopping"></i>
+                    </span>
+                    <div>
+                        <h6 class="fw-bold m-0 text-dark">Resumen de Venta</h6>
+                        <small class="text-muted" style="font-size: 0.72rem;">Punto de cobro</small>
+                    </div>
+                </div>
+                <span class="badge rounded-pill bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 px-3 py-2 fw-bold" id="total_items">0 items</span>
             </div>
             
             {% if combos_obsequio %}
@@ -319,37 +327,40 @@
             </button>
             {% endif %}
             
-            <div class="card-body p-0 overflow-auto mb-3" style="max-height: 40vh;" id="cartContainer">
-                <ul class="list-group list-group-flush" id="cart_body">
+            <div class="card-body p-2 overflow-auto mb-3 rounded-4" style="max-height: 36vh; background: #F8FAFC; border: 1px dashed #CBD5E1;" id="cartContainer">
+                <ul class="list-group list-group-flush bg-transparent" id="cart_body">
                     <!-- Javascript inyectará items aquí -->
-                    <li class="cart-empty-box my-2" id="empty_cart_msg">
-                        <i class="fa-solid fa-basket-shopping fa-3x mb-3 d-block opacity-75"></i>Tu carrito está vacío.
+                    <li class="cart-empty-box my-2 bg-transparent border-0" id="empty_cart_msg">
+                        <i class="fa-solid fa-basket-shopping fa-2x mb-2 d-block opacity-50"></i>Tu carrito está vacío.
                     </li>
                 </ul>
             </div>
 
-            <div class="d-flex justify-content-between align-items-center mb-2 gap-2">
-                <span class="checkout-label align-self-center">Subtotal:</span>
-                <span class="fw-bold checkout-total-val text-end text-nowrap" style="font-size: 1.15rem;" id="subtotal_amount">$0</span>
-            </div>
-
-            <div class="mb-2 text-danger" id="retoma_discount_row" style="display: none !important;">
-                <div class="d-flex justify-content-between align-items-center mb-1 gap-2">
-                    <span class="fw-bold align-self-center"><i class="fa-solid fa-recycle me-1"></i> Retomas (<span id="retomas_count">0</span>):</span>
-                    <span class="fw-bold text-end text-nowrap" style="font-size: 1.05rem;" id="retoma_amount">-$0</span>
+            <!-- Bloque Oscuro de Totales -->
+            <div class="p-3 rounded-4 mb-3 text-white" style="background: linear-gradient(135deg, #0F172A 0%, #1E293B 100%); box-shadow: 0 8px 20px -6px rgba(15, 23, 42, 0.35);">
+                <div class="d-flex justify-content-between align-items-center mb-1 gap-2 opacity-75 small">
+                    <span>Subtotal:</span>
+                    <span class="fw-bold text-end text-nowrap" id="subtotal_amount">$0</span>
                 </div>
-                <div id="retomas_list_container" class="ps-2 ms-1 mb-2 rounded p-2 retoma-container-box" style="font-size: 0.85rem;">
-                    <!-- Lista dinámica de retomas -->
+
+                <div class="mb-2 text-warning" id="retoma_discount_row" style="display: none !important;">
+                    <div class="d-flex justify-content-between align-items-center mb-1 gap-2 small">
+                        <span class="fw-bold"><i class="fa-solid fa-recycle me-1"></i> Retomas (<span id="retomas_count">0</span>):</span>
+                        <span class="fw-bold text-end text-nowrap" id="retoma_amount">-$0</span>
+                    </div>
+                    <div id="retomas_list_container" class="ps-2 ms-1 mb-2 rounded p-2 bg-white bg-opacity-10" style="font-size: 0.8rem;">
+                        <!-- Lista dinámica de retomas -->
+                    </div>
+                </div>
+
+                <div class="d-flex justify-content-between align-items-baseline border-top border-white border-opacity-25 pt-2 mt-1 gap-2">
+                    <span class="fw-semibold text-uppercase" style="font-size: 0.78rem; letter-spacing: 0.06em;">Total a Cobrar</span>
+                    <span class="fw-bolder font-mono text-end text-nowrap" style="font-size: clamp(1.35rem, 1.7vw, 1.65rem); color: #38BDF8;" id="total_amount">$0</span>
                 </div>
             </div>
 
-            <div class="d-flex justify-content-between align-items-baseline mb-4 border-top pt-2 gap-2" style="border-color: rgba(226, 232, 240, 0.15) !important;">
-                <span class="checkout-total-label text-nowrap">Total a Cobrar:</span>
-                <span class="fw-bolder checkout-total-val price-display font-mono text-end text-nowrap" style="font-size: clamp(1.2rem, 1.5vw, 1.5rem); letter-spacing: -0.03em;" id="total_amount">$0</span>
-            </div>
-
-            <button type="button" class="btn pos-retoma-btn btn-sm rounded-pill fw-bold w-100 mb-4 shadow-sm" onclick="abrirModalRetoma()">
-                <i class="fa-solid fa-recycle me-1 text-danger"></i> Añadir Equipo en Retoma
+            <button type="button" class="btn btn-sm rounded-pill fw-bold w-100 mb-3 py-2" style="background: #FEF2F2; color: #DC2626; border: 1px solid #FECACA;" onclick="abrirModalRetoma()">
+                <i class="fa-solid fa-recycle me-1"></i> Añadir Equipo en Retoma
             </button>
 
             {% if current_user.rol == 'admin' %}
@@ -383,23 +394,6 @@
                 </div>
             </div>
             {% endif %}
-
-            <!-- Selector Obligatorio: Canal de Venta -->
-            <div class="mb-3">
-                <label class="form-label checkout-label m-0 fw-bold small text-uppercase">
-                    Canal de Venta <span class="text-danger fw-bold">*</span>
-                </label>
-                <select id="canal_venta" class="form-select pos-select shadow-sm mt-1" onchange="limpiarErrorCanalVenta()" required>
-                    <option value="" disabled selected>-- Selecciona Canal de Venta (Obligatorio) --</option>
-                    <option value="Punto físico">🏬 Punto físico</option>
-                    <option value="Redes sociales">📱 Redes sociales</option>
-                    <option value="Referido">👥 Referido</option>
-                    <option value="Cliente Recurrente">🔁 Cliente Recurrente</option>
-                </select>
-                <div id="canal_venta_error" class="alert alert-danger d-none py-2 px-3 small mt-2 mb-0 rounded-3 border-0 shadow-sm" role="alert">
-                    <i class="fa-solid fa-triangle-exclamation me-1"></i> El campo <strong>Canal de Venta</strong> es obligatorio. Selecciona Punto físico, Redes sociales, Referido o Cliente Recurrente.
-                </div>
-            </div>
 
             <!-- Método de Pago -->
             <div class="mb-3">
@@ -487,30 +481,12 @@
                 </button>
             </div>
 
-            <!-- Observaciones opcionales de la compra -->
-            <div class="mb-3">
-                <button type="button"
-                        id="btn_toggle_observaciones_venta"
-                        class="btn btn-sm btn-outline-secondary rounded-pill fw-semibold w-100 d-flex align-items-center justify-content-center gap-1"
-                        onclick="toggleObservacionesVenta()">
-                    <i class="fa-regular fa-comment-dots"></i>
-                    <span id="lbl_toggle_observaciones_venta">Añadir observaciones</span>
-                </button>
-                <div id="venta_obs_container" class="d-none mt-2">
-                    <textarea id="venta_observaciones"
-                              class="form-control form-control-sm pos-input"
-                              rows="2"
-                              maxlength="500"
-                              placeholder="Observación opcional de la compra (ej: acuerdo de entrega, detalle especial...)"></textarea>
-                </div>
-            </div>
-
             <!-- Botón de Cobro Masivo -->
-            <div class="d-grid gap-2 mt-auto">
-                <button type="button" class="btn-checkout-primary shadow-sm" id="btn_process_sale">
-                    <i class="fa-solid fa-credit-card me-2"></i> Procesar Cobro
+            <div class="d-grid gap-2 mt-auto pt-2">
+                <button type="button" class="btn btn-primary rounded-pill fw-bold py-3 shadow-sm" id="btn_process_sale" style="letter-spacing: 0.04em;">
+                    <i class="fa-solid fa-credit-card me-2"></i> PROCESAR COBRO
                 </button>
-                <button type="button" class="btn-checkout-secondary mt-2" id="btn_clear_cart">
+                <button type="button" class="btn btn-light border rounded-pill text-muted fw-semibold py-2 mt-1" id="btn_clear_cart">
                     Limpiar Venta
                 </button>
             </div>
@@ -612,15 +588,24 @@
                         <input type="text" id="retoma_bateria" class="form-control bg-light" placeholder="Ej: 85% o N/A">
                     </div>
                 </div>
-                <!-- Fila 3: IMEI 1, IMEI 2 -->
+                <!-- Fila 3: IMEI 1, IMEI 2, Serial -->
                 <div class="row mb-3">
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-5 mb-2">
                         <label class="form-label small fw-bold">IMEI 1 *</label>
-                        <input type="text" id="retoma_imei1" class="form-control bg-light" required>
+                        <div class="input-group">
+                            <input type="text" id="retoma_imei1" class="form-control bg-light font-mono" required>
+                            <button type="button" class="btn btn-outline-primary btn-sm" onclick="copiarYConsultarImeiPos(this)" title="Copiar y consultar en IMEI Colombia">
+                                <i class="fa-solid fa-magnifying-glass me-1"></i> IMEI Col.
+                            </button>
+                        </div>
                     </div>
-                    <div class="col-md-6 mb-2">
+                    <div class="col-md-4 mb-2">
                         <label class="form-label small fw-bold">IMEI 2 (Opcional)</label>
-                        <input type="text" id="retoma_imei2" class="form-control bg-light">
+                        <input type="text" id="retoma_imei2" class="form-control bg-light font-mono">
+                    </div>
+                    <div class="col-md-3 mb-2">
+                        <label class="form-label small fw-bold">N.º Serie</label>
+                        <input type="text" id="retoma_serial" class="form-control bg-light font-mono" placeholder="Opcional">
                     </div>
                 </div>
                 <!-- Fila 4: Valor de Retoma -->
@@ -638,12 +623,80 @@
                     <label class="form-label small fw-bold">Observaciones / Estado</label>
                     <textarea id="retoma_observaciones" class="form-control bg-light" rows="2" placeholder="Detalles de golpes, rayones, fallas..."></textarea>
                 </div>
+
+                <!-- Datos del Vendedor y Soportes (Contrato) -->
+                <div class="p-3 bg-light rounded border mb-3">
+                    <div class="small fw-bold text-primary text-uppercase mb-2" style="font-size: 0.72rem;">
+                        <i class="fa-solid fa-address-card me-1"></i> Datos del Vendedor y Soportes (Ley 1581)
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-5">
+                            <input type="text" id="retoma_vendedor_nombre" class="form-control form-control-sm" placeholder="Nombre completo del vendedor">
+                        </div>
+                        <div class="col-4 col-md-2">
+                            <select id="retoma_vendedor_tipo_doc" class="form-select form-select-sm">
+                                <option value="CC" selected>CC</option>
+                                <option value="CE">CE</option>
+                                <option value="PPT">PPT</option>
+                                <option value="PAS">PAS</option>
+                            </select>
+                        </div>
+                        <div class="col-8 col-md-5">
+                            <input type="text" id="retoma_vendedor_documento" class="form-control form-control-sm" placeholder="N.º Documento">
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-4">
+                            <input type="text" id="retoma_lugar_expedicion_doc" class="form-control form-control-sm" placeholder="Lugar expedición">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="text" id="retoma_vendedor_telefono" class="form-control form-control-sm" placeholder="Teléfono">
+                        </div>
+                        <div class="col-md-4">
+                            <input type="email" id="retoma_correo" class="form-control form-control-sm" placeholder="Correo electrónico">
+                        </div>
+                    </div>
+                    <div class="mb-2">
+                        <input type="text" id="retoma_direccion" class="form-control form-control-sm" placeholder="Dirección de residencia">
+                    </div>
+
+                    <div class="row g-2 mb-2">
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Pantallazo IMEI Col.</label>
+                            <input type="file" id="retoma_evidencia_imei" class="form-control form-control-sm" accept="image/*,.pdf">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Cédula (Frente)</label>
+                            <input type="file" id="retoma_cedula_frente" class="form-control form-control-sm" accept="image/*">
+                        </div>
+                        <div class="col-md-4">
+                            <label class="form-label small fw-bold mb-1">Cédula (Reverso)</label>
+                            <input type="file" id="retoma_cedula_reverso" class="form-control form-control-sm" accept="image/*">
+                        </div>
+                    </div>
+
+                    <div class="form-check p-2 px-3 bg-white rounded border mb-2">
+                        <input class="form-check-input ms-0 me-2" type="checkbox" id="retoma_imei_verificado">
+                        <label class="form-check-label small fw-semibold text-dark" for="retoma_imei_verificado">
+                            Confirmo que el IMEI fue consultado sin reporte negativo y el equipo está libre de cuentas (iCloud, Google, Samsung, PayJoy/financieras). <span class="text-danger">*</span>
+                        </label>
+                    </div>
+
+                    <div>
+                        <div class="d-flex justify-content-between align-items-center mb-1">
+                            <label class="form-label small fw-bold m-0">Firma Digital del Vendedor</label>
+                            <button type="button" class="btn btn-sm btn-outline-secondary py-0 px-2" id="btnLimpiarFirmaPos">Limpiar</button>
+                        </div>
+                        <input type="hidden" id="retoma_firma_vendedor">
+                        <canvas id="retomaSigCanvasPos" class="border rounded bg-white w-100" height="115" style="touch-action: none; cursor: crosshair;"></canvas>
+                    </div>
+                </div>
             </div>
             <div class="modal-footer border-0 bg-light d-flex justify-content-between">
                 <button type="button" class="btn btn-outline-danger rounded-pill px-3" onclick="eliminarRetomaActual()" id="btnEliminarRetoma" style="display:none;"><i class="fa-solid fa-trash"></i> Eliminar</button>
                 <div>
                     <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="button" class="btn btn-dark rounded-pill fw-bold px-4" onclick="confirmarRetoma()">
+                    <button type="button" class="btn btn-dark rounded-pill fw-bold px-4" id="btnGuardarRetomaPos" onclick="confirmarRetoma()">
                         Guardar Retoma
                     </button>
                 </div>
@@ -2044,11 +2097,6 @@
             retomasLista = [];
             prefillSupportClient = null;
             if (document.getElementById('cliente_nombre')) document.getElementById('cliente_nombre').value = '';
-            if (document.getElementById('venta_observaciones')) document.getElementById('venta_observaciones').value = '';
-            const obsBox = document.getElementById('venta_obs_container');
-            if (obsBox) obsBox.classList.add('d-none');
-            const lblObs = document.getElementById('lbl_toggle_observaciones_venta');
-            if (lblObs) lblObs.textContent = 'Añadir observaciones';
             if (document.getElementById('cliente_documento')) document.getElementById('cliente_documento').value = '';
             if (document.getElementById('cliente_telefono')) document.getElementById('cliente_telefono').value = '';
             limpiarComprobanteUnico();
@@ -2135,30 +2183,6 @@
         return { valido: true, pagosPayload: pagosPayload };
     }
 
-    function validarCanalVenta() {
-        const canalVentaSelect = document.getElementById('canal_venta');
-        const errBox = document.getElementById('canal_venta_error');
-        const val = canalVentaSelect ? canalVentaSelect.value : '';
-        if (!val) {
-            if (errBox) errBox.classList.remove('d-none');
-            if (canalVentaSelect) {
-                canalVentaSelect.classList.add('border-danger');
-                canalVentaSelect.scrollIntoView({ behavior: 'smooth', block: 'center' });
-                canalVentaSelect.focus();
-            }
-            return false;
-        }
-        limpiarErrorCanalVenta();
-        return true;
-    }
-
-    function limpiarErrorCanalVenta() {
-        const canalVentaSelect = document.getElementById('canal_venta');
-        const errBox = document.getElementById('canal_venta_error');
-        if (errBox) errBox.classList.add('d-none');
-        if (canalVentaSelect) canalVentaSelect.classList.remove('border-danger');
-    }
-
     document.getElementById('btn_process_sale').addEventListener('click', async function() {
         if (carrito.length === 0) {
             return alert('El carrito está vacío.');
@@ -2178,8 +2202,6 @@
             }
         }
 
-        if (!validarCanalVenta()) return;
-
         const validacion = validarPagosAntesDeCobrar();
         if (!validacion.valido) return;
 
@@ -2187,17 +2209,29 @@
     });
 
     function verificarClienteCelular() {
+        const retomaCliente = (retomasLista && retomasLista.length > 0) ? retomasLista.find(r => r.vendedor_nombre || r.vendedor_documento) : null;
+        if (retomaCliente && retomaCliente.vendedor_nombre && retomaCliente.vendedor_documento && retomaCliente.vendedor_telefono) {
+            procesarPagoGlobal({
+                documento: retomaCliente.vendedor_documento,
+                nombre: retomaCliente.vendedor_nombre,
+                telefono: retomaCliente.vendedor_telefono,
+                email: retomaCliente.correo || '',
+                direccion: retomaCliente.direccion || ''
+            });
+            return;
+        }
         const modalCliente = new bootstrap.Modal(document.getElementById('modalClienteCelular'));
         modalCliente.show();
     }
 
     // Auto-buscar cliente por cédula
     document.getElementById('modalClienteCelular').addEventListener('shown.bs.modal', function() {
-        document.getElementById('cliente_documento').value = (prefillSupportClient && prefillSupportClient.documento) ? prefillSupportClient.documento : '';
-        document.getElementById('cliente_nombre').value = (prefillSupportClient && prefillSupportClient.nombre) ? prefillSupportClient.nombre : '';
-        document.getElementById('cliente_telefono').value = (prefillSupportClient && prefillSupportClient.telefono) ? prefillSupportClient.telefono : '';
-        document.getElementById('cliente_email').value = '';
-        document.getElementById('cliente_direccion').value = '';
+        const retomaCliente = (retomasLista && retomasLista.length > 0) ? retomasLista.find(r => r.vendedor_nombre || r.vendedor_documento) : null;
+        document.getElementById('cliente_documento').value = (prefillSupportClient && prefillSupportClient.documento) ? prefillSupportClient.documento : (retomaCliente?.vendedor_documento || '');
+        document.getElementById('cliente_nombre').value = (prefillSupportClient && prefillSupportClient.nombre) ? prefillSupportClient.nombre : (retomaCliente?.vendedor_nombre || '');
+        document.getElementById('cliente_telefono').value = (prefillSupportClient && prefillSupportClient.telefono) ? prefillSupportClient.telefono : (retomaCliente?.vendedor_telefono || '');
+        document.getElementById('cliente_email').value = retomaCliente?.correo || '';
+        document.getElementById('cliente_direccion').value = retomaCliente?.direccion || '';
         document.getElementById('cliente_found_badge').style.display = 'none';
         document.getElementById('cliente_lookup_msg').textContent = '';
         document.getElementById('cliente_documento').focus();
@@ -2741,7 +2775,17 @@
             }
 
             document.getElementById('retoma_bateria').value = r.bateria || '';
+            document.getElementById('retoma_serial').value = r.serial || '';
             document.getElementById('retoma_observaciones').value = r.observaciones || '';
+            document.getElementById('retoma_vendedor_nombre').value = r.vendedor_nombre || '';
+            document.getElementById('retoma_vendedor_tipo_doc').value = r.vendedor_tipo_doc || 'CC';
+            document.getElementById('retoma_vendedor_documento').value = r.vendedor_documento || '';
+            document.getElementById('retoma_lugar_expedicion_doc').value = r.lugar_expedicion_doc || '';
+            document.getElementById('retoma_vendedor_telefono').value = r.vendedor_telefono || '';
+            document.getElementById('retoma_direccion').value = r.direccion || '';
+            document.getElementById('retoma_correo').value = r.correo || '';
+            document.getElementById('retoma_imei_verificado').checked = Boolean(r.imei_verificado);
+            document.getElementById('retoma_firma_vendedor').value = r.firma_vendedor || '';
             if (btnEliminar) btnEliminar.style.display = 'block';
             if (modalTitle) modalTitle.innerHTML = '<i class="fa-solid fa-pen-to-square me-2"></i>Editar Equipo en Retoma';
         } else {
@@ -2775,11 +2819,94 @@
         
         document.getElementById('retoma_color').value = '';
         document.getElementById('retoma_bateria').value = '';
+        document.getElementById('retoma_serial').value = '';
         document.getElementById('retoma_memoria').value = '';
         document.getElementById('retoma_observaciones').value = '';
+        document.getElementById('retoma_vendedor_nombre').value = document.getElementById('cliente_nombre')?.value.trim() || '';
+        document.getElementById('retoma_vendedor_tipo_doc').value = 'CC';
+        document.getElementById('retoma_vendedor_documento').value = document.getElementById('cliente_documento')?.value.trim() || '';
+        document.getElementById('retoma_lugar_expedicion_doc').value = '';
+        document.getElementById('retoma_vendedor_telefono').value = document.getElementById('cliente_telefono')?.value.trim() || '';
+        document.getElementById('retoma_direccion').value = '';
+        document.getElementById('retoma_correo').value = '';
+        document.getElementById('retoma_imei_verificado').checked = false;
+        document.getElementById('retoma_firma_vendedor').value = '';
+        ['retoma_evidencia_imei', 'retoma_cedula_frente', 'retoma_cedula_reverso'].forEach(id => {
+            const el = document.getElementById(id);
+            if (el) el.value = '';
+        });
+        const sigCanvas = document.getElementById('retomaSigCanvasPos');
+        if (sigCanvas) sigCanvas.getContext('2d').clearRect(0, 0, sigCanvas.width, sigCanvas.height);
     }
 
-    function confirmarRetoma() {
+    async function copiarYConsultarImeiPos(btn) {
+        const inp = document.getElementById('retoma_imei1');
+        const imei = inp ? inp.value.trim() : '';
+        if (imei) {
+            try {
+                inp.select();
+                inp.setSelectionRange(0, 99999);
+                document.execCommand('copy');
+            } catch (e) {}
+            if (navigator.clipboard && navigator.clipboard.writeText) {
+                try { await navigator.clipboard.writeText(imei); } catch (e) {}
+            }
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check me-1"></i> Copiado';
+                setTimeout(() => { btn.innerHTML = orig; }, 2000);
+            }
+        }
+        window.open('https://www.imeicolombia.com.co/', '_blank', 'noopener');
+    }
+
+    (function initPosRetomaSigPad() {
+        document.addEventListener('DOMContentLoaded', function() {
+            const canvas = document.getElementById('retomaSigCanvasPos');
+            const hidden = document.getElementById('retoma_firma_vendedor');
+            const clearBtn = document.getElementById('btnLimpiarFirmaPos');
+            const modalEl = document.getElementById('modalRetoma');
+            if (!canvas || !hidden) return;
+            const ctx = canvas.getContext('2d');
+            let drawing = false;
+            let hasStrokes = false;
+
+            function resize() {
+                const rect = canvas.getBoundingClientRect();
+                if (rect.width > 0) canvas.width = rect.width;
+                ctx.lineWidth = 2.2;
+                ctx.lineCap = 'round';
+                ctx.lineJoin = 'round';
+                ctx.strokeStyle = '#0F172A';
+            }
+            function pos(e) {
+                const r = canvas.getBoundingClientRect();
+                const pt = e.touches && e.touches[0] ? e.touches[0] : e;
+                return { x: pt.clientX - r.left, y: pt.clientY - r.top };
+            }
+            function start(e) { if (canvas.width === 300) resize(); drawing = true; const p = pos(e); ctx.beginPath(); ctx.moveTo(p.x, p.y); e.preventDefault(); }
+            function move(e) { if (!drawing) return; const p = pos(e); ctx.lineTo(p.x, p.y); ctx.stroke(); hasStrokes = true; hidden.value = canvas.toDataURL('image/png'); e.preventDefault(); }
+            function end() { if (!drawing) return; drawing = false; if (hasStrokes) hidden.value = canvas.toDataURL('image/png'); }
+
+            canvas.addEventListener('mousedown', start);
+            canvas.addEventListener('mousemove', move);
+            window.addEventListener('mouseup', end);
+            canvas.addEventListener('touchstart', start, { passive: false });
+            canvas.addEventListener('touchmove', move, { passive: false });
+            canvas.addEventListener('touchend', end);
+
+            if (clearBtn) {
+                clearBtn.addEventListener('click', function() {
+                    ctx.clearRect(0, 0, canvas.width, canvas.height);
+                    hidden.value = '';
+                    hasStrokes = false;
+                });
+            }
+            if (modalEl) modalEl.addEventListener('shown.bs.modal', resize);
+        });
+    })();
+
+    async function confirmarRetoma() {
         const rawValor = (document.getElementById('retoma_valor').value || '').toString().replace(/\D/g, '');
         const valor = parseFloat(rawValor);
         
@@ -2811,6 +2938,10 @@
             return alert('El IMEI 1 es obligatorio para registrar la retoma.');
         }
 
+        if (!document.getElementById('retoma_imei_verificado').checked) {
+            return alert('Debes confirmar el checklist obligatorio de verificación de IMEI Colombia y liberación de cuentas.');
+        }
+
         const imeiDuplicado = retomasLista.some((r, idx) => idx !== editRetomaIndex && r.imei1 === imei1);
         if (imeiDuplicado) {
             return alert('Ya has agregado un equipo con este mismo IMEI 1 en las retomas de esta venta.');
@@ -2830,16 +2961,63 @@
             colVal = colCustom.value.trim();
         }
 
+        const prev = (editRetomaIndex >= 0 && editRetomaIndex < retomasLista.length) ? retomasLista[editRetomaIndex] : {};
+        let evImeiPath = prev.evidencia_imei_path || null;
+        let ccFrentePath = prev.cedula_frente_path || null;
+        let ccReversoPath = prev.cedula_reverso_path || null;
+
+        const fImei = document.getElementById('retoma_evidencia_imei')?.files[0];
+        const fFr = document.getElementById('retoma_cedula_frente')?.files[0];
+        const fRev = document.getElementById('retoma_cedula_reverso')?.files[0];
+
+        if (fImei || fFr || fRev) {
+            const btnGuardar = document.getElementById('btnGuardarRetomaPos');
+            if (btnGuardar) { btnGuardar.disabled = true; btnGuardar.textContent = 'Subiendo soportes...'; }
+            try {
+                const fd = new FormData();
+                if (fImei) fd.append('evidencia_imei', fImei);
+                if (fFr) fd.append('cedula_frente', fFr);
+                if (fRev) fd.append('cedula_reverso', fRev);
+                const resp = await fetch('/retomas/subir-evidencias-pos', {
+                    method: 'POST',
+                    headers: { 'X-CSRFToken': "{{ csrf_token() }}" },
+                    body: fd
+                });
+                const upData = await resp.json();
+                if (upData.evidencia_imei_path) evImeiPath = upData.evidencia_imei_path;
+                if (upData.cedula_frente_path) ccFrentePath = upData.cedula_frente_path;
+                if (upData.cedula_reverso_path) ccReversoPath = upData.cedula_reverso_path;
+            } catch (err) {
+                if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.textContent = 'Guardar Retoma'; }
+                return alert('Error al subir las evidencias de la retoma.');
+            }
+            if (btnGuardar) { btnGuardar.disabled = false; btnGuardar.textContent = 'Guardar Retoma'; }
+        }
+
         const retomaObj = {
             marca: marca,
             modelo: modelo,
             memoria: memVal,
             color: colVal,
             bateria: document.getElementById('retoma_bateria').value.trim(),
+            serial: document.getElementById('retoma_serial').value.trim(),
             imei1: imei1,
             imei2: document.getElementById('retoma_imei2').value.trim(),
             valor_retoma: valor,
-            observaciones: document.getElementById('retoma_observaciones').value.trim()
+            modalidad_pago: 'Retoma / Parte de pago',
+            observaciones: document.getElementById('retoma_observaciones').value.trim(),
+            vendedor_nombre: document.getElementById('retoma_vendedor_nombre').value.trim(),
+            vendedor_tipo_doc: document.getElementById('retoma_vendedor_tipo_doc').value,
+            vendedor_documento: document.getElementById('retoma_vendedor_documento').value.trim(),
+            lugar_expedicion_doc: document.getElementById('retoma_lugar_expedicion_doc').value.trim(),
+            vendedor_telefono: document.getElementById('retoma_vendedor_telefono').value.trim(),
+            direccion: document.getElementById('retoma_direccion').value.trim(),
+            correo: document.getElementById('retoma_correo').value.trim(),
+            imei_verificado: true,
+            evidencia_imei_path: evImeiPath,
+            cedula_frente_path: ccFrentePath,
+            cedula_reverso_path: ccReversoPath,
+            firma_vendedor: document.getElementById('retoma_firma_vendedor').value.trim()
         };
 
         if (editRetomaIndex >= 0 && editRetomaIndex < retomasLista.length) {
@@ -2893,27 +3071,7 @@ function eliminarRetomaActual() {
     });
 
 
-    function toggleObservacionesVenta() {
-        const box = document.getElementById('venta_obs_container');
-        const txt = document.getElementById('venta_observaciones');
-        const lbl = document.getElementById('lbl_toggle_observaciones_venta');
-        if (!box) return;
-        const hidden = box.classList.toggle('d-none');
-        if (!hidden) {
-            if (lbl) lbl.textContent = 'Ocultar observaciones';
-            if (txt) txt.focus();
-        } else {
-            if (lbl) lbl.textContent = (txt && txt.value.trim()) ? 'Ver / editar observaciones' : 'Añadir observaciones';
-        }
-    }
-
     async function procesarPagoGlobal(datosCliente = null) {
-        const canalVentaSelect = document.getElementById('canal_venta');
-        const canalVentaVal = canalVentaSelect ? canalVentaSelect.value : '';
-        if (!validarCanalVenta()) {
-            return;
-        }
-
         const esBodega = ("{{ 'true' if sucursal_actual and sucursal_actual.tipo == 'bodega' else 'false' }}" === "true");
         const asesorSelect = document.getElementById('asesor-vendedor');
         const asesorId = asesorSelect && asesorSelect.value ? asesorSelect.value : null;
@@ -2923,7 +3081,6 @@ function eliminarRetomaActual() {
         const pagosPayload = validacion.pagosPayload;
 
         const payload = {
-            canal_venta: canalVentaVal,
             asesor_id: asesorId ? parseInt(asesorId) : null,
             provider_id: null,
             items: carrito.map(item => ({
@@ -2941,8 +3098,7 @@ function eliminarRetomaActual() {
             pagos: pagosPayload,
             fecha_venta: document.getElementById('fecha_venta_input') ? document.getElementById('fecha_venta_input').value : null,
             cliente: datosCliente,
-            retoma_data: retomasLista,
-            observaciones: (document.getElementById('venta_observaciones')?.value || '').trim()
+            retoma_data: retomasLista
         };
 
         const btnProcess = document.getElementById('btn_process_sale');

@@ -99,7 +99,6 @@ def vendedores():
         password = request.form.get('password')
         rol = request.form.get('rol', 'vendedor')
         branch_id = request.form.get('branch_id', type=int)
-        codigo_asesor = request.form.get('codigo_asesor', '').strip().upper()
         permisos_seleccionados = [p for p in request.form.getlist('permisos') if p in TODOS_CODIGOS_PERMISOS]
 
         # Para el rol admin siempre tiene todos los permisos; para los demás roles guarda los seleccionados o los del rol
@@ -122,8 +121,6 @@ def vendedores():
         # Se previene registrar vendedores con un mismo email para preservar la unicidad de las credenciales de acceso
         if User.query.filter_by(email=email).first():
             flash('Acción Denegada: Ese correo ya le pertenece a otro usuario.', 'danger')
-        elif codigo_asesor and User.query.filter_by(codigo_asesor=codigo_asesor).first():
-            flash(f"Acción Denegada: El código de asesor '{codigo_asesor}' ya está en uso.", 'danger')
         else:
             try:
                 # Se aplica un hash a la contraseña para evitar guardar texto plano, previniendo exposición en caso de brechas
@@ -135,7 +132,6 @@ def vendedores():
                     rol=rol,
                     sucursal=sucursal_nombre,
                     branch_id=branch_id,
-                    codigo_asesor=codigo_asesor or None,
                     permisos_json=permisos_json_val
                 )
                 db.session.add(nuevo_usuario)
@@ -199,17 +195,10 @@ def editar_vendedor(id):
     rol = request.form.get('rol')
     password = request.form.get('password')
     branch_id_raw = request.form.get('branch_id')
-    codigo_asesor = request.form.get('codigo_asesor', '').strip().upper()
     
     if usuario.id == current_user.id and rol and rol != 'admin':
         flash("No puedes quitarte tus propios permisos de administrador.", "danger")
         return redirect(url_for('admin_bp.vendedores'))
-
-    if codigo_asesor:
-        existente = User.query.filter((User.id != id) & (User.codigo_asesor == codigo_asesor)).first()
-        if existente:
-            flash(f"El código de asesor '{codigo_asesor}' ya está asignado a otro usuario.", "danger")
-            return redirect(url_for('admin_bp.vendedores'))
     
     try:
         if nombre:
@@ -218,7 +207,6 @@ def editar_vendedor(id):
             usuario.telefono = telefono.strip()
         if rol:
             usuario.rol = rol
-        usuario.codigo_asesor = codigo_asesor or None
             
         target_rol = rol or usuario.rol
         if target_rol in ['vendedor', 'bodega']:
@@ -564,39 +552,6 @@ def dashboard():
                 'gastos_total': float(g_sum)
             })
 
-    # 5b. Resumen comparativo por Canal de Venta en el período actual
-    canales_base = [
-        ('Punto físico', 'fa-store', 'primary'),
-        ('Redes sociales', 'fa-hashtag', 'info'),
-        ('Referido', 'fa-user-group', 'warning'),
-        ('Cliente Recurrente', 'fa-repeat', 'success'),
-    ]
-    comparativa_canales = []
-    for nombre_canal, icono_canal, color_canal in canales_base:
-        q_canal_sum = db.session.query(func.sum(Sale.monto_total)).filter(
-            Sale.canal_venta == nombre_canal,
-            Sale.fecha_venta >= inicio_periodo,
-            Sale.fecha_venta < fin_periodo
-        )
-        q_canal_cnt = Sale.query.filter(
-            Sale.canal_venta == nombre_canal,
-            Sale.fecha_venta >= inicio_periodo,
-            Sale.fecha_venta < fin_periodo
-        )
-        if active_branch_id:
-            q_canal_sum = q_canal_sum.filter(Sale.branch_id == active_branch_id)
-            q_canal_cnt = q_canal_cnt.filter(Sale.branch_id == active_branch_id)
-
-        c_sum = float(q_canal_sum.scalar() or 0.0)
-        c_cnt = q_canal_cnt.count()
-        comparativa_canales.append({
-            'canal': nombre_canal,
-            'icono': icono_canal,
-            'color': color_canal,
-            'conteo_ventas': c_cnt,
-            'ventas_total': c_sum,
-        })
-
     # 6. Alertas de Horario en Puntos de Venta (Aperturas > 9:30 AM o Cierres > 7:30 PM)
     from models import CashShift, Asesor
     turnos_alertas_q = CashShift.query.filter(
@@ -626,7 +581,6 @@ def dashboard():
                            aprobaciones_pendientes=aprobaciones_pendientes,
                            active_branch_obj=active_branch_obj,
                            comparativa_sucursales=comparativa_sucursales,
-                           comparativa_canales=comparativa_canales,
                            traslados_pendientes_count=traslados_pendientes_count,
                            enviados_hoy_tiendas=enviados_hoy_tiendas,
                            retornos_hoy_bodega=retornos_hoy_bodega,
@@ -1532,10 +1486,9 @@ def ventas_vendedores():
                                         'rol_asesor': rol_str
                                     })
 
-                # 3. Consolidado Acumulado del Mes
                 total_comision_inventario = total_comision_inventario.quantize(Decimal('1'))
-                total_comision_retomas = total_comision_retomas.quantize(Decimal('1'))
-                total_comision_mes = total_comision_inventario + total_comision_retomas
+                total_comision_retomas = Decimal('0.0')
+                total_comision_mes = total_comision_inventario
 
                 # 4. Historial de Anticipos y Pagos del Asesor en el Mes
                 pagos_comisiones = CommissionPayment.query.filter(
@@ -2043,50 +1996,8 @@ def recibo_comision(payment_id):
 
         asesores_venta_ids = shift_venta.lista_asesores_ids if shift_venta else ([v_m.asesor_id] if v_m.asesor_id else [])
 
-        for d in v_m.detalles:
-            rets = d.producto.retoma_origen if (d.producto and d.producto.retoma_origen) else []
-            if not rets and d.product_id:
-                rets = Retoma.query.filter_by(producto_generado_id=d.product_id).all()
-
-            for r in rets:
-                # Turno de recepción
-                asesores_recepcion_ids = []
-                v_orig = r.venta
-                s_rec = getattr(v_orig, "turno", None) if v_orig else None
-                if not s_rec and v_orig and v_orig.branch_id:
-                    s_rec = CashShift.query.filter(
-                        CashShift.branch_id == v_orig.branch_id,
-                        CashShift.fecha_apertura <= (v_orig.fecha_venta or r.fecha_registro),
-                        or_(CashShift.fecha_cierre >= (v_orig.fecha_venta or r.fecha_registro), CashShift.fecha_cierre == None)
-                    ).first()
-
-                if s_rec:
-                    asesores_recepcion_ids = s_rec.lista_asesores_ids
-                elif r.lista_asesores_recepcion_ids:
-                    asesores_recepcion_ids = r.lista_asesores_recepcion_ids
-                elif r.asesor_retoma_id:
-                    asesores_recepcion_ids = [r.asesor_retoma_id]
-                elif v_orig and v_orig.asesor_id:
-                    asesores_recepcion_ids = [v_orig.asesor_id]
-
-                involucrados = []
-                for aid in asesores_recepcion_ids:
-                    if aid not in involucrados:
-                        involucrados.append(aid)
-                for aid in asesores_venta_ids:
-                    if aid not in involucrados:
-                        involucrados.append(aid)
-
-                if asesor.id in involucrados:
-                    precio_vta = Decimal(str(d.precio_venta_final or 0))
-                    costo_ret = Decimal(str(r.valor_retoma or 0))
-                    arreglos_val = Decimal(str(r.arreglos or 0))
-                    uneta = precio_vta - costo_ret - arreglos_val
-                    if uneta > 0:
-                        bolsa = uneta * Decimal('0.15')
-                        comision_retomas += bolsa / Decimal(str(max(1, len(involucrados))))
-
-    total_generado = comision_inventario + comision_retomas
+    comision_retomas = Decimal('0.0')
+    total_generado = comision_inventario
     # Pagos hasta este pago inclusive
     pagos_anteriores = CommissionPayment.query.filter(
         CommissionPayment.asesor_id == asesor.id,
@@ -2183,21 +2094,12 @@ def editar_asesor(id):
         flash('El nombre del asesor no puede estar vacío.', 'danger')
     else:
         try:
-            if not codigo:
-                codigo = asesor.codigo or f"ASE-{asesor.id:03d}"
-            else:
-                existente = Asesor.query.filter((Asesor.id != id) & (Asesor.codigo == codigo)).first()
-                if existente:
-                    flash(f"Acción Denegada: El código '{codigo}' ya pertenece a otro asesor.", 'danger')
-                    return redirect(url_for('admin_bp.asesores'))
-
             sal_clean = str(salario_base_raw).replace('$', '').replace('.', '').replace(',', '').strip()
             sal_num = Decimal(sal_clean) if sal_clean else Decimal('0.0')
             asesor.nombre = nombre.strip()
             asesor.salario_base = sal_num
-            asesor.codigo = codigo
             db.session.commit()
-            flash('Asesor, código único y salario base actualizados correctamente.', 'success')
+            flash('Asesor y salario base actualizados correctamente.', 'success')
         except Exception as e:
             db.session.rollback()
             flash(f'Error al actualizar el asesor: {str(e)}', 'danger')
@@ -2276,59 +2178,9 @@ def calcular_liquidacion_asesor(asesor_id, start_date, end_date, comision_fija_n
         if not asesores_venta_ids and v_mes.asesor_id:
             asesores_venta_ids = [v_mes.asesor_id]
 
-        for det in v_mes.detalles:
-            retomas_origen = []
-            if det.producto and det.producto.retoma_origen:
-                retomas_origen = det.producto.retoma_origen
-            elif det.product_id:
-                retomas_origen = Retoma.query.filter_by(producto_generado_id=det.product_id).all()
-
-            for ret_item in retomas_origen:
-                # Turno de recepción
-                asesores_recepcion_ids = []
-                venta_orig = ret_item.venta
-                shift_rec = getattr(venta_orig, "turno", None) if venta_orig else None
-                if not shift_rec and venta_orig and venta_orig.branch_id:
-                    shift_rec = CashShift.query.filter(
-                        CashShift.branch_id == venta_orig.branch_id,
-                        CashShift.fecha_apertura <= (venta_orig.fecha_venta or ret_item.fecha_registro),
-                        or_(CashShift.fecha_cierre >= (venta_orig.fecha_venta or ret_item.fecha_registro), CashShift.fecha_cierre == None)
-                    ).first()
-
-                if shift_rec:
-                    asesores_recepcion_ids = shift_rec.lista_asesores_ids
-                elif ret_item.lista_asesores_recepcion_ids:
-                    asesores_recepcion_ids = ret_item.lista_asesores_recepcion_ids
-                elif ret_item.asesor_retoma_id:
-                    asesores_recepcion_ids = [ret_item.asesor_retoma_id]
-                elif venta_orig and venta_orig.asesor_id:
-                    asesores_recepcion_ids = [venta_orig.asesor_id]
-
-                involucrados_ids = []
-                for a_id in asesores_recepcion_ids:
-                    if a_id not in involucrados_ids:
-                        involucrados_ids.append(a_id)
-                for a_id in asesores_venta_ids:
-                    if a_id not in involucrados_ids:
-                        involucrados_ids.append(a_id)
-
-                if asesor_id in involucrados_ids:
-                    precio_vta = Decimal(str(det.precio_venta_final or 0))
-                    costo_obsequios_vta = Decimal(str(getattr(v_mes, 'costo_total_obsequios', 0) or 0))
-                    costo_ret = Decimal(str(ret_item.valor_retoma or 0))
-                    arreglos_val = Decimal(str(ret_item.arreglos or 0))
-                    utilidad_neta = (precio_vta - costo_obsequios_vta) - costo_ret - arreglos_val
-
-                    if utilidad_neta > 0:
-                        bolsa_15 = utilidad_neta * Decimal('0.15')
-                        num_involucrados = max(1, len(involucrados_ids))
-                        cuota_asesor = bolsa_15 / Decimal(str(num_involucrados))
-                        comision_retomas += cuota_asesor
-                        retomas_count += 1
-
     comision_inventario = comision_inventario.quantize(Decimal('1'))
-    comision_retomas = comision_retomas.quantize(Decimal('1'))
-    total_comisiones = (comision_inventario + comision_retomas).quantize(Decimal('1'))
+    comision_retomas = Decimal('0.0')
+    total_comisiones = comision_inventario
     total_devengado = (salario_base + total_comisiones).quantize(Decimal('1'))
 
     # 3. Deducciones por Vales Aprobados en el Mes
@@ -2597,23 +2449,10 @@ def sucursales():
         tipo = request.form.get('tipo', 'tienda').strip()
         direccion = request.form.get('direccion', '').strip()
         telefono = request.form.get('telefono', '').strip()
-        nombre_comercial = request.form.get('nombre_comercial', '').strip()
-        nit = request.form.get('nit', '').strip()
-        prefijo_factura = (request.form.get('prefijo_factura', '').strip() or 'FAC').upper()
-        ultimo_consecutivo = request.form.get('ultimo_consecutivo', type=int) or 0
-        resolucion_dian = request.form.get('resolucion_dian', '').strip()
 
         # Si el usuario no especificó código, auto-generarlo automáticamente
         if not codigo:
             codigo = get_next_branch_code(tipo)
-
-        # Procesamiento y adaptación inteligente de archivo de logo adjunto
-        logo_url = None
-        if 'logo_file' in request.files:
-            logo_url = procesar_logo_sucursal(request.files['logo_file'], codigo)
-
-        if not logo_url:
-            logo_url = request.form.get('logo_url', '').strip() or None
 
         if not nombre or not codigo:
             flash("El nombre y el código de la sucursal son obligatorios.", "danger")
@@ -2630,12 +2469,6 @@ def sucursales():
                 tipo=tipo,
                 direccion=direccion or None,
                 telefono=telefono or None,
-                nombre_comercial=nombre_comercial or None,
-                nit=nit or None,
-                prefijo_factura=prefijo_factura,
-                ultimo_consecutivo=ultimo_consecutivo,
-                logo_url=logo_url or None,
-                resolucion_dian=resolucion_dian or None,
                 activa=True
             )
             db.session.add(nueva_sucursal)
@@ -2663,12 +2496,6 @@ def editar_sucursal(id):
     tipo = request.form.get('tipo', branch.tipo).strip()
     direccion = request.form.get('direccion', '').strip()
     telefono = request.form.get('telefono', '').strip()
-    nombre_comercial = request.form.get('nombre_comercial', '').strip()
-    nit = request.form.get('nit', '').strip()
-    prefijo_factura = (request.form.get('prefijo_factura', '').strip() or branch.prefijo_factura or 'FAC').upper()
-    ultimo_consecutivo = request.form.get('ultimo_consecutivo', type=int)
-    resolucion_dian = request.form.get('resolucion_dian', '').strip()
-    eliminar_logo = request.form.get('eliminar_logo') == '1'
 
     if not nombre or not codigo:
         flash("El nombre y el código son obligatorios.", "danger")
@@ -2679,29 +2506,12 @@ def editar_sucursal(id):
         flash(f"Ya existe otra sucursal con el código '{codigo}'.", "danger")
         return redirect(url_for('admin_bp.sucursales'))
 
-    # Procesamiento y adaptación de archivo de logo
-    logo_url = branch.logo_url
-    if eliminar_logo:
-        logo_url = None
-
-    if 'logo_file' in request.files:
-        nuevo_logo = procesar_logo_sucursal(request.files['logo_file'], codigo)
-        if nuevo_logo:
-            logo_url = nuevo_logo
-
     try:
         branch.nombre = nombre
         branch.codigo = codigo
         branch.tipo = tipo
         branch.direccion = direccion or None
         branch.telefono = telefono or None
-        branch.nombre_comercial = nombre_comercial or None
-        branch.nit = nit or None
-        branch.prefijo_factura = prefijo_factura
-        if ultimo_consecutivo is not None:
-            branch.ultimo_consecutivo = ultimo_consecutivo
-        branch.logo_url = logo_url
-        branch.resolucion_dian = resolucion_dian or None
         db.session.commit()
         flash(f"Sucursal '{nombre}' actualizada correctamente.", "success")
     except Exception as e:

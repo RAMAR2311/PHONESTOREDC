@@ -395,7 +395,6 @@
                     <th width="120">N° TIPO</th>
                     <th>FECHA DE COBRO</th>
                     <th>CLIENTE (NOMBRE / CÉDULA / CELULAR)</th>
-                    <th>CANAL DE VENTA</th>
                     <th>VENDEDOR / ASESOR</th>
                     <th class="text-center">VÍA DE PAGO</th>
                     <th class="text-end">IMPORTE CERRADO</th>
@@ -436,20 +435,6 @@
                             </div>
                         {% else %}
                             <span class="text-muted small">Consumidor Final</span>
-                        {% endif %}
-                    </td>
-                    <td class="align-middle">
-                        {% if venta.canal_venta %}
-                            <span class="badge bg-light text-dark border rounded-pill px-2 py-1 small">
-                                <i class="fa-solid fa-bullhorn text-primary me-1"></i>{{ venta.canal_venta }}
-                            </span>
-                        {% else %}
-                            <span class="text-muted small">N/D</span>
-                        {% endif %}
-                        {% if venta.observaciones %}
-                            <div class="small text-muted mt-1 text-truncate" style="max-width: 180px;" title="{{ venta.observaciones }}">
-                                <i class="fa-regular fa-comment-dots text-secondary me-1"></i>{{ venta.observaciones }}
-                            </div>
                         {% endif %}
                     </td>
                     <td class="align-middle fw-semibold text-brand-black">

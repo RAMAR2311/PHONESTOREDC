@@ -604,7 +604,6 @@ def dar_cambio_garantia(id):
                 branch_id=sale_branch.id,
                 numero_factura=numero_factura_generado,
                 shift_id=turno_activo.id if turno_activo else None,
-                canal_venta='Cliente Recurrente',
                 ingreso_neto_real=excedente
             )
             db.session.add(nueva_venta)

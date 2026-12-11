@@ -24,7 +24,6 @@ ENDPOINT_PERMISSION_MAP = {
     'admin_bp.registrar_pago_comision': 'rendimiento_asesores',
     'admin_bp.aprobaciones': 'aprobaciones',
     'admin_bp.auditoria': 'auditoria',
-    'arqueo_bp.auditoria_turnos': 'auditoria_turnos',
     'celulares_bp.alertas_estancados': 'alerta_equipos',
     'celulares_bp.trazabilidad': 'trazabilidad_imei',
     'retomas_bp.cuarentena': 'retomas',

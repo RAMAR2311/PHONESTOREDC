@@ -175,6 +175,37 @@ tr.totalizer-row th,
 .card,
 .card-custom {
   box-shadow: var(--shadow-surface);
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+.card-custom {
+  border-radius: 18px !important;
+  border-top: 3px solid var(--brand-primary) !important;
+}
+
+.card-custom:hover {
+  transform: translateY(-2px);
+  box-shadow: var(--shadow-surface-hover);
+}
+
+/* Rediseño Sidebar */
+.sidebar {
+  border-right: 1px solid var(--border-default) !important;
+  background-color: var(--bg-surface) !important;
+}
+
+.sidebar .nav-link {
+  border-radius: 12px !important;
+  margin: 2px 8px;
+  padding: 0.6rem 0.9rem !important;
+  transition: all 0.18s ease;
+}
+
+.sidebar .nav-link.active {
+  background: var(--sidebar-active-bg) !important;
+  color: var(--brand-primary) !important;
+  font-weight: 700 !important;
+  border-left: 3px solid var(--brand-primary);
 }
 
 .bg-light {

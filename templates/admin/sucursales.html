@@ -8,7 +8,7 @@
             <h2 class="fw-bolder m-0 text-brand-black">
                 <i class="fa-solid fa-code-branch me-2 text-primary"></i>Gestión de Sucursales &amp; Bodegas
             </h2>
-            <p class="text-muted small mb-0">Configura locales físicos, bodegas centrales, consecutivos DIAN e identidad gráfica para facturación.</p>
+            <p class="text-muted small mb-0">Configura locales físicos y bodegas centrales.</p>
         </div>
         <div class="d-flex gap-2">
             <a href="/admin/vendedores" class="btn btn-outline-secondary rounded-pill px-3 fw-bold shadow-sm">
@@ -115,60 +115,6 @@
                     </div>
                 </div>
 
-                <!-- 3. DATOS COMERCIALES & FACTURACIÓN -->
-                <div class="card p-3 mb-3 rounded-3" style="background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(226, 232, 240, 0.25);">
-                    <div class="d-flex align-items-center justify-content-between mb-2">
-                        <span class="fw-bold text-primary small text-uppercase">
-                            <i class="fa-solid fa-file-invoice me-1"></i> Facturación &amp; Logotipo
-                        </span>
-                        <span class="badge bg-secondary bg-opacity-25 text-brand-black border border-secondary border-opacity-50 small">Membrete</span>
-                    </div>
-
-                    <div class="mb-2">
-                        <label class="form-label small fw-bold text-muted mb-1">Nombre Comercial (Cabecera Factura)</label>
-                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" placeholder="Ej: PHONE STORE DC — Tecnología, Celulares y Accesorios">
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-muted mb-1">NIT / Cédula</label>
-                            <input type="text" name="nit" class="form-control form-control-sm pos-input" placeholder="901.234.567-8">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-muted mb-1">Prefijo Factura</label>
-                            <input type="text" name="prefijo_factura" class="form-control form-control-sm pos-input text-uppercase font-mono" placeholder="FAC" value="FAC" maxlength="10">
-                        </div>
-                    </div>
-
-                    <div class="row g-2 mb-2">
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-muted mb-1">Último Consecutivo</label>
-                            <input type="number" name="ultimo_consecutivo" class="form-control form-control-sm pos-input font-mono" value="0" min="0">
-                        </div>
-                        <div class="col-6">
-                            <label class="form-label small fw-bold text-muted mb-1">
-                                <i class="fa-solid fa-cloud-arrow-up text-primary me-1"></i> Adjuntar Logo
-                            </label>
-                            <input type="file" name="logo_file" id="createLogoFile" class="form-control form-control-sm pos-input" accept="image/*" onchange="previewLogoFile(this, 'createLogoPreviewBox', 'createLogoImgTag')">
-                        </div>
-                    </div>
-
-                    <!-- Previsualización Inteligente del Logo Subido -->
-                    <div id="createLogoPreviewBox" class="p-2 mt-2 bg-white rounded-3 border d-none text-center shadow-sm position-relative">
-                        <span class="badge bg-dark position-absolute top-0 end-0 m-1" style="font-size: 0.65rem;">Auto-adaptado</span>
-                        <div class="small text-muted mb-1 fw-bold" style="font-size: 0.68rem;">Vista previa de impresión en factura:</div>
-                        <img id="createLogoImgTag" src="" alt="Vista previa logo" style="max-height: 52px; max-width: 170px; width: auto; height: auto; object-fit: contain;">
-                        <button type="button" class="btn btn-sm btn-link text-danger p-0 d-block mx-auto mt-1 small" onclick="limpiarLogoFileInput('createLogoFile', 'createLogoPreviewBox', 'createLogoImgTag')">
-                            <i class="fa-solid fa-trash me-1"></i> Quitar imagen
-                        </button>
-                    </div>
-
-                    <div class="mt-2">
-                        <label class="form-label small fw-bold text-muted mb-1">Resolución DIAN / Nota Legal</label>
-                        <textarea name="resolucion_dian" class="form-control form-control-sm pos-input" rows="2" placeholder="Ej: Responsable de IVA / Documento soporte emitido bajo resolución..."></textarea>
-                    </div>
-                </div>
-
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
                     <i class="fa-solid fa-check me-1"></i> Guardar y Registrar Sede
                 </button>
@@ -215,22 +161,10 @@
                             </td>
                             <td>
                                 <div class="d-flex align-items-center gap-2">
-                                    {% if s.logo_url %}
-                                        <div class="rounded border p-1 bg-white shadow-sm d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                                            <img src="{{ s.logo_url }}" alt="Logo {{ s.nombre }}" style="max-height: 38px; max-width: 38px; width: auto; height: auto; object-fit: contain;">
-                                        </div>
-                                    {% else %}
-                                        <div class="rounded border p-1 bg-light text-muted shadow-sm d-flex align-items-center justify-content-center" style="width: 44px; height: 44px;">
-                                            <i class="fa-solid fa-store fs-5 opacity-50"></i>
-                                        </div>
-                                    {% endif %}
-                                    <div>
-                                        <div class="fw-bold text-dark fs-6">{{ s.nombre }}</div>
-                                        {% if s.nombre_comercial %}
-                                            <div class="small text-primary fw-semibold"><i class="fa-solid fa-tag me-1"></i>{{ s.nombre_comercial }}</div>
-                                        {% endif %}
-                                        <div class="small text-muted">Prefijo: <strong>{{ s.prefijo_factura or 'FAC' }}</strong> (Último consecutivo: #{{ s.ultimo_consecutivo }})</div>
+                                    <div class="rounded border p-1 bg-light text-muted shadow-sm d-flex align-items-center justify-content-center" style="width: 40px; height: 40px;">
+                                        <i class="fa-solid fa-store fs-5 opacity-75"></i>
                                     </div>
+                                    <div class="fw-bold text-dark fs-6">{{ s.nombre }}</div>
                                 </div>
                             </td>
                             <td>
@@ -248,9 +182,6 @@
                                 <div><i class="fa-solid fa-location-dot text-danger me-1"></i> {{ s.direccion or 'Sin dirección física' }}</div>
                                 {% if s.telefono %}
                                 <div><i class="fa-solid fa-phone text-success me-1"></i> {{ s.telefono }}</div>
-                                {% endif %}
-                                {% if s.nit %}
-                                <div class="text-muted"><i class="fa-solid fa-id-card me-1"></i> NIT: {{ s.nit }}</div>
                                 {% endif %}
                             </td>
                             <td class="text-center">
@@ -313,66 +244,6 @@
                                                 <div class="col-md-6">
                                                     <label class="form-label fw-bold small text-uppercase">Teléfono de Contacto</label>
                                                     <input type="text" name="telefono" class="form-control pos-input" value="{{ s.telefono or '' }}">
-                                                </div>
-                                            </div>
-
-                                            <hr class="my-3 text-muted">
-
-                                            <!-- Sección 2: Facturación e Imagen del Logo -->
-                                            <div class="card p-3 rounded-3" style="background: rgba(255, 255, 255, 0.04); border: 1px dashed rgba(226, 232, 240, 0.25);">
-                                                <h6 class="fw-bold text-primary small text-uppercase mb-3">
-                                                    <i class="fa-solid fa-file-invoice me-1"></i> Facturación &amp; Imagen Corporativa
-                                                </h6>
-
-                                                <div class="row g-3">
-                                                    <div class="col-md-6">
-                                                        <label class="form-label small fw-bold text-muted mb-1">Nombre Comercial / Marca</label>
-                                                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" value="{{ s.nombre_comercial or '' }}" placeholder="Ej: PHONE STORE DC">
-                                                    </div>
-                                                    <div class="col-md-3">
-                                                        <label class="form-label small fw-bold text-muted mb-1">NIT / Cédula</label>
-                                                        <input type="text" name="nit" class="form-control form-control-sm pos-input" value="{{ s.nit or '' }}" placeholder="901.234.567-8">
-                                                    </div>
-                                                    <div class="col-md-3">
-                                                        <label class="form-label small fw-bold text-muted mb-1">Prefijo Factura</label>
-                                                        <input type="text" name="prefijo_factura" class="form-control form-control-sm pos-input text-uppercase font-mono" value="{{ s.prefijo_factura or 'FAC' }}" maxlength="10">
-                                                    </div>
-
-                                                    <div class="col-md-4">
-                                                        <label class="form-label small fw-bold text-muted mb-1">Último Consecutivo</label>
-                                                        <input type="number" name="ultimo_consecutivo" class="form-control form-control-sm pos-input font-mono" value="{{ s.ultimo_consecutivo or 0 }}" min="0">
-                                                    </div>
-
-                                                    <div class="col-md-8">
-                                                        <label class="form-label small fw-bold text-muted mb-1">
-                                                            <i class="fa-solid fa-image me-1 text-primary"></i> Subir / Actualizar Logo
-                                                        </label>
-                                                        
-                                                        {% if s.logo_url %}
-                                                        <div class="d-flex align-items-center gap-2 mb-2 p-2 bg-light rounded border">
-                                                            <img src="{{ s.logo_url }}" alt="Logo actual" style="max-height: 38px; max-width: 90px; width: auto; height: auto; object-fit: contain;" class="bg-white p-1 rounded border">
-                                                            <div class="form-check m-0">
-                                                                <input class="form-check-input" type="checkbox" name="eliminar_logo" id="delLogo{{ s.id }}" value="1">
-                                                                <label class="form-check-label small text-danger fw-bold" for="delLogo{{ s.id }}" style="font-size: 0.75rem;">
-                                                                    Quitar este logo
-                                                                </label>
-                                                            </div>
-                                                        </div>
-                                                        {% endif %}
-
-                                                        <input type="file" name="logo_file" id="editLogoInput{{ s.id }}" class="form-control form-control-sm pos-input" accept="image/*" onchange="previewLogoFile(this, 'editLogoBox{{ s.id }}', 'editLogoImg{{ s.id }}')">
-                                                        <div class="form-text small" style="font-size: 0.7rem;">Sube cualquier imagen; el sistema la auto-adapta y recorta proporcionalmente.</div>
-
-                                                        <div id="editLogoBox{{ s.id }}" class="p-2 mt-2 bg-white rounded-3 border d-none text-center shadow-sm">
-                                                            <div class="small text-muted mb-1 fw-bold" style="font-size: 0.68rem;">Nuevo logo previsualizado:</div>
-                                                            <img id="editLogoImg{{ s.id }}" src="" alt="Vista previa nuevo logo" style="max-height: 50px; max-width: 160px; width: auto; height: auto; object-fit: contain;">
-                                                        </div>
-                                                    </div>
-
-                                                    <div class="col-12">
-                                                        <label class="form-label small fw-bold text-muted mb-1">Resolución DIAN / Texto Legal Factura</label>
-                                                        <textarea name="resolucion_dian" class="form-control form-control-sm pos-input" rows="2">{{ s.resolucion_dian or '' }}</textarea>
-                                                    </div>
                                                 </div>
                                             </div>
 
@@ -558,33 +429,6 @@ select.form-select.pos-input option {
         } catch (e) {
             console.error(e);
         }
-    }
-
-    // Previsualización interactiva de archivo de imagen subido
-    function previewLogoFile(input, boxId, imgId) {
-        const box = document.getElementById(boxId);
-        const img = document.getElementById(imgId);
-        if (!input || !box || !img) return;
-
-        if (input.files && input.files[0]) {
-            const reader = new FileReader();
-            reader.onload = function(e) {
-                img.src = e.target.result;
-                box.classList.remove('d-none');
-            };
-            reader.readAsDataURL(input.files[0]);
-        } else {
-            box.classList.add('d-none');
-        }
-    }
-
-    function limpiarLogoFileInput(inputId, boxId, imgId) {
-        const input = document.getElementById(inputId);
-        const box = document.getElementById(boxId);
-        const img = document.getElementById(imgId);
-        if (input) input.value = '';
-        if (img) img.src = '';
-        if (box) box.classList.add('d-none');
     }
 
     document.addEventListener('DOMContentLoaded', function() {

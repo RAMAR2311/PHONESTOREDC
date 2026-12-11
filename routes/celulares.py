@@ -1669,7 +1669,6 @@ def historial_ventas():
                 'precio_venta': d.precio_venta_final,
                 'metodo_pago': v.metodo_pago_display,
                 'pagos_detalle': [f"{p.metodo_pago_cliente}: ${float(p.monto or 0):,.0f}".replace(',', '.') for p in (v.pagos or [])],
-                'ok_contabilidad': getattr(d, 'ok_contabilidad', False),
                 'ok_inventario': getattr(d, 'ok_inventario', False)
             })
             
@@ -1679,15 +1678,6 @@ def historial_ventas():
                            filtro_inventario=filtro_inventario,
                            filtro_metodo=filtro_metodo,
                            q_cliente=q_cliente)
-
-@celulares_bp.route('/toggle_ok_contabilidad/<int:detail_id>', methods=['POST'])
-@login_required
-@admin_required
-def toggle_ok_contabilidad(detail_id):
-    detalle = SaleDetail.query.get_or_404(detail_id)
-    detalle.ok_contabilidad = not detalle.ok_contabilidad
-    db.session.commit()
-    return jsonify({'success': True, 'ok_contabilidad': detalle.ok_contabilidad})
 
 @celulares_bp.route('/toggle_ok_inventario/<int:detail_id>', methods=['POST'])
 @login_required
@@ -2166,7 +2156,6 @@ def trazabilidad():
                     'Sucursal': branch_venta,
                     'Precio Venta Final': f"${float(d.precio_venta_final or 0):,.0f}".replace(',', '.'),
                     'Método de Pago': v.metodo_pago_display,
-                    'OK Contabilidad': 'SÍ' if d.ok_contabilidad else 'NO',
                     'OK Inventario': 'SÍ' if d.ok_inventario else 'NO'
                 }
             })
@@ -2223,7 +2212,6 @@ def trazabilidad():
                 'Sucursal Receptor': branch_retoma,
                 'Vendedor Receptor': r.vendedor.nombre if r.vendedor else 'N/A',
                 'Estado': r.estado.upper(),
-                'OK Contabilidad': 'SÍ' if r.ok_contabilidad else 'NO',
                 'Observaciones': r.observaciones or 'Sin notas'
             }
             if not es_coordinador:

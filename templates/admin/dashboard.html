@@ -8,110 +8,56 @@
         padding-bottom: 2rem;
     }
 
-    /* ─── Tarjetas Ultra Modernas con Contornos Plateados y Destellos Metálicos ─── */
-    /* ─── Tarjetas Ultra Modernas con Contornos Plateados y Destellos Metálicos ─── */
+    /* ─── Tarjetas Modernas Bento con Acento Lateral ─── */
     .card-silver-tech {
         position: relative;
-        background: linear-gradient(165deg, #FFFFFF 0%, #F8FAFC 100%) !important;
-        border: 2px solid #CBD5E1 !important;
-        border-radius: 20px;
+        background: #FFFFFF !important;
+        border: 1px solid #E2E8F0 !important;
+        border-left: 5px solid #2563EB !important;
+        border-radius: 16px;
         overflow: hidden;
-        box-shadow: 0 10px 28px -6px rgba(15, 23, 42, 0.10), 0 0 0 1.5px rgba(203, 213, 225, 0.9), 0 0 22px rgba(148, 163, 184, 0.25) !important;
-        transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+        box-shadow: 0 2px 10px rgba(15, 23, 42, 0.04) !important;
+        transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
         display: flex;
         flex-direction: column;
         justify-content: space-between;
     }
 
-    /* Borde superior con bisel cromado reflectante plateado */
-    .card-silver-tech::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 5px;
-        background: linear-gradient(90deg, #94A3B8 0%, #FFFFFF 30%, #CBD5E1 55%, #FFFFFF 75%, #94A3B8 100%);
-        box-shadow: 0 1px 8px rgba(255, 255, 255, 0.9), 0 0 12px rgba(203, 213, 225, 0.8);
-        z-index: 4;
-    }
-
-    /* Destello plateado viajero continuo */
-    .card-silver-tech::after {
-        content: "";
-        position: absolute;
-        top: -60%;
-        left: -120%;
-        width: 50%;
-        height: 220%;
-        background: linear-gradient(
-            60deg, 
-            rgba(255, 255, 255, 0) 0%, 
-            rgba(255, 255, 255, 0.3) 35%, 
-            rgba(255, 255, 255, 0.95) 50%, 
-            rgba(203, 213, 225, 0.5) 65%, 
-            rgba(255, 255, 255, 0) 100%
-        );
-        transform: rotate(25deg);
-        pointer-events: none;
-        opacity: 0.65;
-        animation: silverSheen 6s infinite ease-in-out;
-        z-index: 3;
-    }
-
-    @keyframes silverSheen {
-        0% { left: -120%; opacity: 0.2; }
-        20% { left: 140%; opacity: 0.9; }
-        100% { left: 140%; opacity: 0; }
-    }
+    .row > [class*="col-"]:nth-child(4n+1) .card-silver-tech { border-left-color: #10B981 !important; }
+    .row > [class*="col-"]:nth-child(4n+2) .card-silver-tech { border-left-color: #2563EB !important; }
+    .row > [class*="col-"]:nth-child(4n+3) .card-silver-tech { border-left-color: #8B5CF6 !important; }
+    .row > [class*="col-"]:nth-child(4n+4) .card-silver-tech { border-left-color: #F59E0B !important; }
 
     .card-silver-tech:hover {
-        transform: translateY(-6px);
-        border-color: #94A3B8 !important;
-        box-shadow: 0 20px 40px -8px rgba(15, 23, 42, 0.18), 0 0 0 2px #94A3B8, 0 0 28px rgba(148, 163, 184, 0.45) !important;
+        transform: translateY(-3px);
+        box-shadow: 0 12px 24px -6px rgba(15, 23, 42, 0.10) !important;
     }
 
-    /* MODO OSCURO: Titanio Profundo con Contornos Plateados Cromados y Destellos */
+    /* MODO OSCURO: Bento Slate con Acento Lateral */
     .dark .card-silver-tech {
-        background: linear-gradient(165deg, #151D2F 0%, #0F172A 100%) !important;
-        border: 2px solid #475569 !important;
-        box-shadow: 0 16px 36px -8px rgba(0, 0, 0, 0.85), 0 0 0 1.5px rgba(148, 163, 184, 0.4), 0 0 24px rgba(203, 213, 225, 0.15) !important;
-    }
-
-    .dark .card-silver-tech::before {
-        background: linear-gradient(90deg, #475569 0%, #FFFFFF 25%, #CBD5E1 50%, #FFFFFF 75%, #475569 100%);
-        box-shadow: 0 1px 12px rgba(255, 255, 255, 0.8), 0 0 16px rgba(203, 213, 225, 0.5);
-    }
-
-    .dark .card-silver-tech::after {
-        background: linear-gradient(
-            60deg, 
-            rgba(255, 255, 255, 0) 0%, 
-            rgba(203, 213, 225, 0.2) 35%, 
-            rgba(255, 255, 255, 0.8) 50%, 
-            rgba(148, 163, 184, 0.3) 65%, 
-            rgba(255, 255, 255, 0) 100%
-        );
+        background: #111827 !important;
+        border: 1px solid #1F2937 !important;
+        border-left: 5px solid #3B82F6 !important;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.45) !important;
     }
 
     .dark .card-silver-tech:hover {
-        border-color: #94A3B8 !important;
-        box-shadow: 0 24px 45px -8px rgba(0, 0, 0, 0.95), 0 0 0 2px #E2E8F0, 0 0 32px rgba(226, 232, 240, 0.35) !important;
+        box-shadow: 0 14px 28px rgba(0, 0, 0, 0.65) !important;
     }
 
-    /* Iconos Circulares de las Tarjetas con Alto Contraste */
+    /* Iconos Circulares Suaves */
     .stat-icon-wrapper {
-        width: 48px;
-        height: 48px;
-        border-radius: 14px;
+        width: 44px;
+        height: 44px;
+        border-radius: 50%;
         display: inline-flex;
         align-items: center;
         justify-content: center;
-        background: #F1F5F9;
-        border: 1px solid #E2E8F0;
-        color: #0F172A;
-        font-size: 1.25rem;
-        transition: transform 0.25s ease, background 0.25s ease;
+        background: #EFF6FF;
+        border: 1px solid #DBEAFE;
+        color: #2563EB;
+        font-size: 1.15rem;
+        transition: transform 0.2s ease, background 0.2s ease;
     }
 
     .dark .stat-icon-wrapper {
@@ -181,21 +127,122 @@
         border-top-color: #1F2937 !important;
     }
 
-    /* Botones de Acción Primarios de Tarjeta (Ver Historial, Módulo Bancos) */
+    /* Botones de Acción Tipo Píldora */
     .btn-stat-action {
-        background: #0F172A !important;
-        color: #FFFFFF !important;
-        border: 1px solid #0F172A !important;
-        border-radius: 12px;
+        background: #F8FAFC !important;
+        color: #0F172A !important;
+        border: 1px solid #CBD5E1 !important;
+        border-radius: 999px;
         font-weight: 600;
-        font-size: 0.84rem;
-        padding: 0.6rem 1rem;
+        font-size: 0.82rem;
+        padding: 0.52rem 1rem;
         transition: all 0.2s ease;
         display: inline-flex;
         align-items: center;
         justify-content: center;
         gap: 0.5rem;
         text-decoration: none;
+    }
+
+    /* ─── Nuevas Formas Dashboard: Hero Banners + Compact Tiles ─── */
+    .hero-kpi-card {
+        border-radius: 22px;
+        padding: 1.5rem 1.75rem;
+        color: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .hero-kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 32px -6px rgba(15, 23, 42, 0.22);
+    }
+    .hero-kpi-blue {
+        background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 60%, #0EA5E9 100%);
+    }
+    .hero-kpi-emerald {
+        background: linear-gradient(135deg, #064E3B 0%, #059669 60%, #10B981 100%);
+    }
+    .hero-kpi-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #FFFFFF;
+        flex-shrink: 0;
+    }
+    .hero-kpi-btn {
+        background: #FFFFFF;
+        color: #0F172A;
+        border-radius: 999px;
+        padding: 0.5rem 1.15rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transition: transform 0.18s ease, background 0.18s ease;
+        white-space: nowrap;
+    }
+    .hero-kpi-btn:hover {
+        background: #F1F5F9;
+        color: #0F172A;
+        transform: scale(1.03);
+    }
+
+    .compact-kpi-tile {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 18px;
+        padding: 1.15rem 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        text-decoration: none;
+        color: inherit;
+    }
+    .compact-kpi-tile:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.10);
+        border-color: #CBD5E1;
+        color: inherit;
+    }
+    .compact-kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+    .compact-kpi-arrow {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #F1F5F9;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .compact-kpi-tile:hover .compact-kpi-arrow {
+        background: #2563EB;
+        color: #FFFFFF;
+        transform: translateX(3px);
     }
 
     .btn-stat-action:hover {
@@ -230,6 +277,107 @@
         justify-content: center;
         gap: 0.5rem;
         text-decoration: none;
+    }
+
+    /* ─── Nuevas Formas Dashboard: Hero Banners + Compact Tiles ─── */
+    .hero-kpi-card {
+        border-radius: 22px;
+        padding: 1.5rem 1.75rem;
+        color: #FFFFFF;
+        position: relative;
+        overflow: hidden;
+        box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.14);
+        transition: transform 0.22s ease, box-shadow 0.22s ease;
+    }
+    .hero-kpi-card:hover {
+        transform: translateY(-3px);
+        box-shadow: 0 16px 32px -6px rgba(15, 23, 42, 0.22);
+    }
+    .hero-kpi-blue {
+        background: linear-gradient(135deg, #1E3A8A 0%, #2563EB 60%, #0EA5E9 100%);
+    }
+    .hero-kpi-emerald {
+        background: linear-gradient(135deg, #064E3B 0%, #059669 60%, #10B981 100%);
+    }
+    .hero-kpi-icon {
+        width: 56px;
+        height: 56px;
+        border-radius: 18px;
+        background: rgba(255, 255, 255, 0.16);
+        backdrop-filter: blur(6px);
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.5rem;
+        color: #FFFFFF;
+        flex-shrink: 0;
+    }
+    .hero-kpi-btn {
+        background: #FFFFFF;
+        color: #0F172A;
+        border-radius: 999px;
+        padding: 0.5rem 1.15rem;
+        font-size: 0.82rem;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.45rem;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.12);
+        transition: transform 0.18s ease, background 0.18s ease;
+        white-space: nowrap;
+    }
+    .hero-kpi-btn:hover {
+        background: #F1F5F9;
+        color: #0F172A;
+        transform: scale(1.03);
+    }
+
+    .compact-kpi-tile {
+        background: #FFFFFF;
+        border: 1px solid #E2E8F0;
+        border-radius: 18px;
+        padding: 1.15rem 1.25rem;
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+        box-shadow: 0 2px 8px rgba(15, 23, 42, 0.03);
+        transition: transform 0.18s ease, box-shadow 0.18s ease, border-color 0.18s ease;
+        text-decoration: none;
+        color: inherit;
+    }
+    .compact-kpi-tile:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 10px 22px -6px rgba(15, 23, 42, 0.10);
+        border-color: #CBD5E1;
+        color: inherit;
+    }
+    .compact-kpi-icon {
+        width: 48px;
+        height: 48px;
+        border-radius: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.2rem;
+        flex-shrink: 0;
+    }
+    .compact-kpi-arrow {
+        width: 36px;
+        height: 36px;
+        border-radius: 50%;
+        background: #F1F5F9;
+        color: #475569;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        flex-shrink: 0;
+        transition: background 0.18s ease, color 0.18s ease, transform 0.18s ease;
+    }
+    .compact-kpi-tile:hover .compact-kpi-arrow {
+        background: #2563EB;
+        color: #FFFFFF;
+        transform: translateX(3px);
     }
 
     .btn-stat-outline:hover {
@@ -579,12 +727,6 @@
                     </div>
                 </div>
             </div>
-
-            <div class="d-flex align-items-center gap-2">
-                <a href="{{ url_for('arqueo_bp.auditoria_turnos') }}" class="btn btn-sm btn-outline-secondary rounded-pill px-3 py-1 fw-bold" style="font-size: 0.78rem;">
-                    <i class="fa-solid fa-clipboard-list me-1"></i> Auditoría Completa
-                </a>
-            </div>
         </div>
 
         <!-- Chips / Tarjetas Horizontales de Cada Sucursal Afectada -->
@@ -625,257 +767,150 @@
     </div>
     {% endif %}
 
-    <!-- ─── Grilla Principal de Tarjetas (Fila de 4 Columnas) ─── -->
-    <div class="row g-3 mb-4">
-        
-        <!-- 1. Tarjeta: Ingresos Totales por Ventas -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
+    <!-- ─── Fila 1: Tarjetas Hero Horizontales (Ventas y Bancos) ─── -->
+    <div class="row g-3 mb-3">
+        <div class="col-12 col-lg-6">
+            <div class="hero-kpi-card hero-kpi-blue h-100 d-flex flex-column justify-content-between gap-3">
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="hero-kpi-icon">
                             <i class="fa-solid fa-sack-dollar"></i>
                         </div>
-                        <span class="badge-periodo">{{ texto_periodo }}</span>
+                        <div>
+                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                                Ventas Totales • {{ texto_periodo }}
+                            </div>
+                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 2.1rem; letter-spacing: -0.02em;">
+                                ${{ (total_ventas)|cop }}
+                            </h2>
+                        </div>
                     </div>
-                    <div class="card-cat-title">
-                        Ventas Totales
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        ${{ (total_ventas)|cop }}
-                    </h2>
-                    <p class="card-subtext mb-0 d-flex align-items-center gap-1">
-                        <i class="fa-solid fa-receipt" style="color: var(--brand-secondary);"></i>
-                        <span><strong>{{ conteo_ventas }}</strong> ventas registradas</span>
-                    </p>
-                </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('sales_bp.historial') }}" class="btn-stat-action w-100">
-                        <i class="fa-solid fa-receipt" style="font-size: 0.75rem;"></i>
-                        <span>Ver Historial Ventas</span>
+                    <a href="{{ url_for('sales_bp.historial') }}" class="hero-kpi-btn">
+                        <span>Ver Historial</span>
+                        <i class="fa-solid fa-arrow-right"></i>
                     </a>
+                </div>
+                <div class="d-flex align-items-center gap-2 pt-2 border-top border-white border-opacity-25 small opacity-90">
+                    <i class="fa-solid fa-receipt"></i>
+                    <span><strong>{{ conteo_ventas }}</strong> ventas registradas en el período</span>
                 </div>
             </div>
         </div>
 
-        <!-- 2. Tarjeta: Bancos & Medios Digitales (NUEVA) -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
+        <div class="col-12 col-lg-6">
+            <div class="hero-kpi-card hero-kpi-emerald h-100 d-flex flex-column justify-content-between gap-3">
+                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="hero-kpi-icon">
                             <i class="fa-solid fa-building-columns"></i>
                         </div>
-                        <span class="card-status-badge">
-                            DIGITAL
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Bancos (Recaudo Período)
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        ${{ (recaudo_bancos_periodo)|cop }}
-                    </h2>
-                    <p class="card-subtext mb-0 d-flex align-items-center gap-1">
-                        <i class="fa-solid fa-wallet" style="color: var(--brand-secondary);"></i>
-                        <span>Saldo Total Cuentas: <strong>${{ (saldo_bancos_total)|cop }}</strong></span>
-                    </p>
-                </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('bancos_bp.index') }}" class="btn-stat-action w-100">
-                        <i class="fa-solid fa-arrow-right-arrow-left" style="font-size: 0.75rem;"></i>
-                        <span>Módulo de Bancos</span>
-                    </a>
-                </div>
-            </div>
-        </div>
-
-        <!-- 3. Tarjeta: Catálogo de Productos & Inventario -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
-                            <i class="fa-solid fa-mobile-screen-button"></i>
+                        <div>
+                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                                Bancos (Recaudo Período)
+                            </div>
+                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 2.1rem; letter-spacing: -0.02em;">
+                                ${{ (recaudo_bancos_periodo)|cop }}
+                            </h2>
                         </div>
-                        <span class="card-status-badge">
-                            STOCK
-                        </span>
                     </div>
-                    <div class="card-cat-title">
-                        Inventario en Catálogo
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        {{ total_productos }} <span style="font-size: 1rem; font-weight: 500; color: var(--brand-secondary);">SKUs</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Celulares con IMEI y accesorios en tienda.
-                    </p>
-                </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('celulares_bp.inventario') }}" class="btn-stat-outline w-100">
-                        <i class="fa-solid fa-boxes-stacked" style="font-size: 0.75rem;"></i>
-                        <span>Ver Inventario Celulares</span>
+                    <a href="{{ url_for('bancos_bp.index') }}" class="hero-kpi-btn">
+                        <span>Ir a Bancos</span>
+                        <i class="fa-solid fa-arrow-right"></i>
                     </a>
+                </div>
+                <div class="d-flex align-items-center gap-2 pt-2 border-top border-white border-opacity-25 small opacity-90">
+                    <i class="fa-solid fa-wallet"></i>
+                    <span>Saldo Total Cuentas: <strong>${{ (saldo_bancos_total)|cop }}</strong></span>
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- 4. Tarjeta: Alertas de Equipos Estancados -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper" style="color: #EF4444; border-color: rgba(239, 68, 68, 0.25); background: rgba(239, 68, 68, 0.1);">
-                            <i class="fa-solid fa-clock-rotate-left"></i>
-                        </div>
-                        <span class="card-status-badge" style="background: rgba(239, 68, 68, 0.12); color: #EF4444; border-color: rgba(239, 68, 68, 0.3);">
-                            ROTACIÓN
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Equipos Estancados
-                    </div>
-                    <h2 class="fw-bold font-mono my-2 text-danger" style="font-size: 1.85rem; letter-spacing: -0.02em;">
-                        {{ equipos_estancados_count }} <span style="font-size: 1rem; font-weight: 500; color: #EF4444;">en alerta</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Celulares con más de {{ meses_alerta_estancados or 3 }} meses sin venderse.
-                    </p>
+    <!-- ─── Fila 2: Tiles Compactos Horizontales (3 Columnas) ─── -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('celulares_bp.inventario') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #EEF2FF; color: #4F46E5;">
+                    <i class="fa-solid fa-mobile-screen-button"></i>
                 </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('celulares_bp.alertas_estancados') }}" class="btn-stat-outline w-100 text-danger" style="border-color: rgba(239, 68, 68, 0.3) !important;">
-                        <i class="fa-solid fa-triangle-exclamation" style="font-size: 0.75rem;"></i>
-                        <span>Gestionar Alertas</span>
-                    </a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Inventario en Catálogo</div>
+                    <div class="fw-bold font-mono fs-4 text-dark">{{ total_productos }} <span class="fs-6 fw-normal text-primary">SKUs</span></div>
+                    <div class="small text-muted text-truncate">Celulares con IMEI y accesorios</div>
                 </div>
-            </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
         </div>
 
-        <!-- 5. Tarjeta: Maneos de Mercancía -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
-                            <i class="fa-solid fa-handshake"></i>
-                        </div>
-                        <span class="card-status-badge">
-                            PRÉSTAMOS
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Maneos Activos
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        {{ maneos_activos }} <span style="font-size: 1rem; font-weight: 500; color: var(--brand-secondary);">docs</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Equipos prestados entre tiendas o locales.
-                    </p>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('celulares_bp.alertas_estancados') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #FEF2F2; color: #EF4444;">
+                    <i class="fa-solid fa-clock-rotate-left"></i>
                 </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('admin_bp.maneos') }}" class="btn-stat-outline w-100">
-                        <i class="fa-solid fa-eye" style="font-size: 0.75rem;"></i>
-                        <span>Gestionar Maneos</span>
-                    </a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Equipos Estancados</div>
+                    <div class="fw-bold font-mono fs-4 text-danger">{{ equipos_estancados_count }} <span class="fs-6 fw-normal">en alerta</span></div>
+                    <div class="small text-muted text-truncate">Más de {{ meses_alerta_estancados or 3 }} meses sin venderse</div>
                 </div>
-            </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
         </div>
 
-        <!-- 6. Tarjeta: Directorio Proveedores -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
-                            <i class="fa-solid fa-truck-fast"></i>
-                        </div>
-                        <span class="card-status-badge">
-                            PROVEEDORES
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Cuentas Proveedores
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        {{ proveedores_activos }} <span style="font-size: 1rem; font-weight: 500; color: var(--brand-secondary);">aliados</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Créditos, consignaciones y compras.
-                    </p>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('admin_bp.maneos') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #ECFEFF; color: #0891B2;">
+                    <i class="fa-solid fa-handshake"></i>
                 </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('providers_bp.list_providers') }}" class="btn-stat-outline w-100">
-                        <i class="fa-solid fa-address-book" style="font-size: 0.75rem;"></i>
-                        <span>Directorio Proveedores</span>
-                    </a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Maneos Activos</div>
+                    <div class="fw-bold font-mono fs-4 text-dark">{{ maneos_activos }} <span class="fs-6 fw-normal text-info">docs</span></div>
+                    <div class="small text-muted text-truncate">Equipos prestados entre locales</div>
                 </div>
-            </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
         </div>
 
-        <!-- 7. Tarjeta: Garantías & Servicio Técnico -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
-                            <i class="fa-solid fa-shield-halved"></i>
-                        </div>
-                        <span class="card-status-badge">
-                            SOPORTE
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Garantías Pendientes
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        {{ garantias_pendientes }} <span style="font-size: 1rem; font-weight: 500; color: var(--brand-secondary);">casos</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Dispositivos en proceso de revisión técnica.
-                    </p>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('providers_bp.list_providers') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #FFFBEB; color: #D97706;">
+                    <i class="fa-solid fa-truck-fast"></i>
                 </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('warranties_bp.index') }}" class="btn-stat-outline w-100">
-                        <i class="fa-solid fa-screwdriver-wrench" style="font-size: 0.75rem;"></i>
-                        <span>Panel Garantías</span>
-                    </a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Cuentas Proveedores</div>
+                    <div class="fw-bold font-mono fs-4 text-dark">{{ proveedores_activos }} <span class="fs-6 fw-normal text-warning">aliados</span></div>
+                    <div class="small text-muted text-truncate">Créditos, consignaciones y compras</div>
                 </div>
-            </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
         </div>
 
-        <!-- 8. Tarjeta: Aprobaciones de Precios -->
-        <div class="col-12 col-sm-6 col-xl-3">
-            <div class="card-silver-tech h-100 p-4">
-                <div>
-                    <div class="d-flex justify-content-between align-items-start mb-3">
-                        <div class="stat-icon-wrapper">
-                            <i class="fa-solid fa-tags"></i>
-                        </div>
-                        <span class="card-status-badge">
-                            PRECIOS
-                        </span>
-                    </div>
-                    <div class="card-cat-title">
-                        Aprobaciones Pendientes
-                    </div>
-                    <h2 class="fw-bold font-mono my-2" style="font-size: 1.85rem; color: var(--text-primary); letter-spacing: -0.02em;">
-                        {{ aprobaciones_pendientes }} <span style="font-size: 1rem; font-weight: 500; color: var(--brand-secondary);">solicitudes</span>
-                    </h2>
-                    <p class="card-subtext mb-0">
-                        Precios especiales solicitados por cajeros.
-                    </p>
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('warranties_bp.index') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #F5F3FF; color: #7C3AED;">
+                    <i class="fa-solid fa-shield-halved"></i>
                 </div>
-                <div class="card-divider">
-                    <a href="{{ url_for('admin_bp.aprobaciones') }}" class="btn-stat-outline w-100">
-                        <i class="fa-solid fa-check-double" style="font-size: 0.75rem;"></i>
-                        <span>Autorizar Precios</span>
-                    </a>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Garantías Pendientes</div>
+                    <div class="fw-bold font-mono fs-4 text-dark">{{ garantias_pendientes }} <span class="fs-6 fw-normal" style="color: #7C3AED;">casos</span></div>
+                    <div class="small text-muted text-truncate">Dispositivos en revisión técnica</div>
                 </div>
-            </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
         </div>
 
+        <div class="col-12 col-md-6 col-xl-4">
+            <a href="{{ url_for('admin_bp.aprobaciones') }}" class="compact-kpi-tile h-100">
+                <div class="compact-kpi-icon" style="background: #FDF2F8; color: #DB2777;">
+                    <i class="fa-solid fa-tags"></i>
+                </div>
+                <div class="flex-grow-1 min-w-0">
+                    <div class="text-uppercase fw-bold text-muted" style="font-size: 0.68rem; letter-spacing: 0.06em;">Aprobaciones Pendientes</div>
+                    <div class="fw-bold font-mono fs-4 text-dark">{{ aprobaciones_pendientes }} <span class="fs-6 fw-normal" style="color: #DB2777;">solicitudes</span></div>
+                    <div class="small text-muted text-truncate">Precios especiales por cajeros</div>
+                </div>
+                <div class="compact-kpi-arrow"><i class="fa-solid fa-chevron-right"></i></div>
+            </a>
+        </div>
     </div>
 
     <!-- ─── SECCIÓN: TRASLADOS DEL DÍA & FLUJO EN TIEMPO REAL (FASE 4) ─── -->
@@ -1119,8 +1154,8 @@
         </div>
     </div>
 
-    {% if (not active_branch_obj and comparativa_sucursales) or comparativa_canales %}
-    <!-- ─── Resumen Comparativo por Sucursal / Canal de Venta ─── -->
+    {% if not active_branch_obj and comparativa_sucursales %}
+    <!-- ─── Resumen Comparativo por Sucursal ─── -->
     <div class="row mb-4">
         <div class="col-12">
             <div class="card card-custom border-0 shadow-sm rounded-4 overflow-hidden">
@@ -1130,25 +1165,14 @@
                             <i class="fa-solid fa-code-compare me-1"></i> MULTI-SEDE
                         </span>
                         <h5 id="tituloComparativaCard" class="fw-bold m-0 text-dark">
-                            {{ 'Rendimiento Comparativo por Sucursal' if (not active_branch_obj and comparativa_sucursales) else 'Rendimiento por Canal de Venta' }}
+                            Rendimiento Comparativo por Sucursal
                         </h5>
                         <p id="subtituloComparativaCard" class="text-muted small m-0">
-                            {{ 'Ventas, transacciones y gastos por sede física en el período actual.' if (not active_branch_obj and comparativa_sucursales) else 'Número de ventas y total recaudado por cada canal de venta en el período actual.' }}
+                            Ventas, transacciones y gastos por sede física en el período actual.
                         </p>
-                    </div>
-                    <div class="d-flex align-items-center gap-2">
-                        {% if not active_branch_obj and comparativa_sucursales %}
-                        <button type="button" id="btnVerPorCanal" class="btn btn-sm btn-dark rounded-pill px-3 fw-bold shadow-sm" onclick="mostrarVistaComparativa('canales')">
-                            <i class="fa-solid fa-chart-pie me-1 text-warning"></i> Ver por Canal de Venta
-                        </button>
-                        <button type="button" id="btnVolverSucursal" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold shadow-sm d-none" onclick="mostrarVistaComparativa('sucursales')">
-                            <i class="fa-solid fa-arrow-left me-1 text-primary"></i> Volver a Rendimiento por Sede
-                        </button>
-                        {% endif %}
                     </div>
                 </div>
 
-                {% if not active_branch_obj and comparativa_sucursales %}
                 <div id="vistaTablaSucursales" class="table-responsive p-0">
                     <table class="table table-hover align-middle m-0">
                         <thead class="bg-light">
@@ -1186,86 +1210,9 @@
                         </tbody>
                     </table>
                 </div>
-                {% endif %}
-
-                <div id="vistaTablaCanales" class="table-responsive p-0 {{ 'd-none' if (not active_branch_obj and comparativa_sucursales) else '' }}">
-                    <table class="table table-hover align-middle m-0">
-                        <thead class="bg-light">
-                            <tr>
-                                <th class="ps-4">CANAL DE VENTA</th>
-                                <th class="text-center">NÚMERO DE VENTAS (#)</th>
-                                <th class="text-center">PARTICIPACIÓN</th>
-                                <th class="text-end pe-4">TOTAL VENTAS POR CANAL</th>
-                            </tr>
-                        </thead>
-                        <tbody>
-                            {% set ns = namespace(total_cnt=0, total_monto=0.0) %}
-                            {% for cc in comparativa_canales %}
-                                {% set ns.total_cnt = ns.total_cnt + cc.conteo_ventas %}
-                                {% set ns.total_monto = ns.total_monto + cc.ventas_total %}
-                            {% endfor %}
-                            {% for cc in comparativa_canales %}
-                            {% set pct = ((cc.ventas_total / ns.total_monto) * 100) if ns.total_monto > 0 else 0 %}
-                            <tr>
-                                <td class="ps-4 fw-bold text-dark">
-                                    <span class="badge bg-{{ cc.color }} bg-opacity-10 text-{{ 'dark' if cc.color == 'warning' else cc.color }} border border-{{ cc.color }} rounded-pill px-2 py-1 me-2">
-                                        <i class="fa-solid {{ cc.icono }}"></i>
-                                    </span>
-                                    {{ cc.canal }}
-                                </td>
-                                <td class="text-center fw-bold fs-6">{{ cc.conteo_ventas }}</td>
-                                <td class="text-center">
-                                    <span class="badge bg-light text-dark border rounded-pill px-3 py-1 fw-semibold">
-                                        {{ '%.1f'|format(pct) }}%
-                                    </span>
-                                </td>
-                                <td class="text-end pe-4 fw-bolder text-success fs-6">${{ cc.ventas_total | cop }}</td>
-                            </tr>
-                            {% endfor %}
-                        </tbody>
-                        <tfoot class="bg-light border-top">
-                            <tr>
-                                <td class="ps-4 fw-bolder text-dark">TOTAL CONSOLIDADO</td>
-                                <td class="text-center fw-bolder text-dark">{{ ns.total_cnt }}</td>
-                                <td class="text-center"><span class="badge bg-dark text-white rounded-pill px-3 py-1">100%</span></td>
-                                <td class="text-end pe-4 fw-bolder text-primary fs-5">${{ ns.total_monto | cop }}</td>
-                            </tr>
-                        </tfoot>
-                    </table>
-                </div>
             </div>
         </div>
     </div>
-    <script>
-    function mostrarVistaComparativa(modo) {
-        const tablaSuc = document.getElementById('vistaTablaSucursales');
-        const tablaCan = document.getElementById('vistaTablaCanales');
-        const btnCanal = document.getElementById('btnVerPorCanal');
-        const btnVolver = document.getElementById('btnVolverSucursal');
-        const titulo = document.getElementById('tituloComparativaCard');
-        const subtitulo = document.getElementById('subtituloComparativaCard');
-        const badge = document.getElementById('badgeComparativaModo');
-        if (!tablaSuc || !tablaCan) return;
-
-        if (modo === 'sucursales') {
-            tablaCan.classList.add('d-none');
-            tablaSuc.classList.remove('d-none');
-            if (btnCanal) btnCanal.classList.remove('d-none');
-            if (btnVolver) btnVolver.classList.add('d-none');
-            if (titulo) titulo.textContent = 'Rendimiento Comparativo por Sucursal';
-            if (subtitulo) subtitulo.textContent = 'Ventas, transacciones y gastos por sede física en el período actual.';
-            if (badge) badge.innerHTML = '<i class="fa-solid fa-code-compare me-1"></i> MULTI-SEDE';
-        } else {
-            tablaSuc.classList.add('d-none');
-            tablaCan.classList.remove('d-none');
-            if (btnCanal) btnCanal.classList.add('d-none');
-            if (btnVolver) btnVolver.classList.remove('d-none');
-            if (titulo) titulo.textContent = 'Rendimiento Comparativo por Canal de Venta';
-            if (subtitulo) subtitulo.textContent = 'Número de ventas y total recaudado por cada canal de venta en el período actual.';
-            if (badge) badge.innerHTML = '<i class="fa-solid fa-bullhorn me-1"></i> CANALES DE VENTA';
-        }
-    }
-    </script>
     {% endif %}
 
 </div>

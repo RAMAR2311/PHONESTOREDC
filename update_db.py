@@ -9,8 +9,6 @@ def run_migrations():
             ("sales.provider_id", "ALTER TABLE sales ADD COLUMN provider_id INTEGER REFERENCES providers(id) ON DELETE SET NULL;"),
             ("sales.asesor_id", "ALTER TABLE sales ADD COLUMN asesor_id INTEGER REFERENCES asesores(id) ON DELETE SET NULL;"),
             ("retomas.arreglos", "ALTER TABLE retomas ADD COLUMN arreglos NUMERIC(10, 2) DEFAULT 0.0;"),
-            ("retomas.ok_contabilidad", "ALTER TABLE retomas ADD COLUMN ok_contabilidad BOOLEAN DEFAULT FALSE;"),
-            ("sale_details.ok_contabilidad", "ALTER TABLE sale_details ADD COLUMN ok_contabilidad BOOLEAN DEFAULT FALSE;"),
             ("sale_details.ok_inventario", "ALTER TABLE sale_details ADD COLUMN ok_inventario BOOLEAN DEFAULT FALSE;"),
             ("arqueo_caja.efectivo_fisico", "ALTER TABLE arqueo_caja ADD COLUMN efectivo_fisico NUMERIC(14, 2) DEFAULT 0.0;"),
             ("arqueo_caja.diferencia", "ALTER TABLE arqueo_caja ADD COLUMN diferencia NUMERIC(14, 2) DEFAULT 0.0;"),

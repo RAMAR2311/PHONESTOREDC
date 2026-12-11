@@ -12,13 +12,30 @@
                 <p class="text-muted small">
                     Inicia el turno operativo registrando la base de efectivo y los asesores presentes.
                 </p>
+                {% if sucursal %}
                 <div class="badge bg-light text-dark border px-3 py-2 rounded-pill fs-6 mt-1">
                     <i class="fa-solid fa-store text-primary me-2"></i><strong>Sucursal:</strong> {{ sucursal.nombre }} [{{ sucursal.codigo }}]
                 </div>
+                {% endif %}
             </div>
 
             <form method="POST" action="{{ url_for('arqueo_bp.abrir_turno') }}" id="formAbrirTurno">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                {% if sucursal %}
+                <input type="hidden" name="branch_id" value="{{ sucursal.id }}"/>
+                {% else %}
+                <div class="mb-4">
+                    <label class="form-label fw-bold text-dark fs-6">
+                        <i class="fa-solid fa-store text-primary me-2"></i>Selecciona la Sucursal / Turno a Abrir <span class="text-danger">*</span>
+                    </label>
+                    <select name="branch_id" class="form-select form-select-lg shadow-sm rounded-3" required onchange="if(this.value) window.location.href='{{ url_for('arqueo_bp.abrir_turno') }}?branch_id=' + this.value;">
+                        <option value="" selected disabled>-- Escoge la tienda para abrir turno --</option>
+                        {% for s in sucursales_tienda %}
+                        <option value="{{ s.id }}">{{ s.nombre }} ({{ s.codigo }})</option>
+                        {% endfor %}
+                    </select>
+                </div>
+                {% endif %}
 
                 <!-- Base Inicial de Efectivo -->
                 <div class="mb-4">
@@ -67,17 +84,6 @@
                                             <i class="fa-solid fa-user-Check text-primary me-1"></i> {{ a.nombre }}
                                         </label>
                                     </div>
-                                    <div id="box_codigo_{{ a.id }}" class="mt-2 d-none">
-                                        <div class="input-group input-group-sm">
-                                            <span class="input-group-text bg-dark text-warning border-0"><i class="fa-solid fa-key"></i></span>
-                                            <input type="password"
-                                                   name="codigo_asesor_{{ a.id }}"
-                                                   id="codigo_asesor_{{ a.id }}"
-                                                   class="form-control"
-                                                   placeholder="Código personal de {{ a.nombre }}"
-                                                   autocomplete="off">
-                                        </div>
-                                    </div>
                                 </div>
                             </div>
                             {% endfor %}
@@ -86,7 +92,7 @@
                         <p class="text-muted small m-0 text-center py-3">No hay asesores comerciales registrados en el sistema.</p>
                         {% endif %}
                     </div>
-                    <div class="form-text small text-muted">Selecciona cada asesor en turno e ingresa su código personal para confirmar su presencia.</div>
+                    <div class="form-text small text-muted">Selecciona cada asesor presente en este turno.</div>
                 </div>
 
                 <!-- Notas Opcionales de Apertura -->
@@ -126,19 +132,8 @@ function updateCount() {
     const allChecks = document.querySelectorAll('.asesor-check');
     let selectedCount = 0;
     allChecks.forEach(cb => {
-        const aId = cb.getAttribute('data-asesor-id');
-        const box = document.getElementById('box_codigo_' + aId);
-        const inp = document.getElementById('codigo_asesor_' + aId);
         if (cb.checked) {
             selectedCount++;
-            if (box) box.classList.remove('d-none');
-            if (inp) inp.required = true;
-        } else {
-            if (box) box.classList.add('d-none');
-            if (inp) {
-                inp.required = false;
-                inp.value = '';
-            }
         }
     });
     const badge = document.getElementById('asesores_count');

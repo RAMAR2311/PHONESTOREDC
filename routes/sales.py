@@ -61,14 +61,6 @@ def procesar_venta():
     metodo_pago_legacy = data.get('metodo_pago', 'efectivo')  # Retrocompatibilidad
     asesor_id = data.get('asesor_id')
     provider_id = data.get('provider_id')
-    
-    # Validación obligatoria de Canal de Venta
-    canal_venta = (data.get('canal_venta') or '').strip()
-    opciones_validas_canal = ['Punto físico', 'Redes sociales', 'Referido', 'Cliente Recurrente']
-    if not canal_venta or canal_venta not in opciones_validas_canal:
-        return jsonify({
-            'error': "El campo 'Canal de Venta' es obligatorio. Debe seleccionar una de las 4 opciones requeridas: Punto físico, Redes sociales, Referido o Cliente Recurrente."
-        }), 400
 
     if not items:
         return jsonify({'error': 'No se enviaron productos para la venta'}), 400
@@ -249,9 +241,7 @@ def procesar_venta():
             sucursal=sale_branch_nombre,
             branch_id=sale_branch_id,
             numero_factura=numero_factura_generado,
-            shift_id=turno_activo.id if turno_activo else None,
-            canal_venta=canal_venta,
-            observaciones=(data.get('observaciones') or '').strip() or None
+            shift_id=turno_activo.id if turno_activo else None
         )
         db.session.add(nueva_venta)
         db.session.flush()
@@ -688,23 +678,49 @@ def procesar_venta():
             if producto_activo:
                 raise ValueError(f"El IMEI '{imei1_val}' pertenece a un equipo disponible en el inventario activo ({producto_activo.nombre}).")
 
+            from routes.retomas import _calcular_hash_contrato
+            cliente_req_pos = data.get('cliente') if isinstance(data.get('cliente'), dict) else {}
+            v_nombre = (r_item.get('vendedor_nombre') or cliente_req_pos.get('nombre') or 'Cliente').strip()
+            v_doc = (r_item.get('vendedor_documento') or cliente_req_pos.get('documento') or '').strip() or None
+            v_tel = (r_item.get('vendedor_telefono') or cliente_req_pos.get('telefono') or '').strip() or None
+            v_dir = (r_item.get('direccion') or cliente_req_pos.get('direccion') or '').strip() or None
+            v_email = (r_item.get('correo') or cliente_req_pos.get('email') or '').strip() or None
+            imei_verif = bool(r_item.get('imei_verificado'))
+
             retoma_registro = Retoma(
                 sale_id=nueva_venta.id,
                 branch_id=sale_branch_id,
                 modelo=modelo_val,
                 marca=r_item.get('marca', '').strip(),
-                proveedor='Cliente',
+                proveedor=v_nombre,
                 valor_retoma=v_retoma,
                 imei1=imei1_val,
                 imei2=r_item.get('imei2', '').strip(),
+                serial=(r_item.get('serial') or '').strip() or None,
                 color=r_item.get('color', '').strip(),
                 bateria=r_item.get('bateria', '').strip(),
                 memoria=r_item.get('memoria', '').strip(),
+                modalidad_pago=(r_item.get('modalidad_pago') or 'Retoma / Parte de pago').strip(),
                 observaciones=r_item.get('observaciones', '').strip(),
+                vendedor_nombre=v_nombre,
+                vendedor_tipo_doc=(r_item.get('vendedor_tipo_doc') or 'CC').strip(),
+                vendedor_documento=v_doc,
+                vendedor_telefono=v_tel,
+                lugar_expedicion_doc=(r_item.get('lugar_expedicion_doc') or '').strip() or None,
+                direccion=v_dir,
+                correo=v_email,
+                imei_verificado=imei_verif,
+                fecha_consulta_imei=obtener_hora_bogota() if imei_verif else None,
+                evidencia_imei_path=(r_item.get('evidencia_imei_path') or '').strip() or None,
+                cedula_frente_path=(r_item.get('cedula_frente_path') or '').strip() or None,
+                cedula_reverso_path=(r_item.get('cedula_reverso_path') or '').strip() or None,
+                firma_vendedor=(r_item.get('firma_vendedor') or '').strip() or None,
                 vendedor_id=current_user.id,
                 asesor_retoma_id=asesor_id
             )
             db.session.add(retoma_registro)
+            db.session.flush()
+            retoma_registro.contrato_hash_sha256 = _calcular_hash_contrato(retoma_registro)
 
         cliente_data = data.get('cliente')
         if cliente_data and isinstance(cliente_data, dict) and (cliente_data.get('nombre') or '').strip():
@@ -1218,8 +1234,7 @@ def exportar_excel():
         ticket_str = f"#{v.id:05d}"
         fecha_str = v.fecha_venta.strftime('%Y-%m-%d %H:%M') if v.fecha_venta else ''
         vendedor_str = v.vendedor.nombre if v.vendedor else 'N/A'
-        asesor_str = f"{v.asesor.nombre} ({v.asesor.codigo})" if (v.asesor and v.asesor.codigo) else (v.asesor.nombre if v.asesor else 'N/A')
-        canal_str = v.canal_venta or 'N/D'
+        asesor_str = v.asesor.nombre if v.asesor else 'N/A'
         sucursal_str = v.sucursal or 'PRINCIPAL'
         metodo_pago_str = v.metodo_pago_display
         retomas_valor_total = sum(Decimal(str(r.valor_retoma or 0)) for r in v.retomas_asociadas)
@@ -1236,7 +1251,6 @@ def exportar_excel():
             filas.append({
                 'Ticket': ticket_str,
                 'Fecha': fecha_str,
-                'Canal de Venta': canal_str,
                 'Vendedor': vendedor_str,
                 'Asesor': asesor_str,
                 'Sucursal': sucursal_str,
@@ -1297,7 +1311,6 @@ def exportar_excel():
             filas.append({
                 'Ticket': ticket_str,
                 'Fecha': fecha_str,
-                'Canal de Venta': canal_str,
                 'Vendedor': vendedor_str,
                 'Asesor': asesor_str,
                 'Sucursal': sucursal_str,

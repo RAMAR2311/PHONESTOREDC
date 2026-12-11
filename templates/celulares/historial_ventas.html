@@ -85,7 +85,6 @@
                         <th>Método Pago</th>
                         <th class="text-end">Precio Venta</th>
                         {% if current_user.rol in ['admin', 'coordinador'] %}
-                        <th class="text-center">OK Contab.</th>
                         <th class="text-center">OK Invent.</th>
                         {% endif %}
                         <th class="text-center pe-3">Acciones</th>
@@ -139,20 +138,6 @@
                         {% if current_user.rol in ['admin', 'coordinador'] %}
                         <td class="text-center">
                             <button type="button" 
-                                    class="btn btn-sm {% if v.ok_contabilidad %}btn-success text-white fw-bold{% else %}btn-outline-secondary text-muted{% endif %} rounded-pill px-2 py-1 shadow-sm"
-                                    style="font-size: 0.75rem;"
-                                    data-detail-id="{{ v.id_detalle }}"
-                                    onclick="toggleOkContabCelular(this)"
-                                    title="Haz clic para cambiar estado OK Contabilidad">
-                                {% if v.ok_contabilidad %}
-                                    <i class="fa-solid fa-circle-check me-1"></i> OK
-                                {% else %}
-                                    <i class="fa-regular fa-circle me-1"></i> Pendiente
-                                {% endif %}
-                            </button>
-                        </td>
-                        <td class="text-center">
-                            <button type="button" 
                                     class="btn btn-sm {% if v.ok_inventario %}btn-info text-dark fw-bold{% else %}btn-outline-secondary text-muted{% endif %} rounded-pill px-2 py-1 shadow-sm"
                                     style="font-size: 0.75rem;"
                                     data-detail-id="{{ v.id_detalle }}"
@@ -188,34 +173,6 @@
 </div>
 
 <script>
-function toggleOkContabCelular(btnEl) {
-    const detailId = btnEl.dataset.detailId;
-    const csrfToken = "{{ csrf_token() }}";
-    btnEl.disabled = true;
-    fetch(`/celulares/toggle_ok_contabilidad/${detailId}`, {
-        method: 'POST',
-        headers: {
-            'Content-Type': 'application/json',
-            'X-CSRFToken': csrfToken,
-            'X-Requested-With': 'XMLHttpRequest'
-        }
-    })
-    .then(res => res.json())
-    .then(data => {
-        btnEl.disabled = false;
-        if (data.success) {
-            if (data.ok_contabilidad) {
-                btnEl.className = 'btn btn-sm btn-success text-white fw-bold rounded-pill px-2 py-1 shadow-sm';
-                btnEl.innerHTML = '<i class="fa-solid fa-circle-check me-1"></i> OK';
-            } else {
-                btnEl.className = 'btn btn-sm btn-outline-secondary text-muted rounded-pill px-2 py-1';
-                btnEl.innerHTML = '<i class="fa-regular fa-circle me-1"></i> Pendiente';
-            }
-        }
-    })
-    .catch(err => { btnEl.disabled = false; console.error(err); });
-}
-
 function toggleOkInventCelular(btnEl) {
     const detailId = btnEl.dataset.detailId;
     const csrfToken = "{{ csrf_token() }}";

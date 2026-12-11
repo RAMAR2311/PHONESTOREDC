@@ -27,14 +27,6 @@ with app.app_context():
             conn.execute(db.text("ALTER TABLE arqueo_caja ADD COLUMN observacion_diferencia TEXT"))
             print("  + Agregada columna 'observacion_diferencia' a tabla arqueo_caja")
             
-        if 'ok_contabilidad' not in columns_retomas:
-            conn.execute(db.text("ALTER TABLE retomas ADD COLUMN ok_contabilidad BOOLEAN DEFAULT FALSE"))
-            print("  + Agregada columna 'ok_contabilidad' a tabla retomas")
-
-        if 'ok_contabilidad' not in columns_sale_details:
-            conn.execute(db.text("ALTER TABLE sale_details ADD COLUMN ok_contabilidad BOOLEAN DEFAULT FALSE"))
-            print("  + Agregada columna 'ok_contabilidad' a tabla sale_details")
-            
         if 'ok_inventario' not in columns_sale_details:
             conn.execute(db.text("ALTER TABLE sale_details ADD COLUMN ok_inventario BOOLEAN DEFAULT FALSE"))
             print("  + Agregada columna 'ok_inventario' a tabla sale_details")

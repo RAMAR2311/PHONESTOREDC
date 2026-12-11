@@ -333,12 +333,6 @@ def solicitar():
         flash('El asesor seleccionado no existe o no se encuentra activo.', 'danger')
         return redirect(url_for('vales_bp.index'))
 
-    codigo_ingresado = (request.form.get('codigo_asesor') or '').strip().upper()
-    codigo_esperado = (asesor.codigo or f"ASE-{asesor.id:03d}").strip().upper()
-    if not codigo_ingresado or codigo_ingresado != codigo_esperado:
-        flash(f"El código personal ingresado para el asesor '{asesor.nombre}' es incorrecto.", 'danger')
-        return redirect(url_for('vales_bp.index'))
-
     try:
         monto_clean = str(monto_raw).replace('$', '').replace('.', '').replace(',', '').strip()
         monto = Decimal(monto_clean)
