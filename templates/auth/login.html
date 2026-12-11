@@ -1,538 +1,234 @@
-{% extends "base.html" %}
-
-{% block title %}Iniciar Sesión — PHONE STORE DC{% endblock %}
-
-{% block content %}
-<style>
-    /* Estructura Dual White Canvas (#FFFFFF) + Dark Mode (#0B0F19) — PHONE STORE DC */
-    body {
-        background-color: var(--bg-canvas) !important;
-        background-image: none !important;
-        min-height: 100vh;
-        overflow-x: hidden;
-    }
-
-    .navbar-custom {
-        display: none !important;
-    }
-
-    .login-theme-float {
-        position: fixed;
-        top: 1.25rem;
-        right: 1.25rem;
-        z-index: 1050;
-    }
-
-    .login-container-wrapper {
-        min-height: 92vh;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        padding: 2.5rem 1.25rem;
-    }
-
-    /* Tarjeta Principal Dual */
-    .login-master-card {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-default);
-        border-radius: 24px;
-        box-shadow: 0 20px 45px -12px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.04);
-        overflow: hidden;
-        width: 100%;
-        max-width: 880px;
-        position: relative;
-    }
-
-    .dark .login-master-card {
-        background: var(--bg-surface) !important;
-        border-color: var(--border-default) !important;
-        box-shadow: 0 24px 55px -12px rgba(0, 0, 0, 0.72);
-    }
-
-    /* Barra superior decorativa de 4px con var(--brand-gradient) */
-    .login-master-card::before {
-        content: "";
-        position: absolute;
-        top: 0;
-        left: 0;
-        right: 0;
-        height: 4px;
-        background: var(--brand-gradient);
-        z-index: 10;
-    }
-
-    /* Panel Izquierdo */
-    .brand-side-panel {
-        background: var(--bg-subtle);
-        border-right: 1px solid var(--border-default);
-        position: relative;
-        display: flex;
-        flex-direction: column;
-        justify-content: space-between;
-        padding: 3.25rem 2.75rem;
-    }
-
-    .system-status-chip {
-        display: inline-flex;
-        align-items: center;
-        gap: 7px;
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        font-size: 0.68rem;
-        font-weight: 600;
-        text-transform: uppercase;
-        letter-spacing: 0.12em;
-        color: var(--text-secondary);
-        background: var(--bg-surface);
-        padding: 6px 14px;
-        border-radius: 9999px;
-        border: 1px solid var(--border-default);
-    }
-
-    .pulse-indicator {
-        width: 7px;
-        height: 7px;
-        background-color: #10B981;
-        border-radius: 50%;
-        box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2);
-    }
-
-    /* Contenedor Adaptable del Logo Maestro PHONE STORE DC */
-    .brand-logo-frame {
-        background: var(--bg-surface);
-        border: 1px solid var(--border-default);
-        border-radius: 18px;
-        padding: 1.25rem 1.5rem;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        margin: 1.5rem 0 1.4rem 0;
-        width: 100%;
-        max-width: 300px;
-        box-shadow: 0 6px 20px rgba(15, 23, 42, 0.05);
-    }
-
-    .dark .brand-logo-frame {
-        background: var(--bg-canvas);
-        border-color: var(--border-default);
-        box-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
-    }
-
-    .brand-logo-frame img {
-        width: 100%;
-        height: auto;
-        max-height: 125px;
-        object-fit: contain;
-    }
-
-    .brand-logo-frame .logo-dark { display: none; }
-    .brand-logo-frame .logo-light { display: block; }
-    .dark .brand-logo-frame .logo-dark { display: block; }
-    .dark .brand-logo-frame .logo-light { display: none; }
-
-    .brand-descriptor-pill {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        font-weight: 600;
-        font-size: 0.68rem;
-        text-transform: uppercase;
-        letter-spacing: 0.15em;
-        color: var(--brand-primary);
-        margin-bottom: 0.5rem;
-        display: block;
-    }
-
-    .brand-headline {
-        font-family: 'Barlow Condensed', 'Inter', sans-serif;
-        font-weight: 700;
-        text-transform: uppercase;
-        font-size: 1.75rem;
-        line-height: 1.08;
-        letter-spacing: 0.03em;
-        color: var(--brand-anchor);
-        margin-bottom: 0.6rem;
-    }
-
-    /* Features */
-    .feature-item {
-        display: flex;
-        align-items: center;
-        gap: 0.85rem;
-        padding: 0.72rem 0.95rem;
-        background: var(--bg-surface);
-        border: 1px solid var(--border-default);
-        border-radius: 12px;
-        margin-bottom: 0.7rem;
-        font-size: 0.84rem;
-        font-weight: 500;
-        color: var(--text-primary);
-        transition: all 0.2s ease;
-    }
-
-    .feature-item:hover {
-        border-color: var(--brand-primary);
-        transform: translateX(3px);
-    }
-
-    .feature-icon-badge {
-        width: 32px;
-        height: 32px;
-        border-radius: 8px;
-        background: var(--sidebar-active-bg);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        color: var(--brand-primary);
-        font-size: 0.85rem;
-        flex-shrink: 0;
-    }
-
-    /* Panel Derecho: Formulario */
-    .form-side-panel {
-        padding: 3.25rem 3rem;
-        background: var(--bg-surface);
-        display: flex;
-        flex-direction: column;
-        justify-content: center;
-    }
-
-    .form-section-tag {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        font-size: 0.70rem;
-        font-weight: 600;
-        letter-spacing: 0.15em;
-        text-transform: uppercase;
-        color: var(--text-secondary);
-    }
-
-    .form-title {
-        font-family: 'Barlow Condensed', 'Inter', sans-serif;
-        font-size: 2.15rem;
-        font-weight: 700;
-        text-transform: uppercase;
-        letter-spacing: 0.03em;
-        color: var(--brand-anchor);
-        margin-bottom: 0.3rem;
-    }
-
-    .form-subtitle {
-        font-size: 0.88rem;
-        color: var(--text-secondary);
-        margin-bottom: 1.85rem;
-    }
-
-    .input-label {
-        font-family: 'Plus Jakarta Sans', 'Inter', sans-serif;
-        font-size: 0.72rem;
-        font-weight: 600;
-        color: var(--text-secondary);
-        letter-spacing: 0.12em;
-        text-transform: uppercase;
-        margin-bottom: 0.45rem;
-    }
-
-    .login-input-group {
-        border: 1.5px solid var(--border-default);
-        border-radius: 14px;
-        background: var(--bg-subtle);
-        transition: all 0.2s ease;
-        overflow: hidden;
-    }
-
-    .login-input-group:focus-within {
-        background: var(--bg-surface);
-        border-color: var(--border-focus);
-        box-shadow: 0 0 0 3px var(--ring-focus);
-    }
-
-    .login-input-group .input-group-text {
-        background: transparent !important;
-        border: none !important;
-        color: var(--text-secondary) !important;
-        padding-left: 1.15rem;
-        padding-right: 0.85rem;
-    }
-
-    .login-input-group:focus-within .input-group-text {
-        color: var(--brand-primary) !important;
-    }
-
-    .login-input-group .form-control {
-        background: transparent !important;
-        border: none !important;
-        box-shadow: none !important;
-        color: var(--text-primary) !important;
-        font-size: 0.95rem;
-        font-weight: 500;
-        padding: 0.85rem 1rem 0.85rem 0.2rem;
-    }
-
-    .login-input-group .form-control::placeholder {
-        color: var(--text-secondary);
-        opacity: 0.7;
-        font-weight: 400;
-    }
-
-    .login-input-group .form-control:-webkit-autofill,
-    .login-input-group .form-control:-webkit-autofill:hover,
-    .login-input-group .form-control:-webkit-autofill:focus {
-        -webkit-box-shadow: 0 0 0 1000px #F8FAFC inset !important;
-        -webkit-text-fill-color: #121212 !important;
-        transition: background-color 5000s ease-in-out 0s;
-    }
-
-    .dark .login-input-group .form-control:-webkit-autofill,
-    .dark .login-input-group .form-control:-webkit-autofill:hover,
-    .dark .login-input-group .form-control:-webkit-autofill:focus {
-        -webkit-box-shadow: 0 0 0 1000px #1F2937 inset !important;
-        -webkit-text-fill-color: #F8FAFC !important;
-    }
-
-    .btn-toggle-eye {
-        background: transparent !important;
-        border: none !important;
-        color: var(--text-secondary) !important;
-        padding-right: 1.15rem;
-        transition: color 0.15s ease;
-    }
-
-    .btn-toggle-eye:hover {
-        color: var(--brand-primary) !important;
-    }
-
-    /* Botón CTA Principal en var(--brand-primary) con Contraste WCAG AA/AAA */
-    .btn-login-main {
-        background-color: var(--brand-primary) !important;
-        color: #FFFFFF !important;
-        font-family: 'Inter', sans-serif;
-        font-weight: 700;
-        font-size: 0.92rem;
-        letter-spacing: 0.06em;
-        border: 1.5px solid var(--brand-primary) !important;
-        border-radius: 14px;
-        padding: 0.92rem 1.5rem;
-        transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        gap: 0.6rem;
-        width: 100%;
-        box-shadow: 0 6px 18px rgba(37, 99, 235, 0.25);
-        margin-top: 1rem;
-    }
-
-    .btn-login-main:hover {
-        background-color: var(--brand-primary-hover) !important;
-        border-color: var(--brand-primary-hover) !important;
-        transform: translateY(-2px);
-        box-shadow: 0 10px 24px rgba(37, 99, 235, 0.35);
-        color: #FFFFFF !important;
-    }
-
-    .dark .btn-login-main:hover {
-        color: #0B0F19 !important;
-    }
-
-    .btn-login-main:active {
-        transform: translateY(0);
-    }
-
-    @media (max-width: 991.98px) {
-        .brand-side-panel {
-            padding: 2.5rem 2rem;
-            border-right: none;
-            border-bottom: 1px solid var(--border-default);
-            text-align: center;
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Iniciar Sesión — PHONE STORE DC</title>
+    <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=17">
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+    <style>
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+            min-height: 100vh;
+            margin: 0;
+            display: flex;
             align-items: center;
+            justify-content: center;
+            padding: 20px;
+            background: radial-gradient(circle at 15% 20%, #DBEAFE 0%, transparent 45%),
+                        radial-gradient(circle at 85% 80%, #E0F2FE 0%, transparent 45%),
+                        #F8FAFC;
+            color: #0F172A;
         }
-        .form-side-panel {
-            padding: 2.5rem 2rem;
+        .login-shell {
+            width: 100%;
+            max-width: 430px;
+            background: #FFFFFF;
+            border-radius: 26px;
+            border: 1px solid #E2E8F0;
+            box-shadow: 0 24px 48px -12px rgba(15, 23, 42, 0.14);
+            overflow: hidden;
         }
-    }
-</style>
-
-<!-- Botón flotante para alternar Light / Dark desde el Login -->
-<div class="login-theme-float">
-    <button type="button" id="loginThemeToggle" class="btn-theme-toggle" title="Cambiar Tema Claro / Oscuro" aria-label="Cambiar Tema Claro / Oscuro">
-        <i class="fa-solid fa-moon" id="loginThemeIcon"></i>
-    </button>
-</div>
-
-<div class="login-container-wrapper">
-    <div class="login-master-card">
-        <div class="row g-0">
-            <!-- Columna Izquierda: Identidad PHONE STORE DC -->
-            <div class="col-lg-5 brand-side-panel">
-                <div class="position-relative">
-                    <div class="mb-2">
-                        <span class="system-status-chip">
-                            <span class="pulse-indicator"></span> SISTEMA ACTIVO &bull; POS
-                        </span>
-                    </div>
-
-                    <!-- Logo Maestro Oficial PHONE STORE DC (Adaptable Light / Dark) -->
-                    <div class="brand-logo-frame">
-                        <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC — Tecnología, Celulares y Accesorios" class="logo-light">
-                        <img src="{{ url_for('static', filename='img/phonestoredc_logo_dark.png') }}?v=17" alt="PHONE STORE DC — Tecnología, Celulares y Accesorios" class="logo-dark">
-                    </div>
-
-                    <span class="brand-descriptor-pill">TECNOLOGÍA, CELULARES Y ACCESORIOS</span>
-                    <h2 class="brand-headline">
-                        Gestión Comercial <br class="d-none d-lg-block">&amp; Control POS
-                    </h2>
-                    <p class="mb-4 small" style="line-height: 1.55; color: var(--text-secondary);">
-                        Control integral de inventarios con seriales IMEI, ventas multisede y arqueos de caja en tiempo real.
-                    </p>
-
-                    <!-- Features -->
-                    <div class="d-none d-md-block">
-                        <div class="feature-item">
-                            <div class="feature-icon-badge">
-                                <i class="fa-solid fa-barcode"></i>
-                            </div>
-                            <span>Inventario por IMEIs y Seriales</span>
-                        </div>
-                        <div class="feature-item">
-                            <div class="feature-icon-badge">
-                                <i class="fa-solid fa-receipt"></i>
-                            </div>
-                            <span>Punto de Venta y Facturación</span>
-                        </div>
-                    </div>
-                </div>
-
-                <!-- Footer inferior -->
-                <div class="mt-4 pt-3 border-top d-flex align-items-center justify-content-between small" style="border-color: var(--border-default) !important; color: var(--text-secondary);">
-                    <span class="font-mono" style="font-size: 0.72rem;">PHONE STORE DC</span>
-                    <span style="font-size: 0.72rem;"><i class="fa-solid fa-shield-halved me-1"></i> Conexión Segura</span>
-                </div>
+        .login-banner {
+            background: linear-gradient(135deg, #0F172A 0%, #1E3A8A 65%, #2563EB 100%);
+            padding: 28px 28px 24px;
+            text-align: center;
+            color: #FFFFFF;
+        }
+        .login-logo-pill {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #FFFFFF;
+            padding: 10px 18px;
+            border-radius: 16px;
+            box-shadow: 0 8px 20px rgba(0, 0, 0, 0.2);
+            margin-bottom: 14px;
+        }
+        .login-logo-pill img {
+            height: 44px;
+            width: auto;
+            object-fit: contain;
+        }
+        .login-banner h1 {
+            font-size: 1.2rem;
+            font-weight: 800;
+            letter-spacing: -0.01em;
+            margin: 0;
+        }
+        .login-banner p {
+            font-size: 0.78rem;
+            opacity: 0.8;
+            margin: 4px 0 0 0;
+        }
+        .login-body {
+            padding: 28px;
+        }
+        .input-label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: #475569;
+            margin-bottom: 6px;
+        }
+        .login-field {
+            display: flex;
+            align-items: center;
+            background: #F8FAFC;
+            border: 1.5px solid #E2E8F0;
+            border-radius: 14px;
+            padding: 4px 12px;
+            transition: border-color 0.2s ease, box-shadow 0.2s ease, background 0.2s ease;
+        }
+        .login-field:focus-within {
+            background: #FFFFFF;
+            border-color: #2563EB;
+            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+        }
+        .login-field i.field-ico {
+            color: #64748B;
+            margin-right: 10px;
+            font-size: 0.95rem;
+        }
+        .login-field input {
+            border: none;
+            background: transparent;
+            box-shadow: none !important;
+            padding: 9px 4px;
+            font-size: 0.92rem;
+            color: #0F172A;
+            width: 100%;
+            outline: none;
+        }
+        .btn-eye {
+            border: none;
+            background: transparent;
+            color: #64748B;
+            padding: 4px 6px;
+            cursor: pointer;
+        }
+        .btn-eye:hover { color: #0F172A; }
+        .btn-submit {
+            width: 100%;
+            border: none;
+            border-radius: 999px;
+            padding: 13px 20px;
+            font-weight: 700;
+            font-size: 0.92rem;
+            letter-spacing: 0.03em;
+            color: #FFFFFF;
+            background: linear-gradient(135deg, #2563EB 0%, #1D4ED8 100%);
+            box-shadow: 0 10px 20px -6px rgba(37, 99, 235, 0.45);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 8px;
+            transition: transform 0.18s ease, box-shadow 0.18s ease;
+        }
+        .btn-submit:hover {
+            transform: translateY(-1px);
+            box-shadow: 0 14px 24px -6px rgba(37, 99, 235, 0.55);
+        }
+        .login-footer {
+            margin-top: 20px;
+            padding-top: 14px;
+            border-top: 1px solid #F1F5F9;
+            text-align: center;
+            font-size: 0.74rem;
+            color: #64748B;
+        }
+    </style>
+</head>
+<body>
+    <div class="login-shell">
+        <div class="login-banner">
+            <div class="login-logo-pill">
+                <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC">
             </div>
+            <h1>PHONE STORE DC</h1>
+            <p>Tecnología, Celulares y Accesorios</p>
+        </div>
 
-            <!-- Columna Derecha: Formulario de Autenticación -->
-            <div class="col-lg-7 form-side-panel">
-                <div>
-                    <span class="form-section-tag">Acceso Autorizado</span>
-                    <h1 class="form-title mt-1">Iniciar Sesión</h1>
-                    <p class="form-subtitle">Ingresa tus credenciales para acceder a la plataforma de PHONE STORE DC.</p>
-                </div>
-
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div class="mb-3">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-2" role="alert">
-                                <i class="fa-solid {{ 'fa-circle-check text-success' if category == 'success' else 'fa-circle-exclamation text-danger' }}"></i>
-                                <span class="flex-grow-1">{{ message }}</span>
-                                <button type="button" class="btn-close shadow-none p-2" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.65rem;"></button>
-                            </div>
-                        {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
-
-                <form method="POST" action="/auth/login">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-
-                    <!-- Correo -->
+        <div class="login-body">
+            {% with messages = get_flashed_messages(with_categories=true) %}
+                {% if messages %}
                     <div class="mb-3">
-                        <label class="form-label input-label">Correo Electrónico</label>
-                        <div class="input-group login-input-group">
-                            <span class="input-group-text">
-                                <i class="fa-regular fa-envelope"></i>
-                            </span>
-                            <input type="email"
-                                   class="form-control"
-                                   name="email"
-                                   required
-                                   autofocus
-                                   placeholder="admin@phonestoredc.com"
-                                   autocomplete="email">
+                    {% for category, message in messages %}
+                        <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-2" role="alert">
+                            <i class="fa-solid {{ 'fa-circle-check text-success' if category == 'success' else 'fa-circle-exclamation text-danger' }}"></i>
+                            <span class="flex-grow-1">{{ message }}</span>
+                            <button type="button" class="btn-close shadow-none p-2" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.65rem;"></button>
                         </div>
+                    {% endfor %}
                     </div>
+                {% endif %}
+            {% endwith %}
 
-                    <!-- Contraseña -->
-                    <div class="mb-4">
-                        <label class="form-label input-label">Contraseña</label>
-                        <div class="input-group login-input-group">
-                            <span class="input-group-text">
-                                <i class="fa-solid fa-lock"></i>
-                            </span>
-                            <input type="password"
-                                   class="form-control"
-                                   id="loginPassword"
-                                   name="password"
-                                   required
-                                   placeholder="••••••••••••"
-                                   autocomplete="current-password">
-                            <button class="btn btn-toggle-eye"
-                                    type="button"
-                                    id="togglePassword"
-                                    title="Mostrar u ocultar contraseña">
-                                <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
-                            </button>
-                        </div>
+            <form method="POST" action="/auth/login">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+
+                <div class="mb-3">
+                    <label class="form-label input-label">Correo Electrónico</label>
+                    <div class="login-field">
+                        <i class="fa-regular fa-envelope field-ico"></i>
+                        <input type="email"
+                               name="email"
+                               required
+                               autofocus
+                               placeholder="admin@phonestoredc.com"
+                               autocomplete="email">
                     </div>
-
-                    <!-- Botón de Envío -->
-                    <button type="submit" class="btn btn-login-main">
-                        <span>ENTRAR AL SISTEMA</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                </form>
-
-                <div class="mt-4 pt-3 border-top text-center" style="border-color: var(--border-default) !important;">
-                    <p class="small mb-0" style="font-size: 0.76rem; color: var(--text-secondary);">
-                        <i class="fa-solid fa-circle-info me-1"></i> PHONE STORE DC &bull; Tecnología, Celulares y Accesorios.
-                    </p>
                 </div>
+
+                <div class="mb-4">
+                    <label class="form-label input-label">Contraseña</label>
+                    <div class="login-field">
+                        <i class="fa-solid fa-lock field-ico"></i>
+                        <input type="password"
+                               id="loginPassword"
+                               name="password"
+                               required
+                               placeholder="••••••••••••"
+                               autocomplete="current-password">
+                        <button class="btn-eye" type="button" id="togglePassword" title="Mostrar u ocultar contraseña">
+                            <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+                        </button>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn-submit">
+                    <span>Ingresar al Sistema</span>
+                    <i class="fa-solid fa-arrow-right"></i>
+                </button>
+            </form>
+
+            <div class="login-footer">
+                <i class="fa-solid fa-shield-halved text-primary me-1"></i> Acceso seguro &bull; PHONE STORE DC
             </div>
         </div>
     </div>
-</div>
 
-<script>
-    // Visibilidad de contraseña
-    const toggleBtn = document.getElementById('togglePassword');
-    const pwdInput = document.getElementById('loginPassword');
-    const toggleIcon = document.getElementById('togglePasswordIcon');
-
-    if (toggleBtn && pwdInput && toggleIcon) {
-        toggleBtn.addEventListener('click', function () {
-            const isPassword = pwdInput.getAttribute('type') === 'password';
-            pwdInput.setAttribute('type', isPassword ? 'text' : 'password');
-            toggleIcon.classList.toggle('fa-eye', !isPassword);
-            toggleIcon.classList.toggle('fa-eye-slash', isPassword);
-        });
-    }
-
-    // Selector de tema Claro / Oscuro en Login sincronizado con phonestoredc_theme
-    (function () {
-        const btn = document.getElementById('loginThemeToggle');
-        const icon = document.getElementById('loginThemeIcon');
-        const metaTheme = document.getElementById('metaThemeColor');
-
-        function syncLoginThemeUI() {
-            const isDark = document.documentElement.classList.contains('dark');
-            if (icon) {
-                icon.classList.toggle('fa-sun', isDark);
-                icon.classList.toggle('fa-moon', !isDark);
-                icon.style.color = isDark ? '#F59E0B' : '';
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+        (function() {
+            const toggleBtn = document.getElementById('togglePassword');
+            const pwdInput = document.getElementById('loginPassword');
+            const toggleIcon = document.getElementById('togglePasswordIcon');
+            if (toggleBtn && pwdInput && toggleIcon) {
+                toggleBtn.addEventListener('click', function() {
+                    const isHidden = pwdInput.type === 'password';
+                    pwdInput.type = isHidden ? 'text' : 'password';
+                    toggleIcon.classList.toggle('fa-eye', !isHidden);
+                    toggleIcon.classList.toggle('fa-eye-slash', isHidden);
+                });
             }
-            if (metaTheme) {
-                metaTheme.setAttribute('content', isDark ? '#0B0F19' : '#FFFFFF');
-            }
-        }
-
-        syncLoginThemeUI();
-        if (btn) {
-            btn.addEventListener('click', function () {
-                const nextIsDark = !document.documentElement.classList.contains('dark');
-                document.documentElement.classList.toggle('dark', nextIsDark);
-                document.documentElement.setAttribute('data-bs-theme', nextIsDark ? 'dark' : 'light');
-                try {
-                    localStorage.setItem('phonestoredc_theme', nextIsDark ? 'dark' : 'light');
-                } catch (e) {}
-                syncLoginThemeUI();
-            });
-        }
-    })();
-</script>
-{% endblock %}
+        })();
+    </script>
+</body>
+</html>
