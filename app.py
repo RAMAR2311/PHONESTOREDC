@@ -616,6 +616,7 @@ def create_app():
             "ALTER TABLE sale_payments ADD COLUMN provider_id INTEGER REFERENCES providers(id) ON DELETE SET NULL;",
             "ALTER TABLE sale_payments ADD COLUMN comprobante VARCHAR(255);",
             "ALTER TABLE provider_payments ADD COLUMN comprobante VARCHAR(255);",
+            "ALTER TABLE asesores ADD COLUMN codigo VARCHAR(50);",
             "ALTER TABLE vales ADD COLUMN comprobante VARCHAR(255);",
             "ALTER TABLE arqueo_caja ADD COLUMN shift_id INTEGER REFERENCES cash_shifts(id) ON DELETE SET NULL;",
             "ALTER TABLE arqueo_caja ADD COLUMN tiene_obsequio BOOLEAN DEFAULT FALSE;",

@@ -348,6 +348,7 @@ class User(UserMixin, db.Model):
     __tablename__ = 'users'
     
     id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(50), unique=True, nullable=True, index=True)
     nombre = db.Column(db.String(100), nullable=False)
     email = db.Column(db.String(120), unique=True, nullable=False, index=True)
     telefono = db.Column(db.String(20)) # Nuevo Campo de Contacto (Nullable por Defecto)
@@ -1323,6 +1324,7 @@ class PriceApproval(db.Model):
 class Asesor(db.Model):
     __tablename__ = 'asesores'
     id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(50), unique=True, nullable=True, index=True)
     nombre = db.Column(db.String(100), nullable=False)
     salario_base = db.Column(db.Numeric(14, 2), default=0.0, nullable=False)
     activo = db.Column(db.Boolean, default=True, nullable=False)

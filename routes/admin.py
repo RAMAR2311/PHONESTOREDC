@@ -2007,6 +2007,21 @@ def recibo_comision(payment_id):
     )
 
 
+def get_next_asesor_code():
+    from models import Asesor
+    usados = set()
+    for a in Asesor.query.all():
+        cod = (a.codigo or '').strip().upper()
+        if cod.startswith('NOV-'):
+            part = cod.replace('NOV-', '').strip()
+            if part.isdigit():
+                usados.add(int(part))
+    n = 1
+    while n in usados:
+        n += 1
+    return f"NOV-{n:03d}"
+
+
 @admin_bp.route('/asesores', methods=['GET', 'POST'])
 @login_required
 @admin_required
@@ -2015,24 +2030,43 @@ def asesores():
     if request.method == 'POST':
         nombre = request.form.get('nombre')
         salario_base_raw = request.form.get('salario_base', '0')
+        codigo = request.form.get('codigo', '').strip().upper()
         
         if not nombre or not nombre.strip():
             flash('Acción Denegada: El nombre del asesor no puede estar vacío.', 'danger')
         else:
             try:
+                if not codigo:
+                    codigo = get_next_asesor_code()
+                elif Asesor.query.filter_by(codigo=codigo).first():
+                    flash(f"Acción Denegada: El código '{codigo}' ya está asignado a otro asesor.", 'danger')
+                    return redirect(url_for('admin_bp.asesores'))
+
                 sal_clean = str(salario_base_raw).replace('$', '').replace('.', '').replace(',', '').strip()
                 sal_num = Decimal(sal_clean) if sal_clean else Decimal('0.0')
-                nuevo_asesor = Asesor(nombre=nombre.strip(), salario_base=sal_num, activo=True)
+                nuevo_asesor = Asesor(codigo=codigo, nombre=nombre.strip(), salario_base=sal_num, activo=True)
                 db.session.add(nuevo_asesor)
                 db.session.commit()
-                flash(f"¡Asesor '{nombre.strip()}' registrado exitosamente con salario base de ${sal_num:,.0f}!", "success")
+                flash(f"¡Asesor '{nombre.strip()}' [{codigo}] registrado exitosamente con salario base de ${sal_num:,.0f}!", "success")
             except Exception as e:
                 db.session.rollback()
                 flash(f'Ocurrió un error al registrar el asesor: {str(e)}', 'danger')
         return redirect(url_for('admin_bp.asesores'))
         
     lista_asesores = Asesor.query.order_by(Asesor.nombre).all()
-    return render_template('admin/asesores.html', asesores=lista_asesores)
+    cambios = False
+    for a in lista_asesores:
+        if not a.codigo:
+            a.codigo = get_next_asesor_code()
+            db.session.flush()
+            cambios = True
+    if cambios:
+        try:
+            db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    return render_template('admin/asesores.html', asesores=lista_asesores, next_codigo=get_next_asesor_code())
 
 
 @admin_bp.route('/asesores/<int:id>/editar', methods=['POST'])
@@ -2049,12 +2083,21 @@ def editar_asesor(id):
         flash('El nombre del asesor no puede estar vacío.', 'danger')
     else:
         try:
+            if not codigo:
+                codigo = asesor.codigo or get_next_asesor_code()
+            else:
+                existente = Asesor.query.filter((Asesor.id != id) & (Asesor.codigo == codigo)).first()
+                if existente:
+                    flash(f"Acción Denegada: El código '{codigo}' ya pertenece a otro asesor.", 'danger')
+                    return redirect(url_for('admin_bp.asesores'))
+
             sal_clean = str(salario_base_raw).replace('$', '').replace('.', '').replace(',', '').strip()
             sal_num = Decimal(sal_clean) if sal_clean else Decimal('0.0')
             asesor.nombre = nombre.strip()
             asesor.salario_base = sal_num
+            asesor.codigo = codigo
             db.session.commit()
-            flash('Asesor y salario base actualizados correctamente.', 'success')
+            flash('Asesor, código y salario base actualizados correctamente.', 'success')
         except Exception as e:
             db.session.rollback()
             flash(f'Error al actualizar el asesor: {str(e)}', 'danger')
