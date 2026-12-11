@@ -1482,6 +1482,9 @@
                             <a class="sidebar-sublink" href="/inventory">
                                 <i class="fa-solid fa-box-open me-2" style="width: 16px;"></i> Inventario Accesorios
                             </a>
+                            <a class="sidebar-sublink" href="{{ url_for('inventory_bp.activos') }}">
+                                <i class="fa-solid fa-couch me-2" style="width: 16px;"></i> Activos Fijos
+                            </a>
                             <a class="sidebar-sublink" href="{{ url_for('externos_bp.inventario') }}">
                                 <i class="fa-solid fa-truck-ramp-box me-2" style="width: 16px;"></i> Celulares Externos
                             </a>
@@ -1612,7 +1615,7 @@
                 {% else %}
                     {% set p_list = current_user.lista_permisos %}
                     {% set show_ventas = ('punto_pago' in p_list) or ('catalogo_celulares' in p_list) or ('historial_ventas' in p_list) or ('ventas_hoy' in p_list) or ('directorio_clientes' in p_list) or ('abrir_turno' in p_list) or ('arqueo_cierre' in p_list) or ('log_sobrantes' in p_list) or ('garantias' in p_list) or ('perdidas_accesorios' in p_list) or ('soporte_tecnico' in p_list) %}
-                    {% set show_inventario = ('inventario_celulares' in p_list) or ('inventario_accesorios' in p_list) or ('celulares_externos' in p_list) or ('accesorios_externos' in p_list) or ('retomas' in p_list) or ('compras' in p_list) or ('proveedores' in p_list) or ('traslados' in p_list) or ('cambio_celulares' in p_list) or ('maneos' in p_list) or ('trazabilidad_imei' in p_list) or ('trazabilidad_kardex' in p_list) or ('alerta_equipos' in p_list) or ('combos_obsequios' in p_list) %}
+                    {% set show_inventario = ('inventario_celulares' in p_list) or ('inventario_accesorios' in p_list) or ('inventario_activos' in p_list) or ('celulares_externos' in p_list) or ('accesorios_externos' in p_list) or ('retomas' in p_list) or ('compras' in p_list) or ('proveedores' in p_list) or ('traslados' in p_list) or ('cambio_celulares' in p_list) or ('maneos' in p_list) or ('trazabilidad_imei' in p_list) or ('trazabilidad_kardex' in p_list) or ('alerta_equipos' in p_list) or ('combos_obsequios' in p_list) %}
                     {% set show_admin_fin = ('sucursales' in p_list) or ('asesores' in p_list) or ('nomina' in p_list) or ('rendimiento_asesores' in p_list) or ('vales' in p_list) or ('gastos' in p_list) or ('aprobaciones' in p_list) or ('auditoria' in p_list) %}
 
                     {% if 'dashboard_admin' in p_list %}
@@ -1709,6 +1712,11 @@
                             {% if 'inventario_accesorios' in p_list %}
                             <a class="sidebar-sublink" href="/inventory">
                                 <i class="fa-solid fa-box-open me-2" style="width: 16px;"></i> Inventario Accesorios
+                            </a>
+                            {% endif %}
+                            {% if 'inventario_activos' in p_list %}
+                            <a class="sidebar-sublink" href="{{ url_for('inventory_bp.activos') }}">
+                                <i class="fa-solid fa-couch me-2" style="width: 16px;"></i> Activos Fijos
                             </a>
                             {% endif %}
                             {% if 'celulares_externos' in p_list %}

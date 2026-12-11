@@ -247,6 +247,7 @@ CATALOGO_PERMISOS_SISTEMA = [
         'permisos': [
             ('inventario_celulares', 'Inventario Celulares'),
             ('inventario_accesorios', 'Inventario Accesorios'),
+            ('inventario_activos', 'Inventario de Activos (Solo lectura en locales)'),
             ('celulares_externos', 'Celulares Externos'),
             ('accesorios_externos', 'Accesorios Externos'),
             ('retomas', 'Retomas'),
@@ -301,6 +302,7 @@ PERMISOS_POR_DEFECTO_ROL = {
         'soporte_tecnico',
         'inventario_celulares',
         'inventario_accesorios',
+        'inventario_activos',
         'celulares_externos',
         'accesorios_externos',
         'compras',
@@ -331,10 +333,12 @@ PERMISOS_POR_DEFECTO_ROL = {
         'vales',
         'cambio_celulares',
         'maneos',
+        'inventario_activos',
     ],
     'bodega': [
         'inventario_accesorios',
         'inventario_celulares',
+        'inventario_activos',
         'traslados',
         'trazabilidad_kardex',
     ],
@@ -1867,6 +1871,30 @@ class ClientDirectory(db.Model):
 
     def __init__(self, **kwargs):
         super(ClientDirectory, self).__init__(**kwargs)
+
+
+class Activo(db.Model):
+    """Activos fijos asignados a cada local o bodega (solo el administrador crea/edita/elimina)."""
+    __tablename__ = 'activos'
+
+    id = db.Column(db.Integer, primary_key=True)
+    codigo_interno = db.Column(db.String(50), unique=True, nullable=True, index=True)
+    nombre = db.Column(db.String(150), nullable=False)
+    categoria = db.Column(db.String(80), nullable=True, default='Mobiliario')
+    serial = db.Column(db.String(100), nullable=True)
+    cantidad = db.Column(db.Integer, default=1, nullable=False)
+    estado = db.Column(db.String(50), default='Bueno', nullable=False)
+    valor_estimado = db.Column(db.Numeric(12, 2), default=0.0, nullable=True)
+    observaciones = db.Column(db.Text, nullable=True)
+    branch_id = db.Column(db.Integer, db.ForeignKey('branches.id'), nullable=False, index=True)
+    created_by_id = db.Column(db.Integer, db.ForeignKey('users.id'), nullable=True)
+    fecha_registro = db.Column(db.DateTime, default=obtener_hora_bogota, nullable=False)
+
+    branch = db.relationship('Branch', backref=db.backref('activos', lazy=True))
+    creado_por = db.relationship('User', foreign_keys=[created_by_id], lazy=True)
+
+    def __init__(self, **kwargs):
+        super(Activo, self).__init__(**kwargs)
 
 
 

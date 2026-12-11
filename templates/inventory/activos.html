@@ -1,0 +1,305 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid py-3">
+    <div class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
+        <div>
+            <h2 class="fw-bolder m-0" style="color: var(--brand-blue);">
+                <i class="fa-solid fa-couch me-2"></i>Inventario de Activos Fijos
+            </h2>
+            <p class="text-muted small m-0">
+                {% if es_admin %}
+                Asigna y administra los activos físicos (mobiliario, equipos, vitrinas, herramientas) de cada local o bodega.
+                {% else %}
+                Visualización de los activos asignados a tu sede (solo lectura).
+                {% endif %}
+            </p>
+        </div>
+        {% if es_admin %}
+        <button type="button" class="btn btn-primary rounded-pill px-4 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalNuevoActivo">
+            <i class="fa-solid fa-plus me-1"></i> Registrar Activo
+        </button>
+        {% endif %}
+    </div>
+
+    <!-- KPIs -->
+    <div class="row g-3 mb-4">
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.72rem;">Registros de Activos</div>
+                <div class="fs-3 fw-bold font-mono text-dark">{{ activos|length }}</div>
+            </div>
+        </div>
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.72rem;">Unidades Totales</div>
+                <div class="fs-3 fw-bold font-mono text-primary">{{ total_unidades }}</div>
+            </div>
+        </div>
+        {% if es_admin %}
+        <div class="col-12 col-md-4">
+            <div class="card border-0 shadow-sm rounded-4 p-3">
+                <div class="small text-uppercase fw-bold text-muted" style="font-size: 0.72rem;">Valor Estimado Total</div>
+                <div class="fs-3 fw-bold font-mono text-success">${{ total_valor|cop }}</div>
+            </div>
+        </div>
+        {% endif %}
+    </div>
+
+    <!-- Filtros -->
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+        <form method="GET" action="{{ url_for('inventory_bp.activos') }}" class="row g-2 align-items-end">
+            <div class="col-12 col-md-4">
+                <label class="form-label small fw-bold text-muted mb-1">Buscar</label>
+                <input type="text" name="q" class="form-control form-control-sm" value="{{ q }}" placeholder="Nombre, código, serial...">
+            </div>
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">Categoría</label>
+                <select name="categoria" class="form-select form-select-sm">
+                    <option value="">Todas</option>
+                    {% for cat in categorias %}
+                    <option value="{{ cat }}" {% if cat_filtro == cat %}selected{% endif %}>{{ cat }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% if es_admin %}
+            <div class="col-6 col-md-3">
+                <label class="form-label small fw-bold text-muted mb-1">Local / Bodega</label>
+                <select name="branch_id" class="form-select form-select-sm">
+                    <option value="">Todas las sedes</option>
+                    {% for s in sucursales %}
+                    <option value="{{ s.id }}" {% if branch_filtro_id == s.id %}selected{% endif %}>{{ s.nombre }} ({{ s.tipo|capitalize }})</option>
+                    {% endfor %}
+                </select>
+            </div>
+            {% endif %}
+            <div class="col-12 col-md-2 d-flex gap-2">
+                <button type="submit" class="btn btn-dark btn-sm rounded-pill w-100 fw-bold">Filtrar</button>
+                <a href="{{ url_for('inventory_bp.activos') }}" class="btn btn-outline-secondary btn-sm rounded-pill">Limpiar</a>
+            </div>
+        </form>
+    </div>
+
+    <!-- Tabla -->
+    <div class="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div class="table-responsive">
+            <table class="table table-hover align-middle m-0">
+                <thead class="bg-light">
+                    <tr>
+                        <th class="ps-4">CÓDIGO</th>
+                        <th>ACTIVO / CATEGORÍA</th>
+                        <th>SERIAL</th>
+                        <th>SEDE / LOCAL</th>
+                        <th class="text-center">CANT.</th>
+                        <th class="text-center">ESTADO</th>
+                        {% if es_admin %}
+                        <th class="text-end">VALOR EST.</th>
+                        {% endif %}
+                        <th>OBSERVACIONES</th>
+                        {% if es_admin %}
+                        <th class="text-center pe-4">ACCIONES</th>
+                        {% endif %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for a in activos %}
+                    <tr>
+                        <td class="ps-4">
+                            <span class="badge bg-dark font-monospace">{{ a.codigo_interno or ('ACT-%03d' % a.id) }}</span>
+                        </td>
+                        <td>
+                            <div class="fw-bold text-dark">{{ a.nombre }}</div>
+                            <span class="badge bg-light text-secondary border small">{{ a.categoria or 'General' }}</span>
+                        </td>
+                        <td class="font-mono small text-muted">{{ a.serial or 'N/A' }}</td>
+                        <td>
+                            <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-2">
+                                <i class="fa-solid fa-location-dot me-1"></i>{{ a.branch.nombre if a.branch else 'Sin sede' }}
+                            </span>
+                        </td>
+                        <td class="text-center fw-bold">{{ a.cantidad }}</td>
+                        <td class="text-center">
+                            {% set est_color = 'success' if a.estado in ['Nuevo', 'Bueno'] else ('warning' if a.estado == 'Regular' else 'danger') %}
+                            <span class="badge bg-{{ est_color }} bg-opacity-10 text-{{ est_color }} border border-{{ est_color }} rounded-pill px-2">{{ a.estado }}</span>
+                        </td>
+                        {% if es_admin %}
+                        <td class="text-end fw-bold text-success font-mono">${{ (a.valor_estimado or 0)|cop }}</td>
+                        {% endif %}
+                        <td class="small text-muted">{{ a.observaciones or '—' }}</td>
+                        {% if es_admin %}
+                        <td class="text-center pe-4">
+                            <div class="d-inline-flex gap-1">
+                                <button type="button" class="btn btn-sm btn-outline-dark rounded-pill px-2" data-bs-toggle="modal" data-bs-target="#modalEditActivo{{ a.id }}" title="Editar">
+                                    <i class="fa-solid fa-pen"></i>
+                                </button>
+                                <form action="{{ url_for('inventory_bp.eliminar_activo', id=a.id) }}" method="POST" class="m-0" onsubmit="return confirm('¿Eliminar el activo {{ a.nombre }}?');">
+                                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                    <button type="submit" class="btn btn-sm btn-outline-danger rounded-pill px-2" title="Eliminar">
+                                        <i class="fa-solid fa-trash"></i>
+                                    </button>
+                                </form>
+                            </div>
+
+                            <!-- Modal Editar -->
+                            <div class="modal fade text-start" id="modalEditActivo{{ a.id }}" tabindex="-1" aria-hidden="true">
+                                <div class="modal-dialog modal-dialog-centered">
+                                    <div class="modal-content border-0 shadow-lg rounded-4">
+                                        <div class="modal-header bg-dark text-white border-0">
+                                            <h5 class="modal-title fw-bold"><i class="fa-solid fa-pen me-2"></i>Editar Activo {{ a.codigo_interno }}</h5>
+                                            <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+                                        </div>
+                                        <form action="{{ url_for('inventory_bp.editar_activo', id=a.id) }}" method="POST">
+                                            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                                            <div class="modal-body p-4">
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Nombre del Activo *</label>
+                                                    <input type="text" name="nombre" class="form-control" value="{{ a.nombre }}" required>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold">Sede / Local *</label>
+                                                        <select name="branch_id" class="form-select" required>
+                                                            {% for s in sucursales %}
+                                                            <option value="{{ s.id }}" {% if a.branch_id == s.id %}selected{% endif %}>{{ s.nombre }} ({{ s.tipo|capitalize }})</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-md-6">
+                                                        <label class="form-label small fw-bold">Categoría</label>
+                                                        <select name="categoria" class="form-select">
+                                                            {% for cat in categorias %}
+                                                            <option value="{{ cat }}" {% if a.categoria == cat %}selected{% endif %}>{{ cat }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                </div>
+                                                <div class="row g-2 mb-3">
+                                                    <div class="col-4">
+                                                        <label class="form-label small fw-bold">Cantidad</label>
+                                                        <input type="number" name="cantidad" class="form-control" value="{{ a.cantidad }}" min="1" required>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <label class="form-label small fw-bold">Estado</label>
+                                                        <select name="estado" class="form-select">
+                                                            {% for est in ['Nuevo', 'Bueno', 'Regular', 'En reparación', 'Dado de baja'] %}
+                                                            <option value="{{ est }}" {% if a.estado == est %}selected{% endif %}>{{ est }}</option>
+                                                            {% endfor %}
+                                                        </select>
+                                                    </div>
+                                                    <div class="col-4">
+                                                        <label class="form-label small fw-bold">Valor Est. ($)</label>
+                                                        <input type="text" inputmode="numeric" name="valor_estimado" class="form-control cop-miles-input" value="{{ (a.valor_estimado or 0)|int }}">
+                                                    </div>
+                                                </div>
+                                                <div class="mb-3">
+                                                    <label class="form-label small fw-bold">Serial / Referencia</label>
+                                                    <input type="text" name="serial" class="form-control font-mono" value="{{ a.serial or '' }}">
+                                                </div>
+                                                <div class="mb-0">
+                                                    <label class="form-label small fw-bold">Observaciones</label>
+                                                    <textarea name="observaciones" class="form-control" rows="2">{{ a.observaciones or '' }}</textarea>
+                                                </div>
+                                            </div>
+                                            <div class="modal-footer border-0 bg-light">
+                                                <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                                                <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Guardar</button>
+                                            </div>
+                                        </form>
+                                    </div>
+                                </div>
+                            </div>
+                        </td>
+                        {% endif %}
+                    </tr>
+                    {% else %}
+                    <tr>
+                        <td colspan="9" class="text-center py-5 text-muted">
+                            <i class="fa-solid fa-couch fa-2x mb-2 opacity-50 d-block"></i>
+                            No hay activos registrados para esta vista.
+                        </td>
+                    </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </div>
+    </div>
+</div>
+
+{% if es_admin %}
+<!-- Modal Nuevo Activo -->
+<div class="modal fade" id="modalNuevoActivo" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header bg-primary text-white border-0">
+                <h5 class="modal-title fw-bold"><i class="fa-solid fa-plus-circle me-2"></i>Registrar Activo Fijo</h5>
+                <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+            </div>
+            <form action="{{ url_for('inventory_bp.crear_activo') }}" method="POST">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <div class="modal-body p-4">
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Código</label>
+                            <input type="text" name="codigo_interno" class="form-control font-mono fw-bold" value="{{ next_codigo or 'ACT-001' }}">
+                        </div>
+                        <div class="col-8">
+                            <label class="form-label small fw-bold">Nombre del Activo *</label>
+                            <input type="text" name="nombre" class="form-control" placeholder="Ej: Vitrina Principal, PC Caja" required>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Sede / Bodega *</label>
+                            <select name="branch_id" class="form-select" required>
+                                <option value="" disabled selected>-- Seleccionar sede --</option>
+                                {% for s in sucursales %}
+                                <option value="{{ s.id }}" {% if branch_filtro_id == s.id %}selected{% endif %}>{{ s.nombre }} ({{ s.tipo|capitalize }})</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-md-6">
+                            <label class="form-label small fw-bold">Categoría</label>
+                            <select name="categoria" class="form-select">
+                                {% for cat in categorias %}
+                                <option value="{{ cat }}">{{ cat }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Cantidad</label>
+                            <input type="number" name="cantidad" class="form-control" value="1" min="1" required>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Estado</label>
+                            <select name="estado" class="form-select">
+                                {% for est in ['Nuevo', 'Bueno', 'Regular', 'En reparación'] %}
+                                <option value="{{ est }}" {% if est == 'Bueno' %}selected{% endif %}>{{ est }}</option>
+                                {% endfor %}
+                            </select>
+                        </div>
+                        <div class="col-4">
+                            <label class="form-label small fw-bold">Valor Est. ($)</label>
+                            <input type="text" inputmode="numeric" name="valor_estimado" class="form-control cop-miles-input" value="0">
+                        </div>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Serial / Referencia (Opcional)</label>
+                        <input type="text" name="serial" class="form-control font-mono" placeholder="N.º de serie">
+                    </div>
+                    <div class="mb-0">
+                        <label class="form-label small fw-bold">Observaciones</label>
+                        <textarea name="observaciones" class="form-control" rows="2" placeholder="Detalles, ubicación exacta dentro del local..."></textarea>
+                    </div>
+                </div>
+                <div class="modal-footer border-0 bg-light">
+                    <button type="button" class="btn btn-secondary rounded-pill px-4" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Guardar Activo</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+{% endblock %}

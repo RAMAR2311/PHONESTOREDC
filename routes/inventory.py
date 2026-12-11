@@ -2,7 +2,9 @@ import os
 from werkzeug.utils import secure_filename
 from flask import current_app, Blueprint, render_template, request, redirect, url_for, flash, abort, send_file, send_from_directory, jsonify
 from flask_login import login_required, current_user
-from models import db, Product, StockAdjustment, ProductVariant, Branch, BranchStock, obtener_hora_bogota
+from decimal import Decimal
+from sqlalchemy import or_
+from models import db, Product, StockAdjustment, ProductVariant, Branch, BranchStock, Activo, obtener_hora_bogota
 from services.stock_service import get_or_create_branch_stock, sync_global_product_stock, get_product_stock_distribution
 from decorators import admin_required, admin_or_bodega_required
 from flask import session
@@ -1161,3 +1163,166 @@ def descargar_sticker(id):
     ext = os.path.splitext(producto.imagen)[1].lower() or '.png'
     dl_name = f"sticker_{secure_filename(producto.sku or str(producto.id))}{ext}"
     return send_from_directory(upload_dir, producto.imagen, as_attachment=True, download_name=dl_name)
+
+
+def _next_activo_codigo():
+    usados = set()
+    for a in Activo.query.all():
+        cod = (a.codigo_interno or '').strip().upper()
+        if cod.startswith('ACT-'):
+            part = cod.replace('ACT-', '').strip()
+            if part.isdigit():
+                usados.add(int(part))
+    n = 1
+    while n in usados:
+        n += 1
+    return f"ACT-{n:03d}"
+
+
+@inventory_bp.route('/activos', methods=['GET'])
+@login_required
+def activos():
+    """Inventario de Activos Fijos: Admin gestiona todo; locales/bodega solo visualizan los de su sede."""
+    es_admin = (current_user.rol == 'admin')
+    if not es_admin and not current_user.tiene_permiso('inventario_activos') and current_user.rol not in ['vendedor', 'bodega', 'coordinador']:
+        flash('No tienes permiso para acceder al módulo de activos.', 'warning')
+        return redirect(url_for('admin_bp.dashboard'))
+
+    q = (request.args.get('q') or '').strip()
+    cat_filtro = (request.args.get('categoria') or '').strip()
+    sucursales = Branch.query.filter_by(activa=True).order_by(Branch.tipo.desc(), Branch.nombre.asc()).all()
+
+    query = Activo.query
+    branch_filtro_id = None
+    if es_admin:
+        branch_filtro_id = request.args.get('branch_id', type=int) or session.get('active_branch_id')
+        if branch_filtro_id:
+            query = query.filter(Activo.branch_id == branch_filtro_id)
+    else:
+        if current_user.branch_id:
+            branch_filtro_id = current_user.branch_id
+            query = query.filter(Activo.branch_id == current_user.branch_id)
+        else:
+            query = query.filter(Activo.id == -1)
+
+    if cat_filtro:
+        query = query.filter(Activo.categoria == cat_filtro)
+    if q:
+        like_q = f"%{q}%"
+        query = query.filter(
+            or_(
+                Activo.nombre.ilike(like_q),
+                Activo.codigo_interno.ilike(like_q),
+                Activo.serial.ilike(like_q),
+                Activo.observaciones.ilike(like_q),
+            )
+        )
+
+    activos_list = query.order_by(Activo.fecha_registro.desc(), Activo.id.desc()).all()
+    total_unidades = sum((a.cantidad or 0) for a in activos_list)
+    total_valor = sum((float(a.valor_estimado or 0) * (a.cantidad or 1)) for a in activos_list)
+    categorias = ['Mobiliario', 'Tecnología', 'Exhibición', 'Herramientas', 'Seguridad', 'Otro']
+
+    return render_template(
+        'inventory/activos.html',
+        activos=activos_list,
+        sucursales=sucursales,
+        branch_filtro_id=branch_filtro_id,
+        q=q,
+        cat_filtro=cat_filtro,
+        categorias=categorias,
+        total_unidades=total_unidades,
+        total_valor=total_valor,
+        next_codigo=_next_activo_codigo() if es_admin else None,
+        es_admin=es_admin,
+    )
+
+
+@inventory_bp.route('/activos/crear', methods=['POST'])
+@login_required
+def crear_activo():
+    if current_user.rol != 'admin':
+        abort(403)
+
+    nombre = (request.form.get('nombre') or '').strip()
+    branch_id = request.form.get('branch_id', type=int)
+    categoria = (request.form.get('categoria') or 'Mobiliario').strip()
+    codigo_interno = (request.form.get('codigo_interno') or '').strip().upper() or _next_activo_codigo()
+    serial = (request.form.get('serial') or '').strip() or None
+    cantidad = request.form.get('cantidad', type=int) or 1
+    estado = (request.form.get('estado') or 'Bueno').strip()
+    obs = (request.form.get('observaciones') or '').strip() or None
+    val_raw = str(request.form.get('valor_estimado') or '0').replace('$', '').replace('.', '').replace(',', '').strip()
+    try:
+        valor_est = Decimal(val_raw) if val_raw else Decimal('0.0')
+    except Exception:
+        valor_est = Decimal('0.0')
+
+    if not nombre or not branch_id:
+        flash('El nombre del activo y la sucursal/bodega son obligatorios.', 'danger')
+        return redirect(url_for('inventory_bp.activos'))
+
+    if Activo.query.filter_by(codigo_interno=codigo_interno).first():
+        codigo_interno = _next_activo_codigo()
+
+    nuevo = Activo(
+        codigo_interno=codigo_interno,
+        nombre=nombre,
+        categoria=categoria,
+        serial=serial,
+        cantidad=max(1, cantidad),
+        estado=estado,
+        valor_estimado=valor_est,
+        observaciones=obs,
+        branch_id=branch_id,
+        created_by_id=current_user.id,
+    )
+    db.session.add(nuevo)
+    db.session.commit()
+    flash(f'Activo "{nombre}" ({codigo_interno}) asignado correctamente.', 'success')
+    return redirect(url_for('inventory_bp.activos'))
+
+
+@inventory_bp.route('/activos/<int:id>/editar', methods=['POST'])
+@login_required
+def editar_activo(id):
+    if current_user.rol != 'admin':
+        abort(403)
+
+    activo = Activo.query.get_or_404(id)
+    nombre = (request.form.get('nombre') or '').strip()
+    branch_id = request.form.get('branch_id', type=int)
+    if not nombre or not branch_id:
+        flash('El nombre y la sede son obligatorios.', 'danger')
+        return redirect(url_for('inventory_bp.activos'))
+
+    activo.nombre = nombre
+    activo.branch_id = branch_id
+    activo.categoria = (request.form.get('categoria') or activo.categoria).strip()
+    activo.serial = (request.form.get('serial') or '').strip() or None
+    activo.cantidad = max(1, request.form.get('cantidad', type=int) or 1)
+    activo.estado = (request.form.get('estado') or activo.estado).strip()
+    activo.observaciones = (request.form.get('observaciones') or '').strip() or None
+    val_raw = str(request.form.get('valor_estimado') or '0').replace('$', '').replace('.', '').replace(',', '').strip()
+    try:
+        activo.valor_estimado = Decimal(val_raw) if val_raw else Decimal('0.0')
+    except Exception:
+        pass
+
+    db.session.commit()
+    flash(f'Activo "{activo.nombre}" actualizado.', 'success')
+    return redirect(url_for('inventory_bp.activos'))
+
+
+@inventory_bp.route('/activos/<int:id>/eliminar', methods=['POST'])
+@login_required
+def eliminar_activo(id):
+    if current_user.rol != 'admin':
+        abort(403)
+
+    activo = Activo.query.get_or_404(id)
+    nom = activo.nombre
+    db.session.delete(activo)
+    db.session.commit()
+    flash(f'Activo "{nom}" eliminado del inventario.', 'success')
+    return redirect(url_for('inventory_bp.activos'))
