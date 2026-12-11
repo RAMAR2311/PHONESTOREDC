@@ -907,6 +907,120 @@ def imprimir_factura(sale_id):
     public_url = url_for('sales_bp.imprimir_factura', sale_id=venta.id, t=public_token, _external=True)
     return render_template('sales/factura_impresion.html', venta=venta, public_url=public_url, public_token=public_token)
 
+
+@sales_bp.route('/recibo/<int:sale_id>/pdf', methods=['GET'])
+def descargar_factura_pdf(sale_id):
+    """Genera el comprobante tamaño Carta directamente en PDF (100% compatible con Mac/Windows/iOS)."""
+    import io
+    from flask import send_file
+    from reportlab.lib.pagesizes import letter
+    from reportlab.pdfgen import canvas
+    from reportlab.lib.units import mm
+
+    venta = Sale.query.get_or_404(sale_id)
+    sede = venta.branch
+    razon_social = (sede.nombre_comercial if (sede and sede.nombre_comercial) else (sede.nombre if sede else 'PHONE STORE DC')).upper()
+
+    buf = io.BytesIO()
+    c = canvas.Canvas(buf, pagesize=letter)
+    w, h = letter
+    y = h - 18 * mm
+
+    c.setFont('Helvetica-Bold', 14)
+    c.drawString(16 * mm, y, razon_social)
+    c.setFont('Helvetica-Bold', 12)
+    c.drawRightString(w - 16 * mm, y, f"FACTURA / REMISION {venta.numero_factura or f'#{venta.id}'}")
+    y -= 5 * mm
+    c.setFont('Helvetica', 8.5)
+    c.drawString(16 * mm, y, "TECNOLOGIA, CELULARES Y ACCESORIOS")
+    c.drawRightString(w - 16 * mm, y, f"Fecha: {venta.fecha_venta.strftime('%d/%m/%Y %I:%M %p') if venta.fecha_venta else ''}")
+    y -= 4.5 * mm
+    if sede and sede.direccion:
+        c.drawString(16 * mm, y, f"Dir: {sede.direccion}  Tel: {sede.telefono or ''}")
+    c.drawRightString(w - 16 * mm, y, f"Sede: {sede.nombre if sede else (venta.sucursal or 'Principal')}")
+    y -= 4 * mm
+    c.line(16 * mm, y, w - 16 * mm, y)
+    y -= 7 * mm
+
+    c.setFont('Helvetica-Bold', 9)
+    c.drawString(16 * mm, y, "DATOS DEL CLIENTE")
+    c.drawString(w / 2 + 5 * mm, y, "RESPONSABLES DE ATENCION")
+    y -= 4.5 * mm
+    c.setFont('Helvetica', 8.5)
+    cli_nom = venta.cliente.nombre if venta.cliente else 'Consumidor Final'
+    cli_doc = venta.cliente.documento if venta.cliente else 'N/A'
+    cli_tel = venta.cliente.telefono if venta.cliente else 'N/A'
+    c.drawString(16 * mm, y, f"Cliente: {cli_nom}")
+    c.drawString(w / 2 + 5 * mm, y, f"Cajero: {venta.vendedor.nombre if venta.vendedor else 'Tienda'}")
+    y -= 4.2 * mm
+    c.drawString(16 * mm, y, f"CC / NIT: {cli_doc}  |  Tel: {cli_tel}")
+    asesor_txt = venta.asesor.nombre if venta.asesor else 'Mostrador'
+    c.drawString(w / 2 + 5 * mm, y, f"Asesor: {asesor_txt}")
+    y -= 7 * mm
+
+    c.setFont('Helvetica-Bold', 8.5)
+    c.line(16 * mm, y + 3 * mm, w - 16 * mm, y + 3 * mm)
+    c.drawString(16 * mm, y, "CANT")
+    c.drawString(30 * mm, y, "DESCRIPCION / IMEI")
+    c.drawRightString(w - 42 * mm, y, "UNITARIO")
+    c.drawRightString(w - 16 * mm, y, "IMPORTE")
+    y -= 2.5 * mm
+    c.line(16 * mm, y, w - 16 * mm, y)
+    y -= 5 * mm
+
+    c.setFont('Helvetica', 8.5)
+    for det in venta.detalles:
+        prod_nom = det.producto.nombre if det.producto else (det.nombre_manual or 'Producto')
+        cant = det.cantidad_vendida or 1
+        unit_val = float(det.precio_venta_final or 0)
+        imp_val = unit_val * cant
+        c.setFont('Helvetica-Bold', 8.5)
+        c.drawString(18 * mm, y, str(cant))
+        c.drawString(30 * mm, y, prod_nom[:68])
+        c.setFont('Helvetica', 8.5)
+        c.drawRightString(w - 42 * mm, y, f"${unit_val:,.0f}".replace(',', '.'))
+        c.drawRightString(w - 16 * mm, y, f"${imp_val:,.0f}".replace(',', '.'))
+        y -= 4.2 * mm
+        if det.producto and det.producto.imei:
+            c.setFont('Helvetica', 7.5)
+            c.drawString(30 * mm, y, f"IMEI: {det.producto.imei}" + (f" | IMEI2: {det.producto.imei2}" if det.producto.imei2 else ""))
+            y -= 4.2 * mm
+            c.setFont('Helvetica', 8.5)
+
+    y -= 3 * mm
+    c.line(16 * mm, y, w - 16 * mm, y)
+    y -= 6 * mm
+    total_val = float(venta.monto_total or 0)
+    c.setFont('Helvetica-Bold', 11)
+    c.drawRightString(w - 16 * mm, y, f"TOTAL A PAGAR: ${total_val:,.0f} COP".replace(',', '.'))
+    y -= 10 * mm
+
+    c.setFont('Helvetica-Bold', 8)
+    c.drawString(16 * mm, y, "CERTIFICADO Y TERMINOS DE GARANTIA LEGAL (LEY 1480 DE 2011)")
+    y -= 4 * mm
+    c.setFont('Helvetica', 7.5)
+    garantia_txt = (
+        "Equipos nuevos: Garantia legal de 1 ano. Exhibicion/seminuevos: 6 meses. La remocion o alteracion "
+        "de sellos anula la garantia. No cubre golpes, humedad, displays rotos/manchados, sobrecargas ni software modificado."
+    )
+    for linea in [garantia_txt[i:i+115] for i in range(0, len(garantia_txt), 115)]:
+        c.drawString(16 * mm, y, linea)
+        y -= 3.6 * mm
+
+    y -= 18 * mm
+    c.line(22 * mm, y, 88 * mm, y)
+    c.line(w - 88 * mm, y, w - 22 * mm, y)
+    y -= 4 * mm
+    c.setFont('Helvetica', 8)
+    c.drawCentredString(55 * mm, y, f"Entregado por: {venta.vendedor.nombre if venta.vendedor else 'Tienda'}")
+    c.drawCentredString(w - 55 * mm, y, "Recibido a conformidad (Firma y Cedula)")
+
+    c.showPage()
+    c.save()
+    buf.seek(0)
+    num_fac = (venta.numero_factura or f"FAC-{venta.id}").replace(' ', '_')
+    return send_file(buf, mimetype='application/pdf', as_attachment=True, download_name=f"Factura_{num_fac}.pdf")
+
 # Endpoint Historial de Ventas (Administradores, Coordinadores y perfiles con permiso historial_ventas)
 @sales_bp.route('/historial', methods=['GET'])
 @login_required
