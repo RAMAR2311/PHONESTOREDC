@@ -72,26 +72,48 @@
                 <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                     <div>
                         <h6 class="fw-bold text-dark mb-0">
-                            <i class="fa-brands fa-whatsapp text-success me-2"></i>Mensaje Personalizado de Campaña
+                            <i class="fa-brands fa-whatsapp text-success me-2"></i>Campaña WhatsApp Automática
+                            <span id="badgeProductoCampana" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 ms-2 {{ '' if producto else 'd-none' }}">
+                                Producto: {{ producto or '' }}
+                            </span>
                         </h6>
-                        <small class="text-muted">Personaliza la plantilla y al dar clic en <strong>Chat</strong> o <strong>Copiar</strong> se adaptará automáticamente al nombre, producto y tiempo de compra de cada cliente.</small>
+                        <small class="text-muted">Selecciona un cliente de la tabla (o filtra por producto) y el sistema calcula automáticamente su fecha de compra y arma el mensaje listo para enviar.</small>
                     </div>
-                    <div class="d-flex flex-wrap gap-1">
+                    <div class="d-flex flex-wrap gap-1 align-items-center">
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small" onclick="insertarVariableCampana('{nombre}')">+ {nombre}</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small" onclick="insertarVariableCampana('{primer_nombre}')">+ {primer_nombre}</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small" onclick="insertarVariableCampana('{producto}')">+ {producto}</button>
                         <button type="button" class="btn btn-xs btn-outline-secondary rounded-pill px-2 py-1 small" onclick="insertarVariableCampana('{tiempo}')">+ {tiempo}</button>
+                        <button type="button" id="btnCopiarSeleccionados" class="btn btn-sm btn-primary rounded-pill px-3 ms-2 d-none" onclick="copiarMensajesSeleccionados()">
+                            <i class="fa-regular fa-copy me-1"></i> Copiar Seleccionados (<span id="cntSeleccionados">0</span>)
+                        </button>
                     </div>
                 </div>
-                <div class="row g-3 align-items-center">
-                    <div class="col-lg-7">
+                <div class="row g-3 align-items-stretch">
+                    <div class="col-lg-6">
+                        <label class="form-label small fw-bold text-muted mb-1">Plantilla base (se rellena sola por cada cliente):</label>
                         <textarea id="plantillaCampana" class="form-control" rows="2"
                                   oninput="actualizarEnlacesCampana()">Hola {nombre}, hace {tiempo} nos compraste este {producto}, es momento de cambiarlo.</textarea>
                     </div>
-                    <div class="col-lg-5">
-                        <div class="p-2 px-3 bg-light rounded-3 border small">
-                            <div class="text-uppercase fw-bold text-success mb-1" style="font-size: 0.7rem;">Vista previa (primer cliente):</div>
-                            <div id="previewCampanaWa" class="text-dark fst-italic">Cargando vista previa...</div>
+                    <div class="col-lg-6">
+                        <div class="p-2 px-3 bg-light rounded-3 border h-100 d-flex flex-column justify-content-between">
+                            <div>
+                                <div class="d-flex justify-content-between align-items-center mb-1">
+                                    <span class="text-uppercase fw-bold text-success" style="font-size: 0.7rem;">
+                                        <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Mensaje listo (<span id="labelClientePreview">Primer cliente</span>):
+                                    </span>
+                                    <span id="labelFechaPreview" class="badge bg-white text-secondary border" style="font-size: 0.68rem;"></span>
+                                </div>
+                                <div id="previewCampanaWa" class="text-dark small fw-medium">Cargando vista previa...</div>
+                            </div>
+                            <div class="d-flex gap-2 mt-2">
+                                <a id="btnPreviewWa" href="#" target="_blank" class="btn btn-sm btn-success rounded-pill px-3 disabled">
+                                    <i class="fa-brands fa-whatsapp me-1"></i> Enviar a este cliente
+                                </a>
+                                <button type="button" id="btnPreviewCopy" class="btn btn-sm btn-outline-secondary rounded-pill px-3" onclick="copiarPreviewActual()">
+                                    <i class="fa-regular fa-copy me-1"></i> Copiar mensaje
+                                </button>
+                            </div>
                         </div>
                     </div>
                 </div>
@@ -105,7 +127,10 @@
                 <table class="table table-hover align-middle mb-0" id="tablaClientes">
                     <thead class="table-light">
                         <tr>
-                            <th class="ps-4">Cliente</th>
+                            <th class="ps-4" style="width: 38px;">
+                                <input type="checkbox" class="form-check-input" id="chkTodosClientes" onchange="toggleTodosClientes(this)" title="Seleccionar todos">
+                            </th>
+                            <th>Cliente</th>
                             <th>Contacto</th>
                             <th>Producto Comprado</th>
                             <th>Correo Electrónico</th>
@@ -116,11 +141,17 @@
                     <tbody id="tbodyClientes">
                         {% for cliente in clientes %}
                         <tr class="fila-cliente"
+                            onclick="seleccionarClientePreview(this, event)"
+                            style="cursor: pointer;"
                             data-nombre="{{ cliente.nombre|e }}"
                             data-producto="{{ (cliente.producto_campana or '')|e }}"
                             data-tiempo="{{ (cliente.tiempo_campana or '')|e }}"
+                            data-fecha="{{ (cliente.fecha_campana or '')|e }}"
                             data-telefono="{{ (cliente.telefono or '')|replace(' ', '')|replace('-', '') }}">
-                            <td class="ps-4">
+                            <td class="ps-4" onclick="event.stopPropagation()">
+                                <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana()">
+                            </td>
+                            <td>
                                 <div class="fw-bold text-dark">{{ cliente.nombre }}</div>
                                 <div class="small text-muted">
                                     <i class="fa-regular fa-id-card me-1"></i> CC: {{ cliente.documento }}
@@ -150,7 +181,7 @@
                                 {% if cliente.producto_campana %}
                                 <div class="fw-semibold text-dark small">{{ cliente.producto_campana }}</div>
                                 <div class="small text-primary">
-                                    <i class="fa-regular fa-clock me-1"></i>Hace {{ cliente.tiempo_campana }}
+                                    <i class="fa-regular fa-clock me-1"></i>{{ 'Comprado hoy' if cliente.tiempo_campana == 'hoy' else ('Hace ' ~ cliente.tiempo_campana) }}
                                     {% if cliente.fecha_campana %}
                                     <span class="text-muted">({{ cliente.fecha_campana }})</span>
                                     {% endif %}
@@ -178,7 +209,7 @@
                         </tr>
                         {% else %}
                         <tr>
-                            <td colspan="6" class="text-center py-5">
+                            <td colspan="7" class="text-center py-5">
                                 <div class="text-muted fs-5">
                                     <i class="fa-solid fa-folder-open mb-3 fs-1 d-block text-secondary"></i>
                                     {{ 'No se encontraron clientes para esa búsqueda.' if q else 'No hay clientes registrados aún.' }}
@@ -383,7 +414,7 @@
         if (!data.items || data.items.length === 0) {
             tbody.innerHTML = `
                 <tr>
-                    <td colspan="6" class="text-center py-5">
+                    <td colspan="7" class="text-center py-5">
                         <div class="text-muted fs-5">
                             <i class="fa-solid fa-folder-open mb-3 fs-1 d-block text-secondary"></i>
                             ${queryStr ? 'No se encontraron clientes con características iguales o similares.' : 'No hay clientes registrados aún.'}
@@ -400,11 +431,12 @@
                     ? `<div class="d-flex align-items-center flex-wrap gap-1">
                            <span><i class="fa-solid fa-phone small text-muted me-1"></i> ${escapeHtmlCli(c.telefono)}</span>
                            <a href="https://wa.me/57${encodeURIComponent(telClean)}" target="_blank"
+                              onclick="event.stopPropagation()"
                               class="btn btn-sm btn-outline-success rounded-pill py-0 px-2 btn-wa-campana" title="Enviar mensaje personalizado por WhatsApp">
                                <i class="fa-brands fa-whatsapp"></i> Chat
                            </a>
                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-pill py-0 px-2 btn-copy-campana"
-                                   onclick="copiarMensajeFila(this)" title="Copiar mensaje personalizado">
+                                   onclick="event.stopPropagation(); copiarMensajeFila(this)" title="Copiar mensaje personalizado">
                                <i class="fa-regular fa-copy"></i>
                            </button>
                        </div>`
@@ -413,10 +445,11 @@
                 const extraCompras = (c.compras && c.compras.length > 1)
                     ? `<span class="badge bg-light text-secondary border mt-1" style="font-size: 0.65rem;">+${c.compras.length - 1} compra(s) más</span>`
                     : '';
+                const tiempoLabel = c.tiempo_campana === 'hoy' ? 'Comprado hoy' : `Hace ${escapeHtmlCli(c.tiempo_campana || '')}`;
                 const productoHtml = c.producto_campana
                     ? `<div class="fw-semibold text-dark small">${escapeHtmlCli(c.producto_campana)}</div>
                        <div class="small text-primary">
-                           <i class="fa-regular fa-clock me-1"></i>Hace ${escapeHtmlCli(c.tiempo_campana || '')}
+                           <i class="fa-regular fa-clock me-1"></i>${tiempoLabel}
                            ${c.fecha_campana ? `<span class="text-muted">(${escapeHtmlCli(c.fecha_campana)})</span>` : ''}
                        </div>
                        ${extraCompras}`
@@ -424,11 +457,17 @@
 
                 return `
                     <tr class="fila-cliente"
+                        onclick="seleccionarClientePreview(this, event)"
+                        style="cursor: pointer;"
                         data-nombre="${escapeHtmlCli(c.nombre)}"
                         data-producto="${escapeHtmlCli(c.producto_campana || '')}"
                         data-tiempo="${escapeHtmlCli(c.tiempo_campana || '')}"
+                        data-fecha="${escapeHtmlCli(c.fecha_campana || '')}"
                         data-telefono="${escapeHtmlCli(telClean)}">
-                        <td class="ps-4">
+                        <td class="ps-4" onclick="event.stopPropagation()">
+                            <input type="checkbox" class="form-check-input chk-cliente-fila" onchange="actualizarSeleccionadosCampana()">
+                        </td>
+                        <td>
                             <div class="fw-bold text-dark">${escapeHtmlCli(c.nombre)}</div>
                             <div class="small text-muted">
                                 <i class="fa-regular fa-id-card me-1"></i> CC: ${escapeHtmlCli(c.documento)}
@@ -439,7 +478,7 @@
                         <td>${productoHtml}</td>
                         <td class="text-muted">${c.email ? escapeHtmlCli(c.email) : '—'}</td>
                         <td class="text-muted">${c.direccion ? escapeHtmlCli(c.direccion) : '—'}</td>
-                        <td class="text-center">
+                        <td class="text-center" onclick="event.stopPropagation()">
                             <a href="${escapeHtmlCli(c.detalle_url)}"
                                class="btn btn-sm btn-outline-primary rounded-pill px-3"
                                title="Ver historial completo">
@@ -449,7 +488,11 @@
                     </tr>`;
             }).join('');
         }
+        filaActivaPreview = null;
+        const chkAll = document.getElementById('chkTodosClientes');
+        if (chkAll) chkAll.checked = false;
         actualizarEnlacesCampana();
+        actualizarSeleccionadosCampana();
 
         if (navPag) {
             if (data.total_pages <= 1) {
@@ -514,6 +557,8 @@
         }
     }
 
+    let filaActivaPreview = null;
+
     function construirMensajeCampana(nombre, producto, tiempo) {
         const tplEl = document.getElementById('plantillaCampana');
         const tpl = tplEl ? tplEl.value : 'Hola {nombre}, hace {tiempo} nos compraste este {producto}, es momento de cambiarlo.';
@@ -522,17 +567,45 @@
         if (!producto) {
             return `Hola ${nom}, te saludamos de PHONE STORE DC para contarte sobre nuestras novedades y promociones.`;
         }
-        return tpl
+        let res = tpl;
+        if (!tiempo || tiempo === 'hoy') {
+            res = res.replace(/hace\s+\{tiempo\}/gi, 'hoy');
+        }
+        return res
             .replace(/\{nombre\}/gi, nom)
             .replace(/\{primer_nombre\}/gi, primerNom)
             .replace(/\{producto\}/gi, producto)
             .replace(/\{tiempo\}/gi, tiempo || 'un tiempo');
     }
 
+    function seleccionarClientePreview(tr, ev) {
+        if (ev && ev.target && (ev.target.closest('a') || ev.target.closest('button') || ev.target.closest('input'))) {
+            return;
+        }
+        document.querySelectorAll('#tbodyClientes tr.fila-cliente').forEach(r => r.classList.remove('table-success'));
+        tr.classList.add('table-success');
+        filaActivaPreview = tr;
+        const panel = document.getElementById('panelCampanaWa');
+        if (panel && !panel.classList.contains('show')) {
+            bootstrap.Collapse.getOrCreateInstance(panel).show();
+        }
+        actualizarEnlacesCampana();
+    }
+
     function actualizarEnlacesCampana() {
+        const selProd = document.getElementById('filtroProductoClientes');
+        const badgeProd = document.getElementById('badgeProductoCampana');
+        if (badgeProd && selProd) {
+            if (selProd.value) {
+                badgeProd.textContent = `Producto: ${selProd.value}`;
+                badgeProd.classList.remove('d-none');
+            } else {
+                badgeProd.classList.add('d-none');
+            }
+        }
+
         const filas = document.querySelectorAll('#tbodyClientes tr.fila-cliente');
-        let previewText = 'No hay clientes con compras en la vista actual.';
-        let previewSet = false;
+        let previewFila = filaActivaPreview && document.body.contains(filaActivaPreview) ? filaActivaPreview : null;
 
         filas.forEach(tr => {
             const nombre = tr.dataset.nombre || '';
@@ -542,12 +615,7 @@
             const msg = construirMensajeCampana(nombre, producto, tiempo);
             tr.dataset.mensajePersonalizado = msg;
 
-            if (!previewSet && producto) {
-                previewText = msg;
-                previewSet = true;
-            } else if (!previewSet) {
-                previewText = msg;
-            }
+            if (!previewFila && producto) previewFila = tr;
 
             const linkWa = tr.querySelector('.btn-wa-campana');
             if (linkWa && tel) {
@@ -555,8 +623,91 @@
             }
         });
 
+        if (!previewFila && filas.length > 0) previewFila = filas[0];
+
         const previewEl = document.getElementById('previewCampanaWa');
-        if (previewEl) previewEl.textContent = previewText;
+        const lblCli = document.getElementById('labelClientePreview');
+        const lblFecha = document.getElementById('labelFechaPreview');
+        const btnWa = document.getElementById('btnPreviewWa');
+
+        if (previewFila) {
+            const msg = previewFila.dataset.mensajePersonalizado || '';
+            const nom = previewFila.dataset.nombre || 'Cliente';
+            const fecha = previewFila.dataset.fecha || '';
+            const tiempo = previewFila.dataset.tiempo || '';
+            const tel = previewFila.dataset.telefono || '';
+
+            if (previewEl) previewEl.textContent = msg;
+            if (lblCli) lblCli.textContent = nom;
+            if (lblFecha) {
+                lblFecha.textContent = fecha ? `Compra: ${fecha} (${tiempo === 'hoy' ? 'hoy' : 'hace ' + tiempo})` : 'Sin fecha de compra';
+            }
+            if (btnWa) {
+                if (tel) {
+                    btnWa.href = `https://wa.me/57${encodeURIComponent(tel)}?text=${encodeURIComponent(msg)}`;
+                    btnWa.classList.remove('disabled');
+                } else {
+                    btnWa.href = '#';
+                    btnWa.classList.add('disabled');
+                }
+            }
+        } else {
+            if (previewEl) previewEl.textContent = 'No hay clientes en la vista actual.';
+            if (lblCli) lblCli.textContent = 'Sin selección';
+            if (lblFecha) lblFecha.textContent = '';
+            if (btnWa) btnWa.classList.add('disabled');
+        }
+    }
+
+    function copiarPreviewActual() {
+        const previewEl = document.getElementById('previewCampanaWa');
+        const btn = document.getElementById('btnPreviewCopy');
+        const txt = previewEl ? previewEl.textContent : '';
+        if (!txt) return;
+        navigator.clipboard.writeText(txt).then(() => {
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = '<i class="fa-solid fa-check text-success me-1"></i> Copiado';
+                setTimeout(() => { btn.innerHTML = orig; }, 1400);
+            }
+        });
+    }
+
+    function toggleTodosClientes(master) {
+        document.querySelectorAll('#tbodyClientes .chk-cliente-fila').forEach(chk => {
+            chk.checked = master.checked;
+        });
+        actualizarSeleccionadosCampana();
+    }
+
+    function actualizarSeleccionadosCampana() {
+        const checked = document.querySelectorAll('#tbodyClientes .chk-cliente-fila:checked');
+        const btn = document.getElementById('btnCopiarSeleccionados');
+        const cnt = document.getElementById('cntSeleccionados');
+        if (cnt) cnt.textContent = checked.length;
+        if (btn) btn.classList.toggle('d-none', checked.length === 0);
+    }
+
+    function copiarMensajesSeleccionados() {
+        const checked = document.querySelectorAll('#tbodyClientes .chk-cliente-fila:checked');
+        const lineas = [];
+        checked.forEach(chk => {
+            const tr = chk.closest('tr.fila-cliente');
+            if (!tr) return;
+            const tel = tr.dataset.telefono || 'Sin tel';
+            const nom = tr.dataset.nombre || '';
+            const msg = tr.dataset.mensajePersonalizado || '';
+            lineas.push(`${nom} (${tel}):\n${msg}`);
+        });
+        if (!lineas.length) return;
+        navigator.clipboard.writeText(lineas.join('\n\n---\n\n')).then(() => {
+            const btn = document.getElementById('btnCopiarSeleccionados');
+            if (btn) {
+                const orig = btn.innerHTML;
+                btn.innerHTML = `<i class="fa-solid fa-check me-1"></i> ¡${lineas.length} copiados!`;
+                setTimeout(() => { btn.innerHTML = orig; }, 1600);
+            }
+        });
     }
 
     function insertarVariableCampana(variable) {
