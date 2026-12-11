@@ -81,23 +81,6 @@
                     <input type="text" name="nombre" class="form-control pos-input py-2" required placeholder="Ej: Local 2 Unicentro, Bodega Mayorista">
                 </div>
 
-                <div class="mb-3">
-                    <div class="d-flex justify-content-between align-items-center mb-1">
-                        <label class="form-label text-brand-black fw-bold small text-uppercase m-0">Código Identificador <span class="text-danger">*</span></label>
-                        <span id="badgeCodigoStatus" class="badge bg-success bg-opacity-10 text-success border border-success border-opacity-25 rounded-pill px-2 py-0" style="font-size: 0.68rem;">
-                            <i class="fa-solid fa-wand-magic-sparkles me-1"></i>Sugerido
-                        </span>
-                    </div>
-                    <div class="input-group">
-                        <span class="input-group-text bg-light border-end-0 px-2 text-muted font-mono"><i class="fa-solid fa-hashtag text-primary"></i></span>
-                        <input type="text" id="codigoInput" name="codigo" class="form-control pos-input border-start-0 ps-1 text-uppercase fw-bold font-mono" required placeholder="EJ: LOC2" maxlength="20" value="{{ next_loc_code }}">
-                        <button type="button" class="btn btn-outline-secondary border px-3" onclick="recalcularCodigo()" title="Calcular el siguiente código correlativo libre">
-                            <i class="fa-solid fa-arrows-rotate"></i>
-                        </button>
-                    </div>
-                    <div class="form-text small" style="font-size: 0.72rem;">Se asigna automáticamente según las sedes existentes (Tienda: LOC / Bodega: BOD).</div>
-                </div>
-
                 <div class="row g-2 mb-3">
                     <div class="col-md-6">
                         <label class="form-label text-brand-black fw-bold small text-uppercase">Teléfono</label>
@@ -222,15 +205,11 @@
                                             
                                             <!-- Sección 1: Datos Operativos -->
                                             <div class="row g-3 mb-3">
-                                                <div class="col-md-6">
+                                                <div class="col-md-8">
                                                     <label class="form-label fw-bold small text-uppercase">Nombre de la Sede</label>
                                                     <input type="text" name="nombre" class="form-control pos-input" value="{{ s.nombre }}" required>
                                                 </div>
-                                                <div class="col-md-3">
-                                                    <label class="form-label fw-bold small text-uppercase">Código Corto</label>
-                                                    <input type="text" name="codigo" class="form-control pos-input text-uppercase fw-bold font-mono" value="{{ s.codigo }}" required maxlength="20">
-                                                </div>
-                                                <div class="col-md-3">
+                                                <div class="col-md-4">
                                                     <label class="form-label fw-bold small text-uppercase">Tipo de Sede</label>
                                                     <select name="tipo" class="form-select pos-input sucursal-tipo-select" required>
                                                         <option value="tienda" {% if s.tipo == 'tienda' %}selected{% endif %}>🏪 Tienda (POS)</option>

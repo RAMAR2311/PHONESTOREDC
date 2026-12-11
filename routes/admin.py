@@ -2490,7 +2490,7 @@ def editar_sucursal(id):
     """Edición de datos comerciales, operativos y logo de una sucursal."""
     branch = Branch.query.get_or_404(id)
     nombre = request.form.get('nombre', '').strip()
-    codigo = request.form.get('codigo', '').strip().upper()
+    codigo = request.form.get('codigo', '').strip().upper() or branch.codigo
     tipo = request.form.get('tipo', branch.tipo).strip()
     direccion = request.form.get('direccion', '').strip()
     telefono = request.form.get('telefono', '').strip()
