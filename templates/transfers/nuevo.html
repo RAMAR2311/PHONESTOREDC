@@ -21,7 +21,7 @@
                         <label class="form-label fw-bold small text-uppercase checkout-label">
                             <i class="fa-solid fa-arrow-up-from-bracket text-danger me-1"></i> Sucursal de Origen (Remitente)
                         </label>
-                        {% if current_user.rol in ['admin', 'coordinador'] %}
+                        {% if current_user.rol in ['admin', 'coordinador'] or solicitar_mode %}
                             <select name="origin_branch_id" id="originBranchSelect" class="form-select pos-select fw-semibold" onchange="onCambioSucursalOrigen(this.value)" required>
                                 {% for b in sucursales %}
                                     <option value="{{ b.id }}" {% if origen_id_inicial == b.id %}selected{% endif %}>
@@ -48,7 +48,7 @@
                         <select name="destination_branch_id" id="destinationBranchSelect" class="form-select pos-select fw-semibold" required>
                             <option value="">-- Seleccionar Destino --</option>
                             {% for b in sucursales %}
-                                <option value="{{ b.id }}">
+                                <option value="{{ b.id }}" {% if destino_id_inicial == b.id %}selected{% endif %}>
                                     {{ b.nombre }} ({{ b.codigo }}) - {{ b.tipo|capitalize }}
                                 </option>
                             {% endfor %}

@@ -65,12 +65,14 @@ def nuevo():
         user_branch_id = default_tienda.id if default_tienda else 1
 
     if request.method == 'POST':
-        if current_user.rol in ['admin', 'coordinador']:
-            origin_branch_id = request.form.get('origin_branch_id', type=int)
-        else:
-            origin_branch_id = user_branch_id
-
+        origin_branch_id = request.form.get('origin_branch_id', type=int)
         destination_branch_id = request.form.get('destination_branch_id', type=int)
+        if current_user.rol not in ['admin', 'coordinador']:
+            if not origin_branch_id:
+                origin_branch_id = user_branch_id
+            if origin_branch_id != user_branch_id and destination_branch_id != user_branch_id:
+                flash('Solo puedes enviar traslados desde tu sede o solicitar traslados hacia tu sede.', 'danger')
+                return redirect(url_for('transfers_bp.nuevo'))
         observaciones_entrega = request.form.get('observaciones_entrega', request.form.get('notas', '')).strip()
         notas = observaciones_entrega
 
@@ -165,19 +167,29 @@ def nuevo():
             flash(f'Error al crear el traslado: {str(e)}', 'danger')
             return redirect(url_for('transfers_bp.nuevo'))
 
-    # Para el formulario GET: lista de productos disponibles en el origen
-    origen_id_inicial = user_branch_id if current_user.rol not in ['admin', 'coordinador'] else (session.get('active_branch_id') or user_branch_id or 1)
-    
-    # Parámetros para pre-cargar ítems desde inventario
+    # Parámetros para pre-cargar ítems desde inventario o catálogo
+    pre_origin_branch_id = request.args.get('origin_branch_id', type=int)
+    pre_destination_branch_id = request.args.get('destination_branch_id', type=int)
+    solicitar_mode = request.args.get('solicitar', '') == '1'
     pre_product_id = request.args.get('product_id', type=int)
     pre_variant_id = request.args.get('variant_id', type=int)
     pre_imei = request.args.get('imei', '').strip().replace("'", "-").replace("’", "-").replace("´", "-")
+
+    # Para el formulario GET: lista de productos disponibles en el origen
+    if pre_origin_branch_id and (current_user.rol in ['admin', 'coordinador'] or solicitar_mode):
+        origen_id_inicial = pre_origin_branch_id
+    else:
+        origen_id_inicial = user_branch_id if current_user.rol not in ['admin', 'coordinador'] else (session.get('active_branch_id') or user_branch_id or 1)
+
+    destino_id_inicial = pre_destination_branch_id or (user_branch_id if solicitar_mode else None)
 
     return render_template(
         'transfers/nuevo.html',
         sucursales=sucursales_activas,
         user_branch_id=user_branch_id,
         origen_id_inicial=origen_id_inicial,
+        destino_id_inicial=destino_id_inicial,
+        solicitar_mode=solicitar_mode,
         pre_product_id=pre_product_id,
         pre_variant_id=pre_variant_id,
         pre_imei=pre_imei

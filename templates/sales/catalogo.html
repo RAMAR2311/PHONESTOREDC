@@ -240,23 +240,42 @@ function enviarAlCarritoDesdeCatalogo(btn) {
                     </div>
                 </div>
 
-                <!-- Botón Enviar al Carrito (Punto de Pago) -->
+                <!-- Botón Enviar al Carrito (solo si pertenece al local actual) o Solicitar Traslado -->
                 {% if item.estado_op == 'DISPONIBLE' %}
-                <div class="mt-3 d-grid">
-                    <button type="button" class="btn btn-primary btn-sm rounded-pill fw-bold shadow-sm py-2"
-                            data-id="{{ p.id }}"
-                            data-nombre="{{ p.nombre }}"
-                            data-sku="{{ p.sku }}"
-                            data-precio="{{ p.precio_sugerido }}"
-                            data-stock="{{ p.cantidad_stock }}"
-                            data-tipo="{{ p.tipo_inventario }}"
-                            data-imei="{{ p.imei or '' }}"
-                            data-imei2="{{ p.imei2 or '' }}"
-                            data-inventario="{{ p.inventario or '' }}"
-                            onclick="enviarAlCarritoDesdeCatalogo(this)">
-                        <i class="fa-solid fa-cart-plus me-1"></i> Enviar al Carrito
-                    </button>
-                </div>
+                    {% set puede_facturar_local = (not user_branch_id) or (u and u.id == user_branch_id) %}
+                    {% if puede_facturar_local %}
+                    <div class="mt-3 d-grid">
+                        <button type="button" class="btn btn-primary btn-sm rounded-pill fw-bold shadow-sm py-2"
+                                data-id="{{ p.id }}"
+                                data-nombre="{{ p.nombre }}"
+                                data-sku="{{ p.sku }}"
+                                data-precio="{{ p.precio_sugerido }}"
+                                data-stock="{{ p.cantidad_stock }}"
+                                data-tipo="{{ p.tipo_inventario }}"
+                                data-imei="{{ p.imei or '' }}"
+                                data-imei2="{{ p.imei2 or '' }}"
+                                data-inventario="{{ p.inventario or '' }}"
+                                onclick="enviarAlCarritoDesdeCatalogo(this)">
+                            <i class="fa-solid fa-cart-plus me-1"></i> Enviar al Carrito
+                        </button>
+                    </div>
+                    {% else %}
+                    <div class="mt-3 d-grid gap-1">
+                        {% if u %}
+                        <a href="{{ url_for('transfers_bp.nuevo', origin_branch_id=u.id, destination_branch_id=user_branch_id, product_id=p.id, imei=(p.imei or ''), solicitar=1) }}"
+                           class="btn btn-warning btn-sm rounded-pill fw-bold shadow-sm py-2 text-dark">
+                            <i class="fa-solid fa-truck-arrow-right me-1"></i> Pedir Traslado desde {{ u.nombre }}
+                        </a>
+                        {% else %}
+                        <button type="button" class="btn btn-outline-secondary btn-sm rounded-pill py-2" disabled>
+                            <i class="fa-solid fa-ban me-1"></i> Sin stock en tu sede
+                        </button>
+                        {% endif %}
+                        <small class="text-center text-muted" style="font-size: 0.7rem;">
+                            <i class="fa-solid fa-circle-info me-1"></i>No está en tu local · Requiere traslado para facturar
+                        </small>
+                    </div>
+                    {% endif %}
                 {% endif %}
             </div>
 

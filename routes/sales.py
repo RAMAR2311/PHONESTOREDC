@@ -1774,6 +1774,9 @@ def catalogo():
     from models import ReferenceImage
     ref_images_map = {r.modelo_celular: r.imagen for r in ReferenceImage.query.all()}
 
+    user_branch_id = current_user.branch_id if current_user.rol in ['vendedor', 'bodega'] else session.get('active_branch_id')
+    user_branch_id = int(user_branch_id) if user_branch_id else None
+
     return render_template(
         'sales/catalogo.html',
         celulares_con_info=celulares_con_info,
@@ -1785,7 +1788,8 @@ def catalogo():
         sucursales_activas=sucursales_activas,
         estado_filtro=estado_filtro,
         total_catalogo=total_catalogo,
-        ref_images_map=ref_images_map
+        ref_images_map=ref_images_map,
+        user_branch_id=user_branch_id
     )
 
 @sales_bp.route('/caja_visual', methods=['GET'])
