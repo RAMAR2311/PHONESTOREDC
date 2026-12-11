@@ -111,13 +111,13 @@
                             <i class="fa-solid fa-user-shield me-1 text-primary"></i> Despacha: <strong>{{ current_user.nombre_completo or current_user.username }}</strong>
                         </span>
                     </div>
-                    <textarea name="observaciones_entrega" class="form-control pos-input" rows="2" placeholder="Ej: Paquete verificado físicamente, embalado con precinto de seguridad, enviado con mensajero..."></textarea>
+                    <textarea name="observaciones_entrega" class="form-control pos-input" rows="2" placeholder="Ej: Paquete verificado físicamente, embalado con precinto de seguridad, enviado con mensajero...">{{ pre_observaciones or '' }}</textarea>
                 </div>
 
                 <div class="d-flex justify-content-end gap-2 border-top pt-3" style="border-color: rgba(226, 232, 240, 0.15) !important;">
                     <a href="{{ url_for('transfers_bp.index') }}" class="btn-checkout-secondary px-4 text-center" style="max-width: 140px;">Cancelar</a>
                     <button type="submit" class="btn-checkout-primary px-5 fw-bold shadow-sm" style="max-width: 260px;">
-                        <i class="fa-solid fa-paper-plane me-1"></i> Enviar Traslado
+                        <i class="fa-solid fa-paper-plane me-1"></i> {{ 'Solicitar Traslado' if solicitar_mode else 'Enviar Traslado' }}
                     </button>
                 </div>
             </form>

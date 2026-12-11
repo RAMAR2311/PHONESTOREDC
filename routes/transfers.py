@@ -182,6 +182,11 @@ def nuevo():
         origen_id_inicial = user_branch_id if current_user.rol not in ['admin', 'coordinador'] else (session.get('active_branch_id') or user_branch_id or 1)
 
     destino_id_inicial = pre_destination_branch_id or (user_branch_id if solicitar_mode else None)
+    pre_observaciones = ''
+    if solicitar_mode:
+        dest_obj = Branch.query.get(destino_id_inicial) if destino_id_inicial else None
+        dest_nom = dest_obj.nombre if dest_obj else 'sede destino'
+        pre_observaciones = f"PEDIDO / SOLICITUD DE TRASLADO desde Catálogo — Equipo solicitado para venta en {dest_nom}."
 
     return render_template(
         'transfers/nuevo.html',
@@ -190,6 +195,7 @@ def nuevo():
         origen_id_inicial=origen_id_inicial,
         destino_id_inicial=destino_id_inicial,
         solicitar_mode=solicitar_mode,
+        pre_observaciones=pre_observaciones,
         pre_product_id=pre_product_id,
         pre_variant_id=pre_variant_id,
         pre_imei=pre_imei
