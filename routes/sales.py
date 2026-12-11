@@ -1003,10 +1003,14 @@ def descargar_factura_pdf(sale_id):
     y -= 4 * mm
     c.setFont('Helvetica', 7.5)
     garantia_txt = (
-        "Equipos nuevos: Garantia legal de 1 ano. Exhibicion/seminuevos: 6 meses. La remocion o alteracion "
-        "de sellos anula la garantia. No cubre golpes, humedad, displays rotos/manchados, sobrecargas ni software modificado."
+        "Equipos nuevos: Garantia legal de 1 ano. Equipos de exhibicion o seminuevos: Garantia de 8 meses. "
+        "La remocion, rotura o alteracion de los sellos/stickers de seguridad de la tienda anula de manera inmediata e irrevocable la garantia. "
+        "La garantia NO cubre: danos ocasionados por golpes, caidas, fisuras, humedad, inmersion en liquidos, polvo, manipulacion indebida, "
+        "pantallas rotas/manchadas/con lineas verticales o display despegado, sobrecargas electricas, ni software modificado (jailbreak, root o instalaciones no autorizadas). "
+        "Para radicacion es indispensable la presentacion de este documento. Diagnostico en 2 a 3 dias habiles; reposicion o reparacion conforme a la Ley 1480 de 2011 (Estatuto del Consumidor)."
     )
-    for linea in [garantia_txt[i:i+115] for i in range(0, len(garantia_txt), 115)]:
+    import textwrap
+    for linea in textwrap.wrap(garantia_txt, width=108):
         c.drawString(16 * mm, y, linea)
         y -= 3.6 * mm
 
