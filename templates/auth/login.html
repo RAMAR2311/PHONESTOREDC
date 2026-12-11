@@ -2,12 +2,14 @@
 <html lang="es">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
     <title>Iniciar Sesión — PHONE STORE DC</title>
     <link rel="icon" type="image/x-icon" href="{{ url_for('static', filename='favicon.ico') }}?v=17">
+    <link rel="manifest" href="{{ url_for('static', filename='manifest.json') }}?v=17">
+    <meta name="theme-color" content="#F8FAFC">
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.2/dist/css/bootstrap.min.css" rel="stylesheet">
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
     <style>
@@ -15,247 +17,159 @@
         body {
             font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
             margin: 0;
-            min-height: 100vh;
-            background: #FFFFFF;
-            color: #0F172A;
-        }
-        .split-layout {
-            display: flex;
-            min-height: 100vh;
-            width: 100%;
-        }
-        .brand-panel {
-            flex: 1;
-            background: #0F172A;
-            background-image:
-                radial-gradient(circle at 20% 25%, rgba(37, 99, 235, 0.28) 0%, transparent 50%),
-                radial-gradient(circle at 80% 80%, rgba(14, 165, 233, 0.18) 0%, transparent 45%),
-                linear-gradient(rgba(255, 255, 255, 0.03) 1px, transparent 1px),
-                linear-gradient(90deg, rgba(255, 255, 255, 0.03) 1px, transparent 1px);
-            background-size: 100% 100%, 100% 100%, 36px 36px, 36px 36px;
-            color: #FFFFFF;
-            padding: 48px 56px;
-            display: flex;
-            flex-direction: column;
-            justify-content: space-between;
-        }
-        .brand-pill {
-            display: inline-flex;
-            align-items: center;
-            gap: 12px;
-            background: rgba(255, 255, 255, 0.96);
-            padding: 10px 18px;
-            border-radius: 14px;
-            width: fit-content;
-            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.25);
-        }
-        .brand-pill img {
-            height: 36px;
-            width: auto;
-            object-fit: contain;
-        }
-        .brand-pill span {
-            color: #0F172A;
-            font-weight: 800;
-            font-size: 0.95rem;
-            letter-spacing: -0.01em;
-        }
-        .hero-copy h2 {
-            font-size: 2.35rem;
-            font-weight: 800;
-            line-height: 1.15;
-            letter-spacing: -0.03em;
-            margin-bottom: 16px;
-        }
-        .hero-copy p {
-            font-size: 1rem;
-            color: #94A3B8;
-            max-width: 420px;
-            line-height: 1.6;
-            margin: 0;
-        }
-        .brand-footer {
-            display: flex;
-            gap: 24px;
-            font-size: 0.8rem;
-            color: #64748B;
-            border-top: 1px solid rgba(255, 255, 255, 0.08);
-            padding-top: 20px;
-        }
-        .brand-footer span i { color: #38BDF8; margin-right: 6px; }
-
-        .form-panel {
-            flex: 1;
+            min-height: 100dvh;
             display: flex;
             align-items: center;
             justify-content: center;
-            padding: 40px 28px;
-            background: #FFFFFF;
-        }
-        .form-container {
-            width: 100%;
-            max-width: 390px;
-        }
-        .mobile-logo {
-            display: none;
-            margin-bottom: 24px;
-        }
-        .mobile-logo img { height: 42px; }
-        .form-header h1 {
-            font-size: 1.75rem;
-            font-weight: 800;
-            letter-spacing: -0.025em;
+            padding: calc(16px + env(safe-area-inset-top, 0px)) 16px calc(16px + env(safe-area-inset-bottom, 0px));
+            background: #F8FAFC;
             color: #0F172A;
-            margin: 0 0 6px 0;
         }
-        .form-header p {
-            font-size: 0.9rem;
+        .login-card {
+            width: 100%;
+            max-width: 380px;
+            background: #FFFFFF;
+            border: 1px solid #E2E8F0;
+            border-radius: 20px;
+            padding: 28px 24px;
+            box-shadow: 0 10px 30px -10px rgba(15, 23, 42, 0.08);
+        }
+        .login-head {
+            text-align: center;
+            margin-bottom: 22px;
+        }
+        .login-head img {
+            height: 46px;
+            width: auto;
+            object-fit: contain;
+            margin-bottom: 10px;
+        }
+        .login-head h1 {
+            font-size: 1.1rem;
+            font-weight: 700;
+            color: #0F172A;
+            margin: 0;
+        }
+        .login-head p {
+            font-size: 0.8rem;
             color: #64748B;
-            margin: 0 0 28px 0;
+            margin: 3px 0 0 0;
         }
         .field-label {
-            font-size: 0.8rem;
+            font-size: 0.76rem;
             font-weight: 600;
             color: #334155;
-            margin-bottom: 6px;
+            margin-bottom: 5px;
             display: block;
         }
-        .clean-input-wrap {
+        .input-box {
             display: flex;
             align-items: center;
-            border: 1.5px solid #E2E8F0;
-            border-radius: 12px;
-            padding: 2px 14px;
+            background: #F8FAFC;
+            border: 1px solid #CBD5E1;
+            border-radius: 11px;
+            padding: 0 12px;
+            transition: border-color 0.18s ease, box-shadow 0.18s ease, background 0.18s ease;
+        }
+        .input-box:focus-within {
             background: #FFFFFF;
-            transition: border-color 0.2s ease, box-shadow 0.2s ease;
-        }
-        .clean-input-wrap:focus-within {
             border-color: #2563EB;
-            box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.10);
+            box-shadow: 0 0 0 3px rgba(37, 99, 235, 0.12);
         }
-        .clean-input-wrap input {
+        .input-box input {
             border: none;
             outline: none;
-            width: 100%;
-            padding: 11px 0;
-            font-size: 0.94rem;
-            color: #0F172A;
             background: transparent;
+            width: 100%;
+            padding: 10px 0;
+            font-size: 0.9rem;
+            color: #0F172A;
         }
         .btn-eye {
             border: none;
             background: transparent;
-            color: #94A3B8;
+            color: #64748B;
             padding: 4px;
             cursor: pointer;
         }
         .btn-eye:hover { color: #0F172A; }
-        .btn-enter {
+        .btn-login {
             width: 100%;
             border: none;
-            border-radius: 12px;
-            padding: 13px 20px;
-            font-weight: 700;
-            font-size: 0.94rem;
+            border-radius: 11px;
+            padding: 11px 16px;
+            font-size: 0.9rem;
+            font-weight: 600;
             color: #FFFFFF;
-            background: #0F172A;
-            transition: background 0.2s ease, transform 0.15s ease;
-            display: flex;
-            align-items: center;
-            justify-content: center;
-            gap: 8px;
-        }
-        .btn-enter:hover {
             background: #2563EB;
-            transform: translateY(-1px);
+            transition: background 0.18s ease;
         }
-        @media (max-width: 991px) {
-            .brand-panel { display: none; }
-            .mobile-logo { display: block; }
+        .btn-login:hover { background: #1D4ED8; }
+        .login-foot {
+            margin-top: 18px;
+            text-align: center;
+            font-size: 0.72rem;
+            color: #94A3B8;
         }
     </style>
 </head>
 <body>
-    <div class="split-layout">
-        <div class="brand-panel">
-            <div class="brand-pill">
-                <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC">
-                <span>PHONE STORE DC</span>
-            </div>
-
-            <div class="hero-copy">
-                <h2>Gestión inteligente para tu tienda de tecnología.</h2>
-                <p>Control de inventario por IMEI, punto de pago, retomas con respaldo legal y arqueo de caja en tiempo real.</p>
-            </div>
-
-            <div class="brand-footer">
-                <span><i class="fa-solid fa-barcode"></i> Trazabilidad IMEI</span>
-                <span><i class="fa-solid fa-file-contract"></i> Retomas Seguras</span>
-                <span><i class="fa-solid fa-cash-register"></i> Control POS</span>
-            </div>
+    <div class="login-card">
+        <div class="login-head">
+            <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC">
+            <h1>PHONE STORE DC</h1>
+            <p>Inicia sesión para continuar</p>
         </div>
 
-        <div class="form-panel">
-            <div class="form-container">
-                <div class="mobile-logo">
-                    <img src="{{ url_for('static', filename='img/phonestoredc_logo_light.png') }}?v=17" alt="PHONE STORE DC">
-                </div>
-
-                <div class="form-header">
-                    <h1>Bienvenido de nuevo</h1>
-                    <p>Ingresa tus credenciales para continuar a PHONE STORE DC.</p>
-                </div>
-
-                {% with messages = get_flashed_messages(with_categories=true) %}
-                    {% if messages %}
-                        <div class="mb-3">
-                        {% for category, message in messages %}
-                            <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-2" role="alert">
-                                <i class="fa-solid {{ 'fa-circle-check text-success' if category == 'success' else 'fa-circle-exclamation text-danger' }}"></i>
-                                <span class="flex-grow-1">{{ message }}</span>
-                                <button type="button" class="btn-close shadow-none p-2" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.65rem;"></button>
-                            </div>
-                        {% endfor %}
-                        </div>
-                    {% endif %}
-                {% endwith %}
-
-                <form method="POST" action="/auth/login">
-                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
-
-                    <div class="mb-3">
-                        <label class="field-label">Correo Electrónico</label>
-                        <div class="clean-input-wrap">
-                            <input type="email"
-                                   name="email"
-                                   required
-                                   autofocus
-                                   placeholder="correo@phonestoredc.com"
-                                   autocomplete="email">
-                        </div>
+        {% with messages = get_flashed_messages(with_categories=true) %}
+            {% if messages %}
+                <div class="mb-3">
+                {% for category, message in messages %}
+                    <div class="alert alert-{{ 'success' if category == 'success' else 'danger' }} alert-dismissible fade show border-0 rounded-3 py-2 px-3 small d-flex align-items-center gap-2 mb-2" role="alert">
+                        <i class="fa-solid {{ 'fa-circle-check text-success' if category == 'success' else 'fa-circle-exclamation text-danger' }}"></i>
+                        <span class="flex-grow-1">{{ message }}</span>
+                        <button type="button" class="btn-close shadow-none p-2" data-bs-dismiss="alert" aria-label="Close" style="font-size: 0.65rem;"></button>
                     </div>
+                {% endfor %}
+                </div>
+            {% endif %}
+        {% endwith %}
 
-                    <div class="mb-4">
-                        <label class="field-label">Contraseña</label>
-                        <div class="clean-input-wrap">
-                            <input type="password"
-                                   id="loginPassword"
-                                   name="password"
-                                   required
-                                   placeholder="••••••••••••"
-                                   autocomplete="current-password">
-                            <button class="btn-eye" type="button" id="togglePassword" title="Mostrar u ocultar contraseña">
-                                <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
-                            </button>
-                        </div>
-                    </div>
+        <form method="POST" action="/auth/login">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
 
-                    <button type="submit" class="btn-enter">
-                        <span>Iniciar Sesión</span>
-                        <i class="fa-solid fa-arrow-right"></i>
-                    </button>
-                </form>
+            <div class="mb-3">
+                <label class="field-label">Correo electrónico</label>
+                <div class="input-box">
+                    <input type="email"
+                           name="email"
+                           required
+                           autofocus
+                           placeholder="correo@phonestoredc.com"
+                           autocomplete="email">
+                </div>
             </div>
+
+            <div class="mb-4">
+                <label class="field-label">Contraseña</label>
+                <div class="input-box">
+                    <input type="password"
+                           id="loginPassword"
+                           name="password"
+                           required
+                           placeholder="••••••••••••"
+                           autocomplete="current-password">
+                    <button class="btn-eye" type="button" id="togglePassword" title="Mostrar u ocultar contraseña">
+                        <i class="fa-solid fa-eye" id="togglePasswordIcon"></i>
+                    </button>
+                </div>
+            </div>
+
+            <button type="submit" class="btn-login">Ingresar</button>
+        </form>
+
+        <div class="login-foot">
+            PHONE STORE DC &bull; Tecnología, Celulares y Accesorios
         </div>
     </div>
 
