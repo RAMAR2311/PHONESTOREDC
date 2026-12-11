@@ -28,12 +28,6 @@
                 </div>
 
                 <div class="mb-3">
-                    <label class="form-label text-brand-black fw-semibold small">Código Único de Asesor</label>
-                    <input type="text" name="codigo_asesor" class="form-control bg-light border-0 py-2 text-uppercase font-monospace" placeholder="Ej. ASE-001 (Opcional)">
-                    <div class="form-text small text-muted">Identificador comercial para seguimiento individual de ventas.</div>
-                </div>
-                
-                <div class="mb-3">
                     <label class="form-label text-brand-black fw-semibold small">Correo Empresarial (Login)</label>
                     <input type="email" name="email" class="form-control bg-light border-0 py-2" required placeholder="ventas@phonestoredc.com">
                 </div>
@@ -132,7 +126,6 @@
                     <thead class="bg-light">
                         <tr>
                             <th class="ps-4">NOMBRE DE EMPLEADO</th>
-                            <th>CÓDIGO ASESOR</th>
                             <th>EMAIL (LOGIN)</th>
                             <th>ROL / PERFIL</th>
                             <th>SEDE / SUCURSAL</th>
@@ -144,13 +137,6 @@
                         {% for vendedor in vendedores %}
                         <tr>
                             <td class="fw-bold text-brand-black ps-4">{{ vendedor.nombre }}</td>
-                            <td>
-                                {% if vendedor.codigo_asesor %}
-                                    <span class="badge bg-dark font-monospace px-2 py-1">{{ vendedor.codigo_asesor }}</span>
-                                {% else %}
-                                    <span class="text-muted small">N/A</span>
-                                {% endif %}
-                            </td>
                             <td class="text-muted">{{ vendedor.email }}</td>
                             <td class="text-muted">
                                 {% if vendedor.rol == 'vendedor' %}
@@ -301,12 +287,6 @@
                                                 <input type="text" name="nombre" class="form-control bg-light border-0 py-2" value="{{ vendedor.nombre }}" required>
                                             </div>
 
-                                            <div class="mb-3">
-                                                <label class="form-label text-brand-black fw-semibold small">Código Único de Asesor</label>
-                                                <input type="text" name="codigo_asesor" class="form-control bg-light border-0 py-2 text-uppercase font-monospace" value="{{ vendedor.codigo_asesor or '' }}" placeholder="Ej. ASE-001">
-                                                <div class="form-text small text-muted">Identificador comercial para ventas y liquidación.</div>
-                                            </div>
-                                            
                                             <div class="mb-3">
                                                 <label class="form-label text-brand-black fw-semibold small">Celular / Móvil de Contacto</label>
                                                 <input type="text" name="telefono" class="form-control bg-light border-0 py-2" value="{{ vendedor.telefono or '' }}">
