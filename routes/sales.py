@@ -935,6 +935,9 @@ def descargar_factura_pdf(sale_id):
     c.drawString(16 * mm, y, "TECNOLOGIA, CELULARES Y ACCESORIOS")
     c.drawRightString(w - 16 * mm, y, f"Fecha: {venta.fecha_venta.strftime('%d/%m/%Y %I:%M %p') if venta.fecha_venta else ''}")
     y -= 4.5 * mm
+    if sede and sede.nit:
+        c.drawString(16 * mm, y, f"NIT / CC: {sede.nit}")
+        y -= 4.2 * mm
     if sede and sede.direccion:
         c.drawString(16 * mm, y, f"Dir: {sede.direccion}  Tel: {sede.telefono or ''}")
     c.drawRightString(w - 16 * mm, y, f"Sede: {sede.nombre if sede else (venta.sucursal or 'Principal')}")

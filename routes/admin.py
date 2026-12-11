@@ -2447,6 +2447,9 @@ def sucursales():
         tipo = request.form.get('tipo', 'tienda').strip()
         direccion = request.form.get('direccion', '').strip()
         telefono = request.form.get('telefono', '').strip()
+        nit = request.form.get('nit', '').strip()
+        nombre_comercial = request.form.get('nombre_comercial', '').strip()
+        resolucion_dian = request.form.get('resolucion_dian', '').strip()
 
         # Si el usuario no especificó código, auto-generarlo automáticamente
         if not codigo:
@@ -2467,6 +2470,9 @@ def sucursales():
                 tipo=tipo,
                 direccion=direccion or None,
                 telefono=telefono or None,
+                nit=nit or None,
+                nombre_comercial=nombre_comercial or None,
+                resolucion_dian=resolucion_dian or None,
                 activa=True
             )
             db.session.add(nueva_sucursal)
@@ -2494,6 +2500,9 @@ def editar_sucursal(id):
     tipo = request.form.get('tipo', branch.tipo).strip()
     direccion = request.form.get('direccion', '').strip()
     telefono = request.form.get('telefono', '').strip()
+    nit = request.form.get('nit', '').strip()
+    nombre_comercial = request.form.get('nombre_comercial', '').strip()
+    resolucion_dian = request.form.get('resolucion_dian', '').strip()
 
     if not nombre or not codigo:
         flash("El nombre y el código son obligatorios.", "danger")
@@ -2510,6 +2519,9 @@ def editar_sucursal(id):
         branch.tipo = tipo
         branch.direccion = direccion or None
         branch.telefono = telefono or None
+        branch.nit = nit or None
+        branch.nombre_comercial = nombre_comercial or None
+        branch.resolucion_dian = resolucion_dian or None
         db.session.commit()
         flash(f"Sucursal '{nombre}' actualizada correctamente.", "success")
     except Exception as e:

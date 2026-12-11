@@ -96,6 +96,14 @@
                             <input type="text" name="direccion" class="form-control pos-input" placeholder="Cra 15 # 85-30">
                         </div>
                     </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-brand-black fw-bold small text-uppercase">NIT / CC (Factura)</label>
+                        <input type="text" name="nit" class="form-control form-control-sm pos-input" placeholder="Ej: 901.234.567-8">
+                    </div>
+                    <div class="col-md-6">
+                        <label class="form-label text-brand-black fw-bold small text-uppercase">Nombre Comercial</label>
+                        <input type="text" name="nombre_comercial" class="form-control form-control-sm pos-input" placeholder="Opcional (en factura)">
+                    </div>
                 </div>
 
                 <button type="submit" class="btn btn-primary w-100 py-2 fw-bold rounded-pill shadow-sm">
@@ -223,6 +231,18 @@
                                                 <div class="col-md-6">
                                                     <label class="form-label fw-bold small text-uppercase">Teléfono de Contacto</label>
                                                     <input type="text" name="telefono" class="form-control pos-input" value="{{ s.telefono or '' }}">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold small text-uppercase">NIT / CC (Para Factura)</label>
+                                                    <input type="text" name="nit" class="form-control pos-input" value="{{ s.nit or '' }}" placeholder="Ej: 901.234.567-8">
+                                                </div>
+                                                <div class="col-md-6">
+                                                    <label class="form-label fw-bold small text-uppercase">Nombre Comercial (Factura)</label>
+                                                    <input type="text" name="nombre_comercial" class="form-control pos-input" value="{{ s.nombre_comercial or '' }}" placeholder="Ej: PHONE STORE DC">
+                                                </div>
+                                                <div class="col-12">
+                                                    <label class="form-label fw-bold small text-uppercase">Texto / Resolución en Factura (Opcional)</label>
+                                                    <input type="text" name="resolucion_dian" class="form-control pos-input" value="{{ s.resolucion_dian or '' }}" placeholder="Ej: Régimen Simplificado / Nota en encabezado">
                                                 </div>
                                             </div>
 
