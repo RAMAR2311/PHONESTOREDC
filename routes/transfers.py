@@ -345,8 +345,8 @@ def api_productos_origen():
 @transfers_bp.route('/api/buscar-imei', methods=['GET'])
 @login_required
 def api_buscar_imei():
-    """Consulta en vivo para despacho ágil de celulares por escaneo directo de IMEI."""
-    imei = request.args.get('imei', '').strip()
+    """Consulta en vivo para despacho ágil de celulares por escaneo directo o últimos dígitos del IMEI."""
+    imei = request.args.get('imei', '').strip().replace("'", "-").replace("’", "-").replace("´", "-")
     branch_id = request.args.get('branch_id', type=int)
 
     if not imei:
@@ -362,6 +362,40 @@ def api_buscar_imei():
             func.lower(Product.imei2) == imei.lower()
         )
     ).first()
+
+    # Si no hubo coincidencia exacta, buscar por los últimos dígitos / coincidencia parcial en la sede origen
+    if not producto and len(imei) >= 3:
+        candidatos = (
+            Product.query.join(BranchStock, BranchStock.product_id == Product.id)
+            .filter(
+                BranchStock.branch_id == branch_id,
+                BranchStock.cantidad > 0,
+                or_(
+                    Product.imei.ilike(f'%{imei}'),
+                    Product.imei2.ilike(f'%{imei}')
+                )
+            )
+            .limit(5)
+            .all()
+        )
+        if not candidatos:
+            candidatos = (
+                Product.query.join(BranchStock, BranchStock.product_id == Product.id)
+                .filter(
+                    BranchStock.branch_id == branch_id,
+                    BranchStock.cantidad > 0,
+                    or_(
+                        Product.imei.ilike(f'%{imei}%'),
+                        Product.imei2.ilike(f'%{imei}%')
+                    )
+                )
+                .limit(5)
+                .all()
+            )
+        if len(candidatos) == 1:
+            producto = candidatos[0]
+        elif len(candidatos) > 1:
+            return jsonify({'error': f'Hay {len(candidatos)} equipos que coinciden con "{imei}". Digita 1 o 2 dígitos más o selecciónalo de la lista.'}), 400
 
     if not producto:
         return jsonify({'error': f'El IMEI "{imei}" no está registrado en el inventario.'}), 404
@@ -396,6 +430,47 @@ def api_buscar_imei():
         'memoria': producto.memoria or '',
         'disponible': True
     })
+
+
+@transfers_bp.route('/api/sugerencias-imei', methods=['GET'])
+@login_required
+def api_sugerencias_imei():
+    """Autocompletado en vivo al escribir los últimos dígitos del IMEI o modelo en la sede origen."""
+    q = request.args.get('q', '').strip().replace("'", "-").replace("’", "-").replace("´", "-")
+    branch_id = request.args.get('branch_id', type=int)
+    if not q or len(q) < 3 or not branch_id:
+        return jsonify([])
+
+    from sqlalchemy import or_
+    resultados = (
+        Product.query.join(BranchStock, BranchStock.product_id == Product.id)
+        .filter(
+            BranchStock.branch_id == branch_id,
+            BranchStock.cantidad > 0,
+            Product.imei.isnot(None),
+            or_(
+                Product.imei.ilike(f'%{q}%'),
+                Product.imei2.ilike(f'%{q}%'),
+                Product.modelo_celular.ilike(f'%{q}%'),
+                Product.nombre.ilike(f'%{q}%')
+            )
+        )
+        .limit(8)
+        .all()
+    )
+
+    return jsonify([
+        {
+            'id': p.id,
+            'nombre': p.nombre,
+            'marca': p.marca or '',
+            'modelo_celular': p.modelo_celular or '',
+            'imei': p.imei,
+            'color': p.color or '',
+            'memoria': p.memoria or '',
+        }
+        for p in resultados
+    ])
 
 from datetime import datetime, timedelta
 import calendar

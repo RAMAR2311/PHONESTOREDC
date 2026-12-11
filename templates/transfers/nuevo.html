@@ -65,14 +65,15 @@
                         <span class="badge bg-primary bg-opacity-10 text-primary border border-primary rounded-pill px-2">Lectura Directa</span>
                     </div>
                     <div class="row g-2 align-items-center">
-                        <div class="col-md-8">
+                        <div class="col-md-8 position-relative">
                             <div class="input-group">
                                 <span class="input-group-text pos-input border-end-0 px-3 text-muted">
                                     <i class="fa-solid fa-camera text-primary"></i>
                                 </span>
                                 <input type="text" id="imeiScannerInput" class="form-control pos-input border-start-0 ps-2 fw-bold font-mono" 
-                                       placeholder="📷 Escanear o digitar IMEI y presionar Enter..." autocomplete="off">
+                                       placeholder="📷 Escanear o digitar los últimos dígitos del IMEI..." autocomplete="off">
                             </div>
+                            <div id="imeiSuggestionsBox" class="list-group position-absolute w-100 shadow-lg d-none" style="z-index: 1050; max-height: 240px; overflow-y: auto; top: 100%; left: 0;"></div>
                         </div>
                         <div class="col-md-4">
                             <button type="button" class="btn btn-primary w-100 fw-bold rounded-pill shadow-sm" id="btnAgregarImei" onclick="escanearImei()">
@@ -533,15 +534,85 @@ document.addEventListener('DOMContentLoaded', async () => {
         }, 300);
     }
 
-    // Enter en input de escáner para pistolas de código de barras
+    // Enter en input de escáner para pistolas de código de barras + autocompletado últimos dígitos
     const scannerInput = document.getElementById('imeiScannerInput');
+    const sugBox = document.getElementById('imeiSuggestionsBox');
+    let imeiSearchTimer = null;
+
+    function ocultarSugerenciasImei() {
+        if (sugBox) {
+            sugBox.classList.add('d-none');
+            sugBox.innerHTML = '';
+        }
+    }
+
     if (scannerInput) {
         scannerInput.addEventListener('keydown', (e) => {
             if (e.key === 'Enter') {
                 e.preventDefault();
+                ocultarSugerenciasImei();
                 escanearImei();
             }
         });
+
+        scannerInput.addEventListener('input', () => {
+            clearTimeout(imeiSearchTimer);
+            const q = (scannerInput.value || '').trim();
+            const originSelect = document.getElementById('originBranchSelect');
+            const branchId = originSelect ? originSelect.value : '';
+            if (q.length < 3 || !branchId) {
+                ocultarSugerenciasImei();
+                return;
+            }
+            imeiSearchTimer = setTimeout(async () => {
+                try {
+                    const res = await fetch(`/transfers/api/sugerencias-imei?q=${encodeURIComponent(q)}&branch_id=${branchId}`);
+                    const items = await res.json();
+                    if (!Array.isArray(items) || items.length === 0) {
+                        ocultarSugerenciasImei();
+                        return;
+                    }
+                    sugBox.innerHTML = '';
+                    items.forEach(item => {
+                        const btn = document.createElement('button');
+                        btn.type = 'button';
+                        btn.className = 'list-group-item list-group-item-action d-flex justify-content-between align-items-center py-2 px-3';
+                        btn.innerHTML = `
+                            <div>
+                                <div class="fw-bold small text-dark">${item.marca ? item.marca + ' ' : ''}${item.modelo_celular || item.nombre}</div>
+                                <div class="text-muted" style="font-size: 0.75rem;">${item.memoria || ''} ${item.color || ''}</div>
+                            </div>
+                            <span class="badge bg-primary bg-opacity-10 text-primary font-mono">${item.imei}</span>
+                        `;
+                        btn.addEventListener('click', () => {
+                            const yaExiste = Array.from(document.querySelectorAll('.transfer-item-row')).some(
+                                f => f.dataset.imei && f.dataset.imei.toLowerCase() === (item.imei || '').toLowerCase()
+                            );
+                            if (yaExiste) {
+                                mostrarFeedbackImei(`El teléfono con IMEI "${item.imei}" ya está agregado en este traslado.`, 'warning');
+                            } else {
+                                agregarFilaCelular(item);
+                                mostrarFeedbackImei(`✓ ${item.marca ? item.marca + ' ' : ''}${item.modelo_celular || item.nombre} (IMEI: ${item.imei}) agregado.`, 'success');
+                            }
+                            scannerInput.value = '';
+                            ocultarSugerenciasImei();
+                            scannerInput.focus();
+                        });
+                        sugBox.appendChild(btn);
+                    });
+                    sugBox.classList.remove('d-none');
+                } catch (e) {
+                    ocultarSugerenciasImei();
+                }
+            }, 180);
+        });
+
+        document.addEventListener('click', (e) => {
+            if (sugBox && !sugBox.contains(e.target) && e.target !== scannerInput) {
+                ocultarSugerenciasImei();
+            }
+        });
+
         if (!preImei) scannerInput.focus();
     }
 });
