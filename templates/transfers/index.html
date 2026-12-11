@@ -13,6 +13,19 @@
     </a>
 </div>
 
+{% if solicitudes_salientes and solicitudes_salientes|length > 0 %}
+<div class="alert alert-warning border-warning shadow-sm rounded-4 mb-4 d-flex flex-wrap justify-content-between align-items-center gap-2">
+    <div>
+        <i class="fa-solid fa-bell me-2 text-warning"></i>
+        <strong>Tienes {{ solicitudes_salientes|length }} solicitud(es) de traslado pedida(s) desde otra sede</strong> sobre inventario de este local
+        (no fue realizada por personal de la sede de origen).
+    </div>
+    <a href="{{ url_for('transfers_bp.index', tab='enviados') }}" class="btn btn-sm btn-warning fw-bold rounded-pill px-3 text-dark">
+        <i class="fa-solid fa-eye me-1"></i> Ver solicitudes
+    </a>
+</div>
+{% endif %}
+
 <!-- Pestañas de Navegación -->
 <ul class="nav nav-pills mb-4 p-1 bg-white rounded-pill shadow-sm border d-inline-flex" id="transfersTabs">
     <li class="nav-item">
@@ -225,6 +238,7 @@
                     <th width="80" class="ps-4"># TRASLADO</th>
                     <th>ORIGEN</th>
                     <th>DESTINO</th>
+                    <th>SOLICITÓ / DESPACHÓ</th>
                     <th>FECHA ENVÍO</th>
                     <th class="text-center">ESTADO</th>
                     <th class="text-center">ITEMS</th>
@@ -234,10 +248,19 @@
             </thead>
             <tbody>
                 {% for t in enviados %}
+                {% set es_sol_externa = (t.created_by and t.created_by.branch_id and t.created_by.branch_id != t.origin_branch_id) or ('[SOLICITADO' in (t.observaciones_entrega or '')) %}
                 <tr>
                     <td class="ps-4 fw-bold">#{{ t.id }}</td>
                     <td>{{ t.origin_branch.nombre }}</td>
                     <td>{{ t.destination_branch.nombre }}</td>
+                    <td>
+                        <div class="small fw-semibold text-dark">{{ t.created_by.nombre if t.created_by else 'Sistema' }}</div>
+                        {% if es_sol_externa %}
+                        <span class="badge bg-warning bg-opacity-25 text-dark border border-warning" style="font-size: 0.65rem;">
+                            <i class="fa-solid fa-bell me-1"></i>Pedido por otra sede (no por tu local)
+                        </span>
+                        {% endif %}
+                    </td>
                     <td><small class="text-muted">{{ t.created_at.strftime('%d/%m/%Y %H:%M') }}</small></td>
                     <td class="text-center">
                         {% if t.status == 'PENDIENTE' %}

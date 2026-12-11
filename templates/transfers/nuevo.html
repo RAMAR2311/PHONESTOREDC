@@ -14,6 +14,7 @@
         <div class="card card-custom p-4 border-0 shadow-sm">
             <form method="POST" id="transferForm">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                {% if solicitar_mode %}<input type="hidden" name="solicitar_mode" value="1"/>{% endif %}
 
                 <!-- Sucursal Origen y Destino -->
                 <div class="row g-3 mb-4">

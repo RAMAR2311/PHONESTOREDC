@@ -44,13 +44,22 @@ def index():
         )
     historial = query_historial.order_by(StockTransfer.resolved_at.desc()).limit(50).all()
 
+    solicitudes_salientes = [
+        t for t in enviados
+        if t.status == 'PENDIENTE' and (
+            (t.created_by and t.created_by.branch_id and t.created_by.branch_id != t.origin_branch_id)
+            or '[SOLICITADO' in (t.observaciones_entrega or '')
+        )
+    ]
+
     return render_template(
         'transfers/index.html',
         tab=tab,
         pendientes=pendientes,
         enviados=enviados,
         historial=historial,
-        active_b_id=active_b_id
+        active_b_id=active_b_id,
+        solicitudes_salientes=solicitudes_salientes
     )
 
 @transfers_bp.route('/nuevo', methods=['GET', 'POST'])
@@ -74,6 +83,19 @@ def nuevo():
                 flash('Solo puedes enviar traslados desde tu sede o solicitar traslados hacia tu sede.', 'danger')
                 return redirect(url_for('transfers_bp.nuevo'))
         observaciones_entrega = request.form.get('observaciones_entrega', request.form.get('notas', '')).strip()
+        es_solicitud = (
+            request.form.get('solicitar_mode') == '1'
+            or (current_user.branch_id and current_user.branch_id != origin_branch_id)
+        )
+        if es_solicitud and '[SOLICITADO' not in observaciones_entrega:
+            orig_b = Branch.query.get(origin_branch_id)
+            dest_b = Branch.query.get(destination_branch_id)
+            tag_sol = (
+                f"[SOLICITADO por {current_user.nombre} "
+                f"({dest_b.nombre if dest_b else 'Destino'}) — "
+                f"No realizado por personal de {orig_b.nombre if orig_b else 'Origen'}]"
+            )
+            observaciones_entrega = f"{tag_sol} {observaciones_entrega}".strip()
         notas = observaciones_entrega
 
         p_ids = request.form.getlist('product_id[]')
