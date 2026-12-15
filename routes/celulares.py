@@ -1938,8 +1938,23 @@ def importar_excel():
         
     try:
         df = pd.read_excel(file)
-        # Limpiar nombres de columnas (quitar espacios extra y pasarlas a mayúsculas)
-        df.columns = df.columns.str.strip().str.upper()
+        # Normalizar nombres de columnas (quitar espacios, tildes y pasar a mayúsculas) y aceptar alias del Excel exportado
+        alias_cols = {
+            'REFERENCIA / MODELO': 'REFERENCIA',
+            'REFERENCIA/MODELO': 'REFERENCIA',
+            'MODELO': 'REFERENCIA',
+            'PRECIO COSTO': 'COSTO',
+            'PRECIO MINIMO': 'P. MINIMO',
+            'PRECIO SUGERIDO': 'P. SUGERIDO',
+            'SEDE ACTUAL': 'SUCURSAL',
+            'SEDE': 'SUCURSAL',
+        }
+        cols_norm = []
+        for c in df.columns:
+            c_clean = _norm_texto_cliente(c).upper()
+            c_clean = ' '.join(c_clean.split())
+            cols_norm.append(alias_cols.get(c_clean, c_clean))
+        df.columns = cols_norm
         
         columnas_esperadas = ['MARCA', 'REFERENCIA', 'CAPACIDAD', 'BATERIA', 'COLOR', 'IMEI 1', 'IMEI 2', 'PROVEEDOR', 'INVENTARIO', 'COSTO', 'P. MINIMO', 'P. SUGERIDO']
         
