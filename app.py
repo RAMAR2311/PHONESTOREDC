@@ -196,6 +196,90 @@ def create_app():
         except (ValueError, TypeError):
             return value
 
+    @app.template_filter('humanizar_error')
+    def humanizar_error_filter(message, category='danger'):
+        """Traduce excepciones técnicas de PostgreSQL/SQLAlchemy a explicaciones claras en español para los avisos rojos."""
+        texto = str(message or '')
+        if not texto or category == 'success':
+            return texto
+
+        import re as _re
+        indicadores_sql = (
+            'psycopg2', 'sqlalchemy', 'ForeignKeyViolation', 'UniqueViolation',
+            'NotNullViolation', 'IntegrityError', 'DataError', 'OperationalError',
+            'FOREIGN KEY constraint failed', 'UNIQUE constraint failed',
+            '[SQL:', '(Background on this error'
+        )
+        if not any(tok in texto for tok in indicadores_sql):
+            return texto
+
+        # Extraer prefijo legible antes del primer ':' si existe (ej. "Error al eliminar el modelo")
+        prefijo = ''
+        if ':' in texto:
+            posible = texto.split(':', 1)[0].strip()
+            if len(posible) <= 60 and not any(tok in posible for tok in ('psycopg2', 'sqlalchemy', '(')):
+                prefijo = posible + ': '
+
+        tablas_amigables = {
+            'stock_transfer_items': 'Traslados entre sedes',
+            'stock_transfers': 'Traslados entre sedes',
+            'sale_details': 'Ventas / Facturas registradas',
+            'sales': 'Ventas registradas',
+            'technical_services': 'Órdenes de Soporte Técnico',
+            'maneos': 'Máneos / Préstamos de equipos',
+            'warranties': 'Garantías',
+            'retomas': 'Retomas',
+            'device_exchanges': 'Cambios con Aliados',
+            'factura_bodega_detalles': 'Facturas de Bodega',
+            'facturas_bodega': 'Facturas de Bodega',
+            'purchase_order_items': 'Órdenes de Compra',
+            'price_approvals': 'Aprobaciones de Precio',
+            'branch_stocks': 'Inventario por Sedes',
+            'stock_adjustments': 'Historial de Ajustes de Inventario',
+            'provider_invoices': 'Facturas de Proveedor',
+            'cash_shifts': 'Turnos de Caja',
+            'arqueo_caja': 'Arqueos de Caja',
+            'accessory_losses': 'Pérdidas de Accesorios',
+            'gift_combo_items': 'Combos / Obsequios',
+            'product_variants': 'Variantes del Producto',
+        }
+
+        lower_txt = texto.lower()
+        if 'foreignkeyviolation' in lower_txt or 'foreign key constraint' in lower_txt:
+            modulo = None
+            for tbl, desc in tablas_amigables.items():
+                if tbl in lower_txt:
+                    modulo = desc
+                    break
+            if not modulo:
+                m_ref = _re.search(r'from table\s+"?([a-z0-9_]+)"?|on table\s+"?([a-z0-9_]+)"?', lower_txt)
+                if m_ref:
+                    tbl_raw = m_ref.group(1) or m_ref.group(2)
+                    modulo = tablas_amigables.get(tbl_raw, f'el módulo "{tbl_raw}"')
+            if modulo:
+                return f"{prefijo}No se puede eliminar ni modificar porque este registro tiene historial o movimientos asociados en {modulo}."
+            return f"{prefijo}No se puede eliminar ni modificar porque está asociado a otros registros del sistema."
+
+        if 'uniqueviolation' in lower_txt or 'unique constraint' in lower_txt or 'duplicate key' in lower_txt:
+            if 'imei' in lower_txt:
+                return f"{prefijo}Ya existe otro equipo registrado con ese mismo IMEI."
+            if 'email' in lower_txt or 'correo' in lower_txt:
+                return f"{prefijo}Ya existe un usuario o registro con ese mismo correo electrónico."
+            if 'codigo' in lower_txt or 'sku' in lower_txt:
+                return f"{prefijo}Ya existe un registro con ese mismo código o SKU."
+            if 'documento' in lower_txt:
+                return f"{prefijo}Ya existe un registro con ese mismo número de documento."
+            return f"{prefijo}Ya existe un registro con ese dato único (no se permiten duplicados)."
+
+        if 'notnullviolation' in lower_txt or 'not-null constraint' in lower_txt or 'not null constraint' in lower_txt:
+            return f"{prefijo}Falta completar un campo obligatorio para guardar esta operación."
+
+        if 'numericvalueoutofrange' in lower_txt or 'invalid input syntax' in lower_txt or 'dataerror' in lower_txt:
+            return f"{prefijo}Uno de los valores numéricos o de fecha ingresados tiene un formato inválido o excede el límite permitido."
+
+        limpio = _re.split(r'\[SQL:|\(Background on this error', texto)[0].strip()
+        return limpio or f"{prefijo}Ocurrió un error interno al procesar los datos en la base de datos."
+
     def get_active_branch_id():
         """Helper global para obtener el branch_id activo según rol y sesión."""
         if not current_user.is_authenticated:
