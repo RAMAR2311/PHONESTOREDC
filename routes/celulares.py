@@ -31,13 +31,27 @@ def _resolve_celular_branch_id(form_branch_id=None):
         if current_user.branch_id:
             return current_user.branch_id
 
-    if form_branch_id:
-        return int(form_branch_id)
+    if form_branch_id and str(form_branch_id).isdigit():
+        b_form = Branch.query.get(int(form_branch_id))
+        if b_form:
+            return b_form.id
     if session.get('active_branch_id'):
-        return int(session['active_branch_id'])
+        b_sess = Branch.query.get(int(session['active_branch_id']))
+        if b_sess:
+            return b_sess.id
 
-    default_b = Branch.query.filter_by(activa=True).first()
-    return default_b.id if default_b else 1
+    default_b = Branch.query.filter_by(activa=True).order_by(Branch.id.asc()).first() or Branch.query.order_by(Branch.id.asc()).first()
+    if not default_b:
+        default_b = Branch(
+            nombre='Principal',
+            codigo='PRIN',
+            tipo='tienda',
+            direccion='Sede Principal',
+            activa=True
+        )
+        db.session.add(default_b)
+        db.session.flush()
+    return default_b.id
 
 def obtener_hora_bogota():
     return datetime.now(pytz.timezone('America/Bogota')).replace(tzinfo=None)
@@ -73,24 +87,30 @@ def _build_celulares_inventario_query():
         selectinload(Product.branch_stocks).joinedload(BranchStock.branch)
     ).filter_by(tipo_inventario='celulares')
 
-    if current_user.rol == 'vendedor':
-        if not active_b_id:
-            default_b = Branch.query.filter_by(tipo='tienda', activa=True).first()
-            active_b_id = default_b.id if default_b else 1
+    if estado == 'inactivos':
+        base_query = base_query.filter(Product.activo == False)
+    else:
+        base_query = base_query.filter(Product.activo == True)
 
-        base_query = base_query.join(
-            BranchStock,
-            (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
-        )
-        if estado == 'activos':
-            base_query = base_query.filter(BranchStock.cantidad > 0)
-    elif current_user.rol in ['admin', 'coordinador'] and active_b_id is not None:
-        base_query = base_query.join(
-            BranchStock,
-            (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
-        )
-        if estado == 'activos':
-            base_query = base_query.filter(BranchStock.cantidad > 0)
+    if estado != 'inactivos':
+        if current_user.rol == 'vendedor':
+            if not active_b_id:
+                default_b = Branch.query.filter_by(tipo='tienda', activa=True).first()
+                active_b_id = default_b.id if default_b else 1
+
+            base_query = base_query.join(
+                BranchStock,
+                (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
+            )
+            if estado == 'activos':
+                base_query = base_query.filter(BranchStock.cantidad > 0)
+        elif current_user.rol in ['admin', 'coordinador'] and active_b_id is not None:
+            base_query = base_query.join(
+                BranchStock,
+                (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
+            )
+            if estado == 'activos':
+                base_query = base_query.filter(BranchStock.cantidad > 0)
 
     if estado == 'activos':
         base_query = base_query.filter(Product.cantidad_stock > 0)
@@ -148,6 +168,7 @@ def inventario():
             db.func.coalesce(db.func.sum(BranchStock.cantidad * db.func.coalesce(Product.precio_sugerido, 0)), 0),
         ).join(Product, BranchStock.product_id == Product.id).filter(
             Product.tipo_inventario == 'celulares',
+            Product.activo == True,
             BranchStock.branch_id == active_b_id,
             BranchStock.cantidad > 0
         ).first()
@@ -158,6 +179,7 @@ def inventario():
             db.func.coalesce(db.func.sum(Product.cantidad_stock * db.func.coalesce(Product.precio_sugerido, 0)), 0),
         ).filter(
             Product.tipo_inventario == 'celulares',
+            Product.activo == True,
             Product.cantidad_stock > 0
         ).first()
 
@@ -168,15 +190,17 @@ def inventario():
     # Obtener lista única y ordenada de referencias para el filtro desplegable
     referencias_query = db.session.query(Product.modelo_celular).filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.modelo_celular != None,
         Product.modelo_celular != ''
     ).distinct().order_by(Product.modelo_celular.asc()).all()
     referencias_disponibles = [r[0] for r in referencias_query if r[0]]
 
     # Celulares actualmente prestados a locales vecinos (Maneo pendiente), soporte y cambio
-    maneo_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.maneos.any(Maneo.estado == 'PENDIENTE'))
-    soporte_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.servicios_tecnicos.any(TechnicalService.estado.in_(['EN_REVISION', 'EN_REPARACION'])))
-    cambio_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.cambios_salida.any(DeviceExchange.estado == 'PENDIENTE'))
+    maneo_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.activo == True, Product.maneos.any(Maneo.estado == 'PENDIENTE'))
+    soporte_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.activo == True, Product.servicios_tecnicos.any(TechnicalService.estado.in_(['EN_REVISION', 'EN_REPARACION'])))
+    cambio_q = Product.query.filter(Product.tipo_inventario == 'celulares', Product.activo == True, Product.cambios_salida.any(DeviceExchange.estado == 'PENDIENTE'))
+    celulares_inactivos = Product.query.filter(Product.tipo_inventario == 'celulares', Product.activo == False).count()
 
     if active_b_id is not None:
         maneo_q = maneo_q.join(BranchStock, (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id))
@@ -213,11 +237,16 @@ def inventario():
     ref_images_map = {r.modelo_celular: r.imagen for r in ReferenceImage.query.all()}
 
     partners_disponibles = ExchangePartner.query.filter_by(activo=True).order_by(ExchangePartner.nombre.asc()).all()
+    bloqueo_eliminacion_celular = session.pop('bloqueo_eliminacion_celular', None)
+    bloqueo_eliminacion_lote = session.pop('bloqueo_eliminacion_lote', None)
     return render_template('celulares/inventario.html',
                            tecnicos_disponibles=tecnicos_disponibles,
                            asesores_disponibles=asesores_disponibles,
                            partners_disponibles=partners_disponibles,
                            celulares_en_cambio=celulares_en_cambio,
+                           celulares_inactivos=celulares_inactivos,
+                           bloqueo_eliminacion_celular=bloqueo_eliminacion_celular,
+                           bloqueo_eliminacion_lote=bloqueo_eliminacion_lote,
                            celulares=paginacion.items,
                            paginacion=paginacion,
                            q=q,
@@ -638,6 +667,28 @@ def editar_celular(id):
 
     return render_template('celulares/form_celular.html', celular=celular, sucursales=sucursales_activas, default_branch_id=current_b_id)
 
+@celulares_bp.route('/api/historial/<int:id>', methods=['GET'])
+@login_required
+def api_historial_celular(id):
+    """Consulta si un celular tiene historial en otros módulos que impida eliminarlo físicamente."""
+    celular = Product.query.get_or_404(id)
+    modulos = celular.obtener_modulos_con_historial()
+    nombre_mostrar = f"{celular.marca or ''} {celular.modelo_celular or celular.nombre}".strip()
+    mensaje = (
+        f"No se puede eliminar este equipo porque tiene historial en: {', '.join(modulos)}."
+        if modulos else
+        "Este equipo no tiene historial operativo vinculado y puede eliminarse físicamente."
+    )
+    return jsonify({
+        'id': celular.id,
+        'nombre': nombre_mostrar,
+        'imei': celular.imei or '',
+        'activo': bool(celular.activo),
+        'tiene_historial': bool(modulos),
+        'modulos': modulos,
+        'mensaje': mensaje
+    })
+
 @celulares_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
 @admin_required
@@ -654,9 +705,23 @@ def eliminar_celular(id):
     if celular.tipo_inventario != 'celulares':
         flash('No es un celular', 'danger')
         return redirect(url_for('celulares_bp.inventario'))
-        
-    if celular.detalles_venta:
-        flash('No se puede eliminar porque ya tiene ventas asociadas.', 'danger')
+
+    modulos_historial = celular.obtener_modulos_con_historial()
+    if modulos_historial:
+        modulos_txt = ', '.join(modulos_historial)
+        nombre_disp = f"{celular.marca or ''} {celular.modelo_celular or celular.nombre}".strip()
+        session['bloqueo_eliminacion_celular'] = {
+            'id': celular.id,
+            'nombre': nombre_disp,
+            'imei': celular.imei or '',
+            'modulos': modulos_historial,
+            'modulos_txt': modulos_txt
+        }
+        flash(
+            f'No se puede eliminar este equipo ({nombre_disp} | IMEI: {celular.imei or "N/A"}) porque tiene historial en: {modulos_txt}. '
+            f'Puedes Inactivarlo / Archivarlo para ocultarlo del inventario, catálogo y POS sin perder la trazabilidad.',
+            'warning'
+        )
         return redirect(url_for('celulares_bp.inventario'))
     
     try:
@@ -673,17 +738,77 @@ def eliminar_celular(id):
         AuditLog.registrar(
             action='ELIMINACION_CELULAR',
             user_id=current_user.id,
-            motivo=f'Eliminación autorizada con token de celular {nombre_eliminado} (IMEI: {imei_eliminado})',
+            motivo=f'Eliminación física autorizada con token de celular {nombre_eliminado} (IMEI: {imei_eliminado}) sin historial previo',
             target_id=id,
             target_type='PRODUCT'
         )
 
-        flash(f'Dispositivo {nombre_eliminado} (IMEI: {imei_eliminado}) eliminado exitosamente.', 'success')
+        flash(f'Dispositivo {nombre_eliminado} (IMEI: {imei_eliminado}) eliminado físicamente del inventario.', 'success')
     except Exception as e:
         db.session.rollback()
-        flash(f'Error al eliminar el modelo: {str(e)}', 'danger')
+        flash(f'Error al eliminar el dispositivo: {str(e)}', 'danger')
         
     return redirect(url_for('celulares_bp.inventario'))
+
+@celulares_bp.route('/inactivar/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def inactivar_celular(id):
+    """Inactiva/archiva un celular para ocultarlo de inventario, catálogo y POS preservando su trazabilidad."""
+    celular = Product.query.get_or_404(id)
+    if celular.tipo_inventario != 'celulares':
+        flash('No es un celular', 'danger')
+        return redirect(url_for('celulares_bp.inventario'))
+
+    try:
+        celular.activo = False
+        db.session.commit()
+        session.pop('bloqueo_eliminacion_celular', None)
+
+        AuditLog.registrar(
+            action='INACTIVAR_CELULAR',
+            user_id=current_user.id,
+            motivo=f'Equipo inactivado/archivado: {celular.nombre} (IMEI: {celular.imei or "N/A"})',
+            target_id=celular.id,
+            target_type='PRODUCT'
+        )
+        flash(
+            f'Equipo "{celular.modelo_celular or celular.nombre}" (IMEI: {celular.imei or "N/A"}) inactivado/archivado correctamente. '
+            f'Ya no aparecerá en inventario, catálogo ni POS, manteniendo su trazabilidad histórica.',
+            'info'
+        )
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al inactivar el equipo: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.inventario'))
+
+@celulares_bp.route('/reactivar/<int:id>', methods=['POST'])
+@login_required
+@admin_required
+def reactivar_celular(id):
+    """Reactiva un celular previamente archivado/inactivado."""
+    celular = Product.query.get_or_404(id)
+    if celular.tipo_inventario != 'celulares':
+        flash('No es un celular', 'danger')
+        return redirect(url_for('celulares_bp.inventario'))
+
+    try:
+        celular.activo = True
+        db.session.commit()
+        AuditLog.registrar(
+            action='REACTIVAR_CELULAR',
+            user_id=current_user.id,
+            motivo=f'Equipo reactivado en inventario: {celular.nombre} (IMEI: {celular.imei or "N/A"})',
+            target_id=celular.id,
+            target_type='PRODUCT'
+        )
+        flash(f'Equipo "{celular.modelo_celular or celular.nombre}" reactivado en el inventario.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al reactivar el equipo: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.inventario', estado='inactivos'))
 
 @celulares_bp.route('/eliminar-lote', methods=['POST'])
 @login_required
@@ -708,12 +833,19 @@ def eliminar_celulares_lote():
         return redirect(url_for('celulares_bp.inventario'))
 
     eliminados = 0
-    omitidos = 0
+    bloqueados = []
     try:
         celulares = Product.query.filter(Product.id.in_(ids), Product.tipo_inventario == 'celulares').all()
         for c in celulares:
-            if c.detalles_venta:
-                omitidos += 1
+            modulos_h = c.obtener_modulos_con_historial()
+            if modulos_h:
+                bloqueados.append({
+                    'id': c.id,
+                    'nombre': f"{c.marca or ''} {c.modelo_celular or c.nombre}".strip(),
+                    'imei': c.imei or '',
+                    'modulos': modulos_h,
+                    'modulos_txt': ', '.join(modulos_h)
+                })
                 continue
             
             BranchStock.query.filter_by(product_id=c.id).delete()
@@ -726,18 +858,70 @@ def eliminar_celulares_lote():
         AuditLog.registrar(
             action='ELIMINACION_CELULARES_LOTE',
             user_id=current_user.id,
-            motivo=f'Eliminación masiva con token de {eliminados} celulares ({omitidos} omitidos por ventas previas)',
+            motivo=f'Eliminación masiva con token de {eliminados} celulares ({len(bloqueados)} bloqueados por historial)',
             target_id=None,
             target_type='PRODUCT_BATCH'
         )
 
-        msg = f'Se eliminaron {eliminados} celulares exitosamente.'
-        if omitidos > 0:
-            msg += f' ({omitidos} equipo(s) no se eliminaron porque ya registran ventas).'
-        flash(msg, 'success')
+        if eliminados > 0 and not bloqueados:
+            flash(f'Se eliminaron {eliminados} celulares físicamente de forma exitosa.', 'success')
+        elif eliminados > 0 and bloqueados:
+            session['bloqueo_eliminacion_lote'] = {
+                'ids': [b['id'] for b in bloqueados],
+                'equipos': bloqueados
+            }
+            mods_union = sorted({m for b in bloqueados for m in b['modulos']})
+            flash(
+                f'Se eliminaron {eliminados} equipo(s) sin historial. No se pudieron eliminar {len(bloqueados)} equipo(s) porque tienen historial en: {", ".join(mods_union)}. '
+                f'Puedes Inactivarlos / Archivarlos a continuación.',
+                'warning'
+            )
+        else:
+            session['bloqueo_eliminacion_lote'] = {
+                'ids': [b['id'] for b in bloqueados],
+                'equipos': bloqueados
+            }
+            mods_union = sorted({m for b in bloqueados for m in b['modulos']})
+            flash(
+                f'No se puede eliminar ningún equipo seleccionado ({len(bloqueados)}) porque tienen historial en: {", ".join(mods_union)}. '
+                f'Usa la opción Inactivar / Archivar para ocultarlos sin perder su trazabilidad.',
+                'warning'
+            )
     except Exception as e:
         db.session.rollback()
         flash(f'Error al procesar la eliminación en lote: {str(e)}', 'danger')
+
+    return redirect(url_for('celulares_bp.inventario'))
+
+@celulares_bp.route('/inactivar-lote', methods=['POST'])
+@login_required
+@admin_required
+def inactivar_celulares_lote():
+    """Inactiva/archiva un lote de celulares para que dejen de aparecer en inventario, catálogo y POS."""
+    ids_str = request.form.get('selected_ids', '')
+    ids = [int(x) for x in ids_str.split(',') if x.strip().isdigit()]
+    if not ids:
+        flash('No seleccionaste ningún equipo para inactivar.', 'warning')
+        return redirect(url_for('celulares_bp.inventario'))
+
+    try:
+        celulares = Product.query.filter(Product.id.in_(ids), Product.tipo_inventario == 'celulares').all()
+        for c in celulares:
+            c.activo = False
+        db.session.commit()
+        session.pop('bloqueo_eliminacion_lote', None)
+
+        AuditLog.registrar(
+            action='INACTIVAR_CELULARES_LOTE',
+            user_id=current_user.id,
+            motivo=f'Inactivación/archivo en lote de {len(celulares)} celulares',
+            target_id=None,
+            target_type='PRODUCT_BATCH'
+        )
+        flash(f'{len(celulares)} equipo(s) inactivados/archivados. Ya no aparecerán en inventario, catálogo ni POS.', 'info')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al inactivar lote: {str(e)}', 'danger')
 
     return redirect(url_for('celulares_bp.inventario'))
 
@@ -861,6 +1045,7 @@ def api_referencias_modelos():
         db.func.max(Product.precio_costo).label('max_p_costo')
     ).filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.modelo_celular != None,
         Product.modelo_celular != '',
         Product.cantidad_stock > 0
@@ -1553,6 +1738,7 @@ def venta():
     # Mostrar solo celulares que están en stock
     celulares_disponibles = Product.query.filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.cantidad_stock > 0
     ).all()
     
@@ -2797,6 +2983,7 @@ def alertas_estancados():
 
     query = Product.query.filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.cantidad_stock > 0,
         Product.fecha_creacion <= fecha_corte
     )

@@ -1439,6 +1439,9 @@
                             <a class="sidebar-sublink" href="{{ url_for('celulares_bp.clientes') }}">
                                 <i class="fa-solid fa-address-book me-2" style="width: 16px;"></i> Directorio Clientes
                             </a>
+                            <a class="sidebar-sublink" href="{{ url_for('admin_bp.comisiones_plazos') }}">
+                                <i class="fa-solid fa-percent me-2 text-primary" style="width: 16px;"></i> Comisiones y Plazos
+                            </a>
 
                             <div class="px-2 pt-2 pb-1 text-uppercase fw-bold text-muted border-top mt-1" style="font-size: 0.64rem; letter-spacing: 0.06em; border-color: rgba(148,163,184,0.18) !important;">Turnos y Arqueos</div>
                             <a class="sidebar-sublink" href="{{ url_for('arqueo_bp.abrir_turno') }}">
@@ -1657,6 +1660,9 @@
                             {% if 'directorio_clientes' in p_list %}
                             <a class="sidebar-sublink" href="{{ url_for('celulares_bp.clientes') }}">
                                 <i class="fa-solid fa-address-book me-2" style="width: 16px;"></i> Directorio Clientes
+                            </a>
+                            <a class="sidebar-sublink" href="{{ url_for('admin_bp.comisiones_plazos') }}">
+                                <i class="fa-solid fa-percent me-2 text-primary" style="width: 16px;"></i> Comisiones y Plazos
                             </a>
                             {% endif %}
                             {% if 'abrir_turno' in p_list %}

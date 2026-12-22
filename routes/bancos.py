@@ -65,6 +65,25 @@ def index():
         fecha_fin=fecha_fin
     )
 
+def _parse_monto_banco(raw_val):
+    """Convierte montos con o sin formato COP a float positivo."""
+    if raw_val is None:
+        return 0.0
+    s = str(raw_val).replace('$', '').strip()
+    if not s:
+        return 0.0
+    if '.' in s and ',' not in s:
+        parts = s.split('.')
+        if all(len(p) == 3 for p in parts[1:]) and parts[0].lstrip('-').isdigit():
+            s = ''.join(parts)
+    else:
+        s = s.replace('.', '').replace(',', '.')
+    try:
+        return float(s)
+    except ValueError:
+        return 0.0
+
+
 @bancos_bp.route('/ajuste_manual', methods=['POST'])
 @login_required
 @admin_required
@@ -72,7 +91,7 @@ def ajuste_manual():
     """Permite al administrador realizar ajustes de saldo directo con justificación para auditoría."""
     account_id = request.form.get('account_id', type=int)
     tipo_ajuste = request.form.get('tipo_ajuste', 'INGRESO') # 'INGRESO' o 'EGRESO'
-    monto = request.form.get('monto', type=float)
+    monto = _parse_monto_banco(request.form.get('monto'))
     motivo = request.form.get('motivo', '').strip()
 
     if not account_id or not monto or monto <= 0:
@@ -98,13 +117,15 @@ def ajuste_manual():
 
     return redirect(url_for('bancos_bp.index'))
 
+@bancos_bp.route('/transferir', methods=['POST'])
 @bancos_bp.route('/transferir_a_caja_mayor', methods=['POST'])
 @login_required
 @admin_required
 def transferir_a_caja_mayor():
-    """Transfiere dinero desde un banco/método digital hacia la Caja Mayor (Efectivo)."""
+    """Transfiere dinero entre cualquiera de las cuentas / métodos de pago del sistema."""
     origen_id = request.form.get('origen_id', type=int)
-    monto = request.form.get('monto', type=float)
+    destino_id = request.form.get('destino_id', type=int)
+    monto = _parse_monto_banco(request.form.get('monto'))
     motivo = request.form.get('motivo', '').strip()
 
     if not origen_id or not monto or monto <= 0:
@@ -112,37 +133,41 @@ def transferir_a_caja_mayor():
         return redirect(url_for('bancos_bp.index'))
 
     cuenta_origen = BankAccount.query.get_or_404(origen_id)
+    if destino_id:
+        cuenta_destino = BankAccount.query.get_or_404(destino_id)
+    else:
+        cuenta_destino = BankAccount.query.filter_by(codigo='efectivo').first_or_404()
 
-    if cuenta_origen.codigo == 'efectivo':
-        flash('No puedes transferir de Efectivo hacia Efectivo.', 'warning')
+    if cuenta_origen.id == cuenta_destino.id:
+        flash('La cuenta de origen y la cuenta de destino no pueden ser la misma.', 'warning')
         return redirect(url_for('bancos_bp.index'))
 
     try:
-        detalle_origen = f'Retiro/Traslado hacia Efectivo Caja Mayor: {motivo or "Sin detalle"}'
-        detalle_destino = f'Ingreso traslado desde {cuenta_origen.nombre}: {motivo or "Sin detalle"}'
+        detalle_origen = f'Transferencia hacia {cuenta_destino.nombre}: {motivo or "Sin detalle"}'
+        detalle_destino = f'Ingreso transferencia desde {cuenta_origen.nombre}: {motivo or "Sin detalle"}'
 
-        # 1. Egresar del banco origen
+        # 1. Egresar de la cuenta origen
         registrar_movimiento_banco(
             codigo_metodo=cuenta_origen.codigo,
             monto=monto,
             tipo_movimiento='EGRESO',
-            origen='TRASLADO_A_CAJA',
+            origen='TRANSFERENCIA_CUENTAS',
             descripcion=detalle_origen,
             usuario_id=current_user.id
         )
 
-        # 2. Ingresar a Efectivo Caja Mayor
+        # 2. Ingresar a la cuenta destino
         registrar_movimiento_banco(
-            codigo_metodo='efectivo',
+            codigo_metodo=cuenta_destino.codigo,
             monto=monto,
             tipo_movimiento='INGRESO',
-            origen='TRASLADO_A_CAJA',
+            origen='TRANSFERENCIA_CUENTAS',
             descripcion=detalle_destino,
             usuario_id=current_user.id
         )
 
         db.session.commit()
-        flash(f'Transferencia de ${monto:,.0f} desde {cuenta_origen.nombre} a Efectivo Caja Mayor realizada con éxito.', 'success')
+        flash(f'Transferencia de ${monto:,.0f} desde {cuenta_origen.nombre} hacia {cuenta_destino.nombre} realizada con éxito.'.replace(',', '.'), 'success')
     except Exception as e:
         db.session.rollback()
         flash(f'Error al realizar la transferencia: {str(e)}', 'danger')

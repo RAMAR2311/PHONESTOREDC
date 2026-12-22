@@ -275,9 +275,9 @@
                                     <i class="fa-solid fa-receipt me-1 opacity-75"></i>
                                     {% if m.conteo == 1 %}1 pago{% else %}{{ m.conteo }} pagos{% endif %}
                                 </span>
-                                {% if suc_info.total_recaudado > 0 %}
+                                {% if suc_info.total_ventas_netas > 0 %}
                                 <span class="badge bg-light text-dark border px-1.5 py-0" style="font-size: 0.65rem;">
-                                    {{ ((m.total / suc_info.total_recaudado) * 100)|round(1) }}% de la sede
+                                    {{ ((m.total / suc_info.total_ventas_netas) * 100)|round(1) }}% de la sede
                                 </span>
                                 {% endif %}
                             </div>
@@ -332,11 +332,11 @@
         <div class="collapse show mt-3" id="filtrosCollapse">
             <div class="card card-custom p-4 bg-light">
                 <form method="GET" action="{{ url_for('sales_bp.historial') }}" class="row align-items-end g-3">
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <label class="form-label fw-bold text-brand-black small">Desde (Día)</label>
                         <input type="date" name="fecha_inicio" class="form-control border-0 shadow-sm" value="{{ fecha_inicio or '' }}">
                     </div>
-                    <div class="col-md-3">
+                    <div class="col-md-2">
                         <label class="form-label fw-bold text-brand-black small">Hasta (Límite)</label>
                         <input type="date" name="fecha_fin" class="form-control border-0 shadow-sm" value="{{ fecha_fin or '' }}">
                     </div>
@@ -352,7 +352,16 @@
                             <option value="bold" {% if filtro_metodo == 'bold' %}selected{% endif %}>💳 Bold (Datáfono)</option>
                             <option value="addi" {% if filtro_metodo == 'addi' %}selected{% endif %}>🛍️ Addi</option>
                             <option value="sistecredito" {% if filtro_metodo == 'sistecredito' %}selected{% endif %}>🪪 Sistecrédito</option>
+                            <option value="crediconvenio" {% if filtro_metodo == 'crediconvenio' %}selected{% endif %}>🪪 Crediconvenio</option>
                             <option value="mixto" {% if filtro_metodo == 'mixto' %}selected{% endif %}>🔀 Pago Mixto</option>
+                            <option value="con_retoma" {% if filtro_metodo == 'con_retoma' %}selected{% endif %}>♻️ Con Retoma</option>
+                        </select>
+                    </div>
+                    <div class="col-md-2">
+                        <label class="form-label fw-bold text-brand-black small">Retoma</label>
+                        <select name="con_retoma" class="form-select border-0 shadow-sm fw-semibold" onchange="this.form.submit()">
+                            <option value="">-- Todas --</option>
+                            <option value="1" {% if filtro_retoma in ['1', 'si', 'true', 'con_retoma'] %}selected{% endif %}>♻️ Solo Con Retoma</option>
                         </select>
                     </div>
                     <div class="col-md-3">
@@ -360,7 +369,7 @@
                         <button type="submit" class="btn btn-blue w-100 rounded-3 shadow-sm fw-bold">
                             <i class="fa-solid fa-magnifying-glass me-2"></i>Aplicar Filtros
                         </button>
-                        {% if fecha_inicio or fecha_fin or filtro_metodo %}
+                        {% if fecha_inicio or fecha_fin or filtro_metodo or filtro_retoma %}
                         <div class="text-center mt-2">
                             <a href="{{ url_for('sales_bp.historial') }}" class="text-muted small text-decoration-none border-bottom border-secondary">Borrar Filtros</a>
                         </div>
@@ -377,7 +386,7 @@
     <div class="input-group shadow-sm" style="max-width: 480px;">
         <span class="input-group-text bg-white border-end-0 text-muted"><i class="fa-solid fa-magnifying-glass"></i></span>
         <input type="text" id="historialSearchInput" class="form-control border-start-0 ps-0 buscador-predictivo"
-               placeholder="Buscar por Ticket #, Fecha, Vendedor, Asesor, Canal, Sede..." autocomplete="off">
+               placeholder="Buscar por Ticket #, Fecha, Vendedor, Asesor, Canal, Sede, Retoma..." autocomplete="off">
         <button class="btn btn-outline-secondary border-start-0" type="button" onclick="document.getElementById('historialSearchInput').value=''; document.getElementById('historialSearchInput').dispatchEvent(new Event('input'));" title="Limpiar búsqueda">
             <i class="fa-solid fa-xmark"></i>
         </button>
@@ -411,7 +420,7 @@
                 {% else %}
                     {% set _ = metodos_usados.append(venta.metodo_pago) %}
                 {% endif %}
-                <tr class="venta-row" data-pagos="{{ metodos_usados|join(',') }}" data-branch="{{ (venta.branch.nombre if venta.branch else (venta.sucursal or 'Principal'))|lower }}">
+                <tr class="venta-row" data-pagos="{{ metodos_usados|join(',') }}" data-retoma="{{ '1' if venta.retomas_asociadas else '0' }}" data-branch="{{ (venta.branch.nombre if venta.branch else (venta.sucursal or 'Principal'))|lower }}">
                     <td class="fw-bold text-brand-black align-middle">
                         <div>{{ venta.numero_factura or ('Ticket #' ~ "%05d"|format(venta.id)) }}</div>
                         <small class="text-muted">Ticket #{{ "%05d"|format(venta.id) }}</small>
@@ -476,16 +485,42 @@
                                 {% endif %}
                             {% endfor %}
                         {% endif %}
+                        {% if venta.retomas_asociadas %}
+                            {% set ns_ret_row = namespace(total=0) %}
+                            {% for r_v in venta.retomas_asociadas %}
+                                {% set ns_ret_row.total = ns_ret_row.total + (r_v.valor_retoma or 0) %}
+                            {% endfor %}
+                            <div class="mt-1 d-flex flex-column align-items-center gap-1">
+                                <span class="badge bg-info bg-opacity-10 text-dark border border-info rounded-pill px-2 py-1 fw-bold" style="font-size: 0.72rem;" title="Venta con retoma aplicada como parte de pago">
+                                    <i class="fa-solid fa-recycle text-info me-1"></i> Con Retoma · Retoma: -${{ ns_ret_row.total|cop }}
+                                </span>
+                                {% if venta.retomas_asociadas|length == 1 %}
+                                    {% set r_unica = venta.retomas_asociadas[0] %}
+                                    <a href="{{ url_for('retomas_bp.ver_contrato', id=r_unica.id) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none rounded-pill px-2 py-0.5" style="font-size: 0.68rem;" title="Abrir contrato / detalle de retoma: {{ r_unica.modelo }} (IMEI: {{ r_unica.imei1 }})">
+                                        <i class="fa-solid fa-file-contract me-1"></i> Contrato Retoma ({{ r_unica.modelo }})
+                                    </a>
+                                {% else %}
+                                    <div class="d-flex flex-wrap justify-content-center gap-1">
+                                        {% for r_item in venta.retomas_asociadas %}
+                                        <a href="{{ url_for('retomas_bp.ver_contrato', id=r_item.id) }}" target="_blank" class="badge bg-light text-primary border text-decoration-none rounded-pill px-2 py-0.5" style="font-size: 0.68rem;" title="Abrir contrato / detalle de {{ r_item.modelo }} (IMEI: {{ r_item.imei1 }})">
+                                            <i class="fa-solid fa-file-contract me-1"></i> {{ r_item.modelo }} (-${{ (r_item.valor_retoma or 0)|cop }})
+                                        </a>
+                                        {% endfor %}
+                                    </div>
+                                {% endif %}
+                            </div>
+                        {% endif %}
                     </td>
                     <td class="text-end align-middle pe-2">
-                        <div class="fw-bolder text-brand-black fs-5">${{ (venta.monto_total)|cop }}</div>
+                        {% set venta_sin_com = (venta.monto_total or 0) - (venta.comision_metodo_pago or 0) %}
+                        <div class="fw-bolder text-brand-black fs-5">${{ venta_sin_com|cop }}</div>
                         {% if venta.tiene_obsequio %}
                         <div class="mt-1 d-flex flex-column align-items-end">
                             {% if current_user.rol == 'admin' %}
                             <span class="badge bg-warning bg-opacity-10 text-dark border border-warning rounded-pill px-2 py-1" style="font-size: 0.7rem;">
                                 <i class="fa-solid fa-gift text-warning me-1"></i>Regalo: -${{ (venta.costo_total_obsequios or 0)|cop }}
                             </span>
-                            <small class="text-muted" style="font-size: 0.72rem;">Neto: ${{ (venta.ingreso_neto_real or venta.monto_total)|cop }}</small>
+                            <small class="text-muted" style="font-size: 0.72rem;">Neto: ${{ ((venta.ingreso_neto_real or venta.monto_total) - (venta.comision_metodo_pago or 0))|cop }}</small>
                             {% else %}
                             <span class="badge bg-success bg-opacity-10 text-success border border-success rounded-pill px-2 py-1" style="font-size: 0.7rem;">
                                 <i class="fa-solid fa-gift text-success me-1"></i>Obsequio Incluido
@@ -508,7 +543,7 @@
                             <button type="button" class="btn btn-primary btn-sm rounded-pill px-3 fw-bold shadow-sm w-100" data-bs-toggle="modal" data-bs-target="#editPaymentModal{{ venta.id }}">
                                 <i class="fa-solid fa-pen-to-square me-1"></i> Editar Venta
                             </button>
-                                <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold shadow-sm w-100" data-sale-id="{{ venta.id }}" data-folio="{{ "%05d"|format(venta.id) }}" data-total="{{ (venta.monto_total or 0)|cop }}" onclick="abrirModalAnularVenta(Number(this.dataset.saleId), this.dataset.folio, this.dataset.total)">
+                                <button type="button" class="btn btn-danger btn-sm rounded-pill px-3 fw-bold shadow-sm w-100" data-sale-id="{{ venta.id }}" data-folio="{{ "%05d"|format(venta.id) }}" data-total="{{ venta_sin_com|cop }}" onclick="abrirModalAnularVenta(Number(this.dataset.saleId), this.dataset.folio, this.dataset.total)">
                                     <i class="fa-solid fa-trash me-1"></i> Anular
                                 </button>
                             
@@ -755,12 +790,13 @@
                                                                         <option value="bold" {% if pago.metodo_pago in ['bold', 'bolt', 'tarjeta_credito'] %}selected{% endif %}>Bold (Datáfono)</option>
                                                                         <option value="addi" {% if pago.metodo_pago == 'addi' %}selected{% endif %}>Addi</option>
                                                                         <option value="sistecredito" {% if pago.metodo_pago in ['sistecredito', 'sitecredito'] %}selected{% endif %}>Sistecrédito</option>
+                                                                        <option value="crediconvenio" {% if pago.metodo_pago == 'crediconvenio' %}selected{% endif %}>Crediconvenio</option>
                                                                         <option value="abono_tercero" {% if pago.metodo_pago == 'abono_tercero' %}selected{% endif %}>Abono a Terceros</option>
                                                                     </select>
                                                                 </div>
                                                                 <div class="col-5">
                                                                     <label class="form-label fw-bold small text-muted mb-1">Valor ($)</label>
-                                                                    <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm border-0 bg-white shadow-sm fw-bold text-success text-end input-monto-pago" value="{{ pago.monto|int }}" data-sale-id="{{ venta.id }}" oninput="formatearMontoInput(this); recalcularTotalModal(Number(this.dataset.saleId));" required>
+                                                                    <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm border-0 bg-white shadow-sm fw-bold text-success text-end input-monto-pago" value="{{ ((pago.monto or 0) - (pago.comision_monto or 0))|int }}" data-sale-id="{{ venta.id }}" oninput="formatearMontoInput(this); recalcularTotalModal(Number(this.dataset.saleId));" required>
                                                                 </div>
                                                                 <div class="col-2 text-end">
                                                                     <button type="button" class="btn btn-sm btn-outline-danger w-100 rounded" data-sale-id="{{ venta.id }}" onclick="eliminarFilaPago(this, Number(this.dataset.saleId))" title="Eliminar pago">
@@ -784,12 +820,13 @@
                                                                         <option value="bold" {% if venta.metodo_pago in ['bold', 'bolt', 'tarjeta_credito'] %}selected{% endif %}>Bold (Datáfono)</option>
                                                                         <option value="addi" {% if venta.metodo_pago == 'addi' %}selected{% endif %}>Addi</option>
                                                                         <option value="sistecredito" {% if venta.metodo_pago in ['sistecredito', 'sitecredito'] %}selected{% endif %}>Sistecrédito</option>
+                                                                        <option value="crediconvenio" {% if venta.metodo_pago == 'crediconvenio' %}selected{% endif %}>Crediconvenio</option>
                                                                         <option value="abono_tercero" {% if venta.metodo_pago == 'abono_tercero' %}selected{% endif %}>Abono a Terceros</option>
                                                                     </select>
                                                                 </div>
                                                                 <div class="col-5">
                                                                     <label class="form-label fw-bold small text-muted mb-1">Valor ($)</label>
-                                                                    <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm border-0 bg-white shadow-sm fw-bold text-success text-end input-monto-pago" value="{{ venta.monto_total|int }}" data-sale-id="{{ venta.id }}" oninput="formatearMontoInput(this); recalcularTotalModal(Number(this.dataset.saleId));" required>
+                                                                    <input type="text" inputmode="numeric" name="payment_amount[]" class="form-control form-control-sm border-0 bg-white shadow-sm fw-bold text-success text-end input-monto-pago" value="{{ venta_sin_com|int }}" data-sale-id="{{ venta.id }}" oninput="formatearMontoInput(this); recalcularTotalModal(Number(this.dataset.saleId));" required>
                                                                 </div>
                                                                 <div class="col-2 text-end">
                                                                     <button type="button" class="btn btn-sm btn-outline-danger w-100 rounded" data-sale-id="{{ venta.id }}" onclick="eliminarFilaPago(this, Number(this.dataset.saleId))" title="Eliminar pago">
@@ -804,7 +841,7 @@
                                                 <!-- Total Calculado -->
                                                 <div class="d-flex justify-content-between align-items-center mt-3 p-2 rounded bg-light border">
                                                     <span class="small fw-bold text-muted text-uppercase">Total Pagos:</span>
-                                                    <span class="fw-bold fs-6 text-primary" id="lblTotalModal{{ venta.id }}">${{ (venta.monto_total)|cop }}</span>
+                                                    <span class="fw-bold fs-6 text-primary" id="lblTotalModal{{ venta.id }}">${{ venta_sin_com|cop }}</span>
                                                 </div>
                                                 
                                                 <div class="alert alert-warning mt-2 mb-0 border-0 py-2" style="font-size: 0.82rem;">
@@ -843,14 +880,14 @@
         <ul class="pagination pagination-sm shadow-sm mb-1">
             <li class="page-item {% if not paginacion.has_prev %}disabled{% endif %}">
                 <a class="page-link rounded-start-pill px-3" 
-                   href="{% if paginacion.has_prev %}{{ url_for('sales_bp.historial', page=paginacion.prev_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin) }}{% else %}#{% endif %}">
+                   href="{% if paginacion.has_prev %}{{ url_for('sales_bp.historial', page=paginacion.prev_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, metodo_pago=filtro_metodo, con_retoma=filtro_retoma) }}{% else %}#{% endif %}">
                     <i class="fa-solid fa-chevron-left"></i>
                 </a>
             </li>
             {% for p_num in paginacion.iter_pages(left_edge=1, left_current=2, right_current=2, right_edge=1) %}
                 {% if p_num %}
                     <li class="page-item {% if p_num == paginacion.page %}active{% endif %}">
-                        <a class="page-link" href="{{ url_for('sales_bp.historial', page=p_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin) }}">{{ p_num }}</a>
+                        <a class="page-link" href="{{ url_for('sales_bp.historial', page=p_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, metodo_pago=filtro_metodo, con_retoma=filtro_retoma) }}">{{ p_num }}</a>
                     </li>
                 {% else %}
                     <li class="page-item disabled"><span class="page-link">...</span></li>
@@ -858,7 +895,7 @@
             {% endfor %}
             <li class="page-item {% if not paginacion.has_next %}disabled{% endif %}">
                 <a class="page-link rounded-end-pill px-3" 
-                   href="{% if paginacion.has_next %}{{ url_for('sales_bp.historial', page=paginacion.next_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin) }}{% else %}#{% endif %}">
+                   href="{% if paginacion.has_next %}{{ url_for('sales_bp.historial', page=paginacion.next_num, fecha_inicio=fecha_inicio, fecha_fin=fecha_fin, metodo_pago=filtro_metodo, con_retoma=filtro_retoma) }}{% else %}#{% endif %}">
                     <i class="fa-solid fa-chevron-right"></i>
                 </a>
             </li>
@@ -1034,8 +1071,12 @@
             const pagosStr = fila.getAttribute('data-pagos') || '';
             const metodosFila = pagosStr.split(',');
             const filaBranch = (fila.getAttribute('data-branch') || '').trim().toLowerCase();
+            const tieneRetoma = fila.getAttribute('data-retoma') === '1';
             
-            const matchMetodo = (metodo === 'todos' || buscados.some(m => metodosFila.includes(m)));
+            const matchMetodo = (
+                metodo === 'todos'
+                || (metodo === 'con_retoma' ? tieneRetoma : buscados.some(m => metodosFila.includes(m)))
+            );
             const matchBranch = (!sucursalTarget || filaBranch === sucursalTarget);
 
             if (matchMetodo && matchBranch) {
@@ -1199,6 +1240,7 @@
                         <option value="bold">Bold (Datáfono)</option>
                         <option value="addi">Addi</option>
                         <option value="sistecredito">Sistecrédito</option>
+                        <option value="crediconvenio">Crediconvenio</option>
                         <option value="abono_tercero">Abono a Terceros</option>
                     </select>
                 </div>

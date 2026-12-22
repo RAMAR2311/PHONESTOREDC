@@ -25,7 +25,26 @@
     </div>
 </div>
 
-
+{% if bloqueo_eliminacion_producto %}
+<div class="alert alert-warning border-warning shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div>
+        <div class="fw-bold text-dark mb-1">
+            <i class="fa-solid fa-shield-halved text-warning me-2"></i>
+            No se puede eliminar "{{ bloqueo_eliminacion_producto.nombre }}" porque tiene historial en:
+            <span class="badge bg-dark text-white ms-1">{{ bloqueo_eliminacion_producto.modulos_txt }}</span>
+        </div>
+        <div class="small text-muted">
+            Puedes <strong>Inactivarlo / Archivarlo</strong> para que deje de aparecer en inventario, catálogo y POS sin perder la trazabilidad histórica.
+        </div>
+    </div>
+    <form method="POST" action="{{ url_for('inventory_bp.inactivar_producto', id=bloqueo_eliminacion_producto.id) }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
+            <i class="fa-solid fa-box-archive me-1 text-warning"></i> Inactivar / Archivar Producto
+        </button>
+    </form>
+</div>
+{% endif %}
 
 <!-- Tarjetas KPI de Inventario de Accesorios -->
 <div class="row g-3 mb-4">
@@ -78,7 +97,13 @@
             </form>
         </div>
         {% endif %}
-        <div class="col-md-3 col-lg-4 text-md-end mt-2 mt-md-0">
+        <div class="col-md-3 col-lg-4 text-md-end mt-2 mt-md-0 d-flex justify-content-md-end align-items-center gap-2 flex-wrap">
+            <div class="btn-group btn-group-sm shadow-sm">
+                <a href="{{ url_for('inventory_bp.index', estado='activos', q=q, branch_id=(active_b_id or 'all')) }}" class="btn btn-outline-dark {% if estado != 'inactivos' %}active fw-bold{% endif %}">Activos</a>
+                <a href="{{ url_for('inventory_bp.index', estado='inactivos', q=q, branch_id=(active_b_id or 'all')) }}" class="btn btn-outline-secondary {% if estado == 'inactivos' %}active fw-bold bg-secondary text-white{% endif %}">
+                    <i class="fa-solid fa-box-archive me-1"></i> Archivados ({{ total_inactivos or 0 }})
+                </a>
+            </div>
             <small class="text-muted fw-bold text-uppercase" style="font-size: 0.75rem;">
                 Mostrando <span id="visibleCount" class="text-brand-pink">{{ productos|length }}</span>
                 de <strong id="totalFilteredCount">{{ total_productos }}</strong> productos
@@ -239,9 +264,18 @@
                             <a href="{{ url_for('inventory_bp.editar_producto', id=p.id) }}" class="btn btn-sm text-brand-black bg-light border border-dark rounded-circle shadow-sm flex-shrink-0" style="width: 32px; height: 32px; padding: 0; line-height: 30px;" title="Editar Maestro">
                                 <i class="fa-solid fa-pen"></i>
                             </a>
-                            <button type="button" class="btn btn-sm text-white bg-brand-pink rounded-circle shadow-sm flex-shrink-0" style="width: 32px; height: 32px; padding: 0; line-height: 30px;" title="Eliminar Producto" onclick="confirmarEliminarAccesorio({{ p.id }})">
+                            {% if not p.activo or estado == 'inactivos' %}
+                            <button type="button" class="btn btn-sm btn-outline-success rounded-pill px-2 fw-bold shadow-sm flex-shrink-0" title="Reactivar Producto" onclick="reactivarAccesorio({{ p.id }}, '{{ p.nombre|e }}')">
+                                <i class="fa-solid fa-rotate-left me-1"></i> Reactivar
+                            </button>
+                            {% else %}
+                            <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle shadow-sm flex-shrink-0" style="width: 32px; height: 32px; padding: 0; line-height: 30px;" title="Inactivar / Archivar Producto" onclick="inactivarAccesorio({{ p.id }}, '{{ p.nombre|e }}')">
+                                <i class="fa-solid fa-box-archive"></i>
+                            </button>
+                            <button type="button" class="btn btn-sm text-white bg-brand-pink rounded-circle shadow-sm flex-shrink-0" style="width: 32px; height: 32px; padding: 0; line-height: 30px;" title="Eliminar Producto" onclick="confirmarEliminarAccesorio({{ p.id }}, '{{ p.nombre|e }}')">
                                 <i class="fa-solid fa-trash-can"></i>
                             </button>
+                            {% endif %}
                         </div>
                     </td>
                 </tr>
@@ -451,10 +485,39 @@
     </div>
 </div>
 
-<!-- Formulario único compartido para eliminar producto (evita renderizar 800+ <form> en el DOM que congelan Safari/Mac/iOS al enfocar el buscador) -->
+<!-- Formulario único compartido para eliminar/inactivar producto -->
 <form id="formEliminarAccesorioCompartido" method="POST" action="" class="d-none">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
 </form>
+
+<!-- Modal Bloqueo por Historial en Accesorios / General -->
+<div class="modal fade" id="modalBloqueoAccesorio" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow">
+            <div class="modal-header bg-warning text-dark py-2">
+                <h5 class="modal-title fs-6 fw-bold">
+                    <i class="fa-solid fa-shield-halved me-2"></i> Eliminación física bloqueada
+                </h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body p-4">
+                <p id="textoBloqueoAccesorio" class="fw-semibold text-dark mb-2"></p>
+                <p class="small text-muted mb-0">
+                    Para no perder la trazabilidad histórica ni generar errores en base de datos, puedes <strong>Inactivar / Archivar</strong> este producto para que deje de aparecer en inventario, catálogo y POS.
+                </p>
+            </div>
+            <div class="modal-footer bg-light py-2">
+                <button type="button" class="btn btn-secondary btn-sm rounded-pill px-3" data-bs-dismiss="modal">Cerrar</button>
+                <form id="formInactivarAccesorioModal" method="POST" action="" class="m-0">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-dark btn-sm rounded-pill px-4 fw-bold">
+                        <i class="fa-solid fa-box-archive me-1 text-warning"></i> Inactivar / Archivar
+                    </button>
+                </form>
+            </div>
+        </div>
+    </div>
+</div>
 
 <script>
 const URL_EXPORT_EXCEL_ACCESORIOS = "{{ url_for('inventory_bp.exportar_excel') }}";
@@ -479,13 +542,44 @@ function descargarExcelAccesorios(e) {
     window.location.href = `${URL_EXPORT_EXCEL_ACCESORIOS}${params.toString() ? '?' + params.toString() : ''}`;
 }
 
-function confirmarEliminarAccesorio(prodId) {
-    if (confirm('ATENCIÓN: ¿Está seguro de que desea ELIMINAR PERMANENTEMENTE este producto del sistema? Esto no se puede deshacer.')) {
+async function confirmarEliminarAccesorio(prodId, prodNombre) {
+    try {
+        const resp = await fetch('/inventory/api/historial/' + prodId, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (resp.ok) {
+            const data = await resp.json();
+            if (data.tiene_historial) {
+                document.getElementById('textoBloqueoAccesorio').textContent = data.mensaje;
+                document.getElementById('formInactivarAccesorioModal').action = '/inventory/inactivar/' + prodId;
+                new bootstrap.Modal(document.getElementById('modalBloqueoAccesorio')).show();
+                return;
+            }
+        }
+    } catch (e) {}
+
+    if (confirm(`ATENCIÓN: ¿Está seguro de que desea ELIMINAR PERMANENTEMENTE "${prodNombre || 'este producto'}"? Esta acción no se puede deshacer.`)) {
         const f = document.getElementById('formEliminarAccesorioCompartido');
         if (f) {
             f.action = '/inventory/eliminar/' + prodId;
             f.submit();
         }
+    }
+}
+
+function inactivarAccesorio(prodId, prodNombre) {
+    if (!confirm(`¿Inactivar / Archivar "${prodNombre}"?\n\nDejará de aparecer en inventario, catálogo y POS conservando toda su trazabilidad.`)) return;
+    const f = document.getElementById('formEliminarAccesorioCompartido');
+    if (f) {
+        f.action = '/inventory/inactivar/' + prodId;
+        f.submit();
+    }
+}
+
+function reactivarAccesorio(prodId, prodNombre) {
+    if (!confirm(`¿Reactivar "${prodNombre}" en el inventario activo?`)) return;
+    const f = document.getElementById('formEliminarAccesorioCompartido');
+    if (f) {
+        f.action = '/inventory/reactivar/' + prodId;
+        f.submit();
     }
 }
 

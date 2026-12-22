@@ -417,6 +417,7 @@ class Product(db.Model):
     precio_sugerido = db.Column(db.Numeric(10, 2), nullable=False)
     imagen = db.Column(db.String(255), nullable=True) # Nombre de la foto subida
     observacion = db.Column(db.Text, nullable=True) # Nota descriptiva
+    activo = db.Column(db.Boolean, nullable=False, default=True, server_default=db.text('true'), index=True)
     fecha_creacion = db.Column(db.DateTime, default=obtener_hora_bogota)
     
     # Campos específicos para módulo de celulares (tipo_inventario='celulares')
@@ -510,6 +511,45 @@ class Product(db.Model):
                 return c
         return None
 
+    def obtener_modulos_con_historial(self):
+        """Retorna lista ordenada de módulos donde el producto tiene registros vinculados que impiden borrado físico."""
+        modulos = []
+        checks = [
+            ('Ventas', SaleDetail.query.filter_by(product_id=self.id).first()),
+            ('Traslados', StockTransferItem.query.filter_by(product_id=self.id).first()),
+            ('Maneos / Préstamos', Maneo.query.filter_by(product_id=self.id).first()),
+            ('Soporte Técnico', TechnicalService.query.filter_by(product_id=self.id).first()),
+            (
+                'Cambios / Intercambios',
+                DeviceExchange.query.filter(
+                    db.or_(
+                        DeviceExchange.product_salida_id == self.id,
+                        DeviceExchange.product_entrada_id == self.id
+                    )
+                ).first()
+            ),
+            ('Retomas', Retoma.query.filter_by(producto_generado_id=self.id).first()),
+            (
+                'Garantías',
+                Warranty.query.filter(
+                    db.or_(
+                        Warranty.product_id == self.id,
+                        Warranty.replacement_product_id == self.id,
+                        Warranty.reingresado_product_id == self.id
+                    )
+                ).first()
+            ),
+            ('Compras / Ingresos', PurchaseOrderItem.query.filter_by(product_id=self.id).first()),
+            ('Facturas de Bodega', FacturaBodegaDetalle.query.filter_by(producto_id=self.id).first()),
+            ('Aprobaciones de Precio', PriceApproval.query.filter_by(product_id=self.id).first()),
+            ('Combos de Obsequio', GiftComboItem.query.filter_by(product_id=self.id).first()),
+            ('Pérdidas / Mermas', AccessoryLoss.query.filter_by(product_id=self.id).first()),
+        ]
+        for nombre_modulo, existe in checks:
+            if existe is not None:
+                modulos.append(nombre_modulo)
+        return modulos
+
 class ProductVariant(db.Model):
     __tablename__ = 'product_variants'
 
@@ -542,6 +582,7 @@ class Sale(db.Model):
     tiene_obsequio = db.Column(db.Boolean, default=False, nullable=False)
     costo_total_obsequios = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
     ingreso_neto_real = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
+    comision_metodo_pago = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
     
     detalles = db.relationship('SaleDetail', backref='venta', lazy=True, cascade="all, delete-orphan")
     pagos = db.relationship('SalePayment', backref='venta', lazy=True, cascade="all, delete-orphan")
@@ -571,6 +612,7 @@ class Sale(db.Model):
             'addi': 'Addi',
             'sistecredito': 'Sistecrédito',
             'sitecredito': 'Sistecrédito',
+            'crediconvenio': 'Crediconvenio',
             'abono_tercero': 'Abono a Terceros',
             'tarjeta_credito': 'Tarjeta de Crédito'
         }
@@ -602,6 +644,7 @@ class Sale(db.Model):
                 'addi': 'Addi',
                 'sistecredito': 'Sistecrédito',
                 'sitecredito': 'Sistecrédito',
+                'crediconvenio': 'Crediconvenio',
                 'tarjeta_credito': 'Tarjeta de Crédito'
             }
             return nombres.get(m, m.capitalize())
@@ -621,8 +664,16 @@ class SalePayment(db.Model):
     monto = db.Column(db.Numeric(10, 2), nullable=False)
     provider_id = db.Column(db.Integer, db.ForeignKey('providers.id'), nullable=True)
     comprobante = db.Column(db.String(255), nullable=True)
+    comision_porcentaje = db.Column(db.Numeric(6, 2), default=0.0, nullable=False)
+    comision_monto = db.Column(db.Numeric(12, 2), default=0.0, nullable=False)
+    estado_consignacion = db.Column(db.String(20), nullable=False, default='PENDIENTE')
+    estado_consignacion_manual = db.Column(db.Boolean, nullable=False, default=False)
+    cuenta_destino_id = db.Column(db.Integer, db.ForeignKey('bank_accounts.id'), nullable=True)
+    fecha_consignacion = db.Column(db.DateTime, nullable=True)
+    consignado_en_banco = db.Column(db.Boolean, nullable=False, default=False)
 
     provider = db.relationship('Provider', backref=db.backref('sale_payments', lazy=True))
+    cuenta_destino = db.relationship('BankAccount', foreign_keys=[cuenta_destino_id])
 
     @property
     def metodo_pago_cliente(self):
@@ -641,6 +692,7 @@ class SalePayment(db.Model):
             'addi': 'Addi',
             'sistecredito': 'Sistecrédito',
             'sitecredito': 'Sistecrédito',
+            'crediconvenio': 'Crediconvenio',
             'tarjeta_credito': 'Tarjeta de Crédito'
         }
         return nombres.get(m, m.capitalize())
@@ -1324,6 +1376,9 @@ class PriceApproval(db.Model):
     admin = db.relationship('User', foreign_keys=[admin_id])
     product = db.relationship('Product')
 
+    def __init__(self, **kwargs):
+        super(PriceApproval, self).__init__(**kwargs)
+
 class Asesor(db.Model):
     __tablename__ = 'asesores'
     id = db.Column(db.Integer, primary_key=True)
@@ -1699,6 +1754,9 @@ class SystemSetting(db.Model):
     descripcion = db.Column(db.String(255), nullable=True)
     updated_at = db.Column(db.DateTime, default=obtener_hora_bogota, onupdate=obtener_hora_bogota)
 
+    def __init__(self, **kwargs):
+        super(SystemSetting, self).__init__(**kwargs)
+
     @classmethod
     def get_value(cls, clave, default=None):
         try:
@@ -1720,6 +1778,164 @@ class SystemSetting(db.Model):
             setting.updated_at = obtener_hora_bogota()
         db.session.commit()
         return setting
+
+
+class PaymentCommissionConfig(db.Model):
+    """Configuración de comisiones y plazos por método de pago (Módulo Admin Comisiones y Plazos)."""
+    __tablename__ = 'payment_commission_configs'
+
+    id = db.Column(db.Integer, primary_key=True)
+    codigo = db.Column(db.String(50), unique=True, nullable=False, index=True)
+    nombre = db.Column(db.String(100), nullable=False)
+    porcentaje_comision = db.Column(db.Numeric(6, 2), nullable=False, default=0.00)
+    plazo_dias = db.Column(db.Integer, nullable=False, default=0)
+    plazo_descripcion = db.Column(db.String(120), nullable=True)
+    activo = db.Column(db.Boolean, nullable=False, default=True)
+    orden = db.Column(db.Integer, nullable=False, default=10)
+    cuenta_destino_id = db.Column(db.Integer, db.ForeignKey('bank_accounts.id'), nullable=True)
+    updated_at = db.Column(db.DateTime, default=obtener_hora_bogota, onupdate=obtener_hora_bogota)
+
+    cuenta_destino = db.relationship('BankAccount', foreign_keys=[cuenta_destino_id])
+
+    def __init__(self, **kwargs):
+        super(PaymentCommissionConfig, self).__init__(**kwargs)
+
+    DEFAULTS = [
+        {
+            'codigo': 'bold',
+            'nombre': 'Tarjeta',
+            'porcentaje_comision': 6.00,
+            'plazo_dias': 0,
+            'plazo_descripcion': 'Inmediato (0 días)',
+            'activo': True,
+            'orden': 1,
+        },
+        {
+            'codigo': 'crediconvenio',
+            'nombre': 'Crediconvenio',
+            'porcentaje_comision': 4.00,
+            'plazo_dias': 0,
+            'plazo_descripcion': 'Validación manual (sin fecha fija automática)',
+            'activo': True,
+            'orden': 2,
+        },
+        {
+            'codigo': 'addi',
+            'nombre': 'Addi',
+            'porcentaje_comision': 0.87,
+            'plazo_dias': 7,
+            'plazo_descripcion': 'Fecha de venta + 7 días calendario',
+            'activo': True,
+            'orden': 3,
+        },
+        {
+            'codigo': 'sistecredito',
+            'nombre': 'Sistecrédito',
+            'porcentaje_comision': 0.87,
+            'plazo_dias': 7,
+            'plazo_descripcion': 'Siguiente martes según corte/pago',
+            'activo': True,
+            'orden': 4,
+        },
+    ]
+
+    ALIASES = {
+        'bolt': 'bold',
+        'tarjeta': 'bold',
+        'tarjeta_credito': 'bold',
+        'sitecredito': 'sistecredito',
+    }
+
+    @classmethod
+    def normalize_codigo(cls, metodo):
+        cod = (metodo or '').strip().lower()
+        return cls.ALIASES.get(cod, cod)
+
+    @classmethod
+    def describe_plazo(cls, codigo, plazo_dias):
+        """Genera la descripción legible del plazo a partir del método y el número de días configurado."""
+        cod = cls.normalize_codigo(codigo)
+        dias = max(0, int(plazo_dias or 0))
+        if cod == 'crediconvenio' and dias == 0:
+            return 'Validación manual (sin fecha fija automática)'
+        if cod == 'sistecredito' and dias == 7:
+            return 'Siguiente martes según corte/pago'
+        if dias == 0:
+            return 'Inmediato (0 días)'
+        if dias == 1:
+            return 'Fecha de venta + 1 día calendario'
+        return f'Fecha de venta + {dias} días calendario'
+
+    def calcular_fecha_estimada(self, fecha_venta):
+        """Calcula la fecha estimada de consignación según el método y Plazo (Días).
+        Retorna None cuando requiere validación manual (Crediconvenio con 0 días).
+        """
+        from datetime import timedelta
+        cod = self.normalize_codigo(self.codigo)
+        plazo = max(0, int(self.plazo_dias or 0))
+        if cod == 'crediconvenio' and plazo == 0:
+            return None
+        if not fecha_venta:
+            fecha_venta = obtener_hora_bogota()
+        if cod == 'sistecredito' and plazo == 7:
+            # Siguiente martes según corte/pago semanal (weekday 1 = martes; si cae martes, próximo martes)
+            dias_hasta_martes = ((1 - fecha_venta.weekday()) % 7) or 7
+            return fecha_venta + timedelta(days=dias_hasta_martes)
+        return fecha_venta + timedelta(days=plazo)
+
+    @property
+    def es_validacion_manual(self):
+        return self.normalize_codigo(self.codigo) == 'crediconvenio' and int(self.plazo_dias or 0) == 0
+
+    @property
+    def regla_plazo_texto(self):
+        return self.describe_plazo(self.codigo, self.plazo_dias)
+
+    @classmethod
+    def ensure_defaults(cls):
+        """Crea los 4 métodos de comisión iniciales si aún no existen en la base de datos."""
+        from decimal import Decimal
+        try:
+            changed = False
+            for d in cls.DEFAULTS:
+                row = cls.query.filter_by(codigo=d['codigo']).first()
+                if not row:
+                    db.session.add(cls(
+                        codigo=d['codigo'],
+                        nombre=d['nombre'],
+                        porcentaje_comision=Decimal(str(d['porcentaje_comision'])),
+                        plazo_dias=d['plazo_dias'],
+                        plazo_descripcion=d['plazo_descripcion'],
+                        activo=d['activo'],
+                        orden=d['orden'],
+                    ))
+                    changed = True
+            if changed:
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+    @classmethod
+    def get_config_map(cls):
+        """Retorna un diccionario {codigo: {...}} listo para serializar al frontend y validar en backend."""
+        cls.ensure_defaults()
+        rows = cls.query.order_by(cls.orden.asc(), cls.id.asc()).all()
+        mapa = {}
+        for r in rows:
+            item = {
+                'id': r.id,
+                'codigo': r.codigo,
+                'nombre': r.nombre,
+                'porcentaje': float(r.porcentaje_comision or 0),
+                'plazo_dias': int(r.plazo_dias or 0),
+                'plazo_descripcion': r.plazo_descripcion or '',
+                'activo': bool(r.activo),
+            }
+            mapa[r.codigo] = item
+        for alias, target in cls.ALIASES.items():
+            if target in mapa and alias not in mapa:
+                mapa[alias] = mapa[target]
+        return mapa
 
 
 class ReferenceImage(db.Model):

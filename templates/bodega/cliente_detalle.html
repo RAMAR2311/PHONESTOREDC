@@ -219,6 +219,7 @@
                             <select name="metodo_pago" class="form-select bg-light border-0" required>
                                 <option value="addi">🛍️ Addi</option>
                                 <option value="sitecredito">💳 Sitecredito</option>
+                                <option value="crediconvenio">🪪 Crediconvenio</option>
                                 <option value="bancolombia">🏦 Bancolombia</option>
                                 <option value="davivienda">🏦 Davivienda</option>
                                 <option value="efectivo">💵 Efectivo Físico</option>
@@ -345,6 +346,7 @@
                         <select name="metodo_pago" class="form-select bg-light border-0" required>
                             <option value="addi">🛍️ Addi</option>
                             <option value="sitecredito">💳 Sitecredito</option>
+                            <option value="crediconvenio">🪪 Crediconvenio</option>
                             <option value="bancolombia">🏦 Bancolombia</option>
                             <option value="davivienda">🏦 Davivienda</option>
                             <option value="efectivo">💵 Efectivo Físico</option>
@@ -397,6 +399,7 @@
                         <select name="metodo_pago" class="form-select bg-light border-0" required>
                             <option value="addi" {% if abono.metodo_pago == 'addi' %}selected{% endif %}>🛍️ Addi</option>
                             <option value="sitecredito" {% if abono.metodo_pago == 'sitecredito' %}selected{% endif %}>💳 Sitecredito</option>
+                            <option value="crediconvenio" {% if abono.metodo_pago == 'crediconvenio' %}selected{% endif %}>🪪 Crediconvenio</option>
                             <option value="bancolombia" {% if abono.metodo_pago == 'bancolombia' %}selected{% endif %}>🏦 Bancolombia</option>
                             <option value="davivienda" {% if abono.metodo_pago == 'davivienda' %}selected{% endif %}>🏦 Davivienda</option>
                             <option value="efectivo" {% if abono.metodo_pago == 'efectivo' %}selected{% endif %}>💵 Efectivo Físico</option>

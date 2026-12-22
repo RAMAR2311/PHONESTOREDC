@@ -18,6 +18,7 @@ METODOS_PAGO_VALE = [
     ('daviplata', '📲 Daviplata', 'fa-mobile-retro'),
     ('davivienda', '🏦 Davivienda', 'fa-building-columns'),
     ('bold', '💳 Bold', 'fa-bolt'),
+    ('crediconvenio', '🪪 Crediconvenio', 'fa-file-contract'),
 ]
 
 

@@ -547,7 +547,7 @@ def nueva_factura():
 
     clientes = Cliente.query.order_by(Cliente.nombre_o_razon_social).all()
     # Enviamos los productos disponibles a la vista, restringidos al inventario de bodega
-    productos_disp = Product.query.filter_by(tipo_inventario='bodega').filter(Product.cantidad_stock > 0).order_by(Product.nombre).all()
+    productos_disp = Product.query.filter_by(tipo_inventario='bodega', activo=True).filter(Product.cantidad_stock > 0).order_by(Product.nombre).all()
     
     preselected_id = request.args.get('preselected_id', type=int)
     
@@ -560,7 +560,7 @@ def nueva_factura():
 @login_required
 @any_bodega_required
 def api_buscar_producto_bodega(sku):
-    producto = Product.query.filter_by(sku=sku, tipo_inventario='bodega').first()
+    producto = Product.query.filter_by(sku=sku, tipo_inventario='bodega', activo=True).first()
     
     if not producto:
         return jsonify({'error': 'Código SKU no encontrado en bodega'}), 404

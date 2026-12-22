@@ -366,7 +366,9 @@ def dashboard():
     if active_branch_id:
         ventas_query = ventas_query.filter(Sale.branch_id == active_branch_id)
 
-    total_ventas = db.session.query(func.sum(Sale.monto_total)).filter(
+    total_ventas = db.session.query(
+        func.sum(Sale.monto_total - func.coalesce(Sale.comision_metodo_pago, 0))
+    ).filter(
         Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo
     )
     if active_branch_id:
@@ -378,7 +380,7 @@ def dashboard():
     # 3. Métricas de Bancos y Medios Digitales
     saldo_bancos_total = db.session.query(func.sum(BankAccount.saldo_actual)).filter(BankAccount.tipo != 'efectivo', BankAccount.activo == True).scalar() or 0.0
     
-    recaudo_pagos_q = db.session.query(func.sum(SalePayment.monto))\
+    recaudo_pagos_q = db.session.query(func.sum(SalePayment.monto - func.coalesce(SalePayment.comision_monto, 0)))\
         .join(Sale, SalePayment.sale_id == Sale.id)\
         .filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo)\
         .filter(SalePayment.metodo_pago.notin_(['efectivo', 'retoma']))
@@ -387,7 +389,7 @@ def dashboard():
     recaudo_pagos = recaudo_pagos_q.scalar() or 0.0
         
     ventas_con_pagos = db.session.query(SalePayment.sale_id).distinct()
-    recaudo_directo_q = db.session.query(func.sum(Sale.monto_total))\
+    recaudo_directo_q = db.session.query(func.sum(Sale.monto_total - func.coalesce(Sale.comision_metodo_pago, 0)))\
         .filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo)\
         .filter(~Sale.id.in_(ventas_con_pagos))\
         .filter(Sale.metodo_pago.notin_(['efectivo', 'retoma']))
@@ -399,19 +401,25 @@ def dashboard():
 
     # 4. Métricas de Inventario y Operaciones
     if active_branch_id:
-        total_productos = db.session.query(func.count(func.distinct(BranchStock.product_id))).filter(
+        total_productos = db.session.query(func.count(func.distinct(BranchStock.product_id))).join(
+            Product, BranchStock.product_id == Product.id
+        ).filter(
             BranchStock.branch_id == active_branch_id,
-            BranchStock.cantidad > 0
+            BranchStock.cantidad > 0,
+            Product.activo == True
         ).scalar() or 0
-        productos_bajo_stock = db.session.query(func.count(func.distinct(BranchStock.product_id))).filter(
+        productos_bajo_stock = db.session.query(func.count(func.distinct(BranchStock.product_id))).join(
+            Product, BranchStock.product_id == Product.id
+        ).filter(
             BranchStock.branch_id == active_branch_id,
-            BranchStock.cantidad <= 5
+            BranchStock.cantidad <= 5,
+            Product.activo == True
         ).scalar() or 0
         maneos_activos = Maneo.query.filter_by(estado='PENDIENTE', branch_id=active_branch_id).count()
         garantias_pendientes = Warranty.query.filter_by(resolution='Pendiente', branch_id=active_branch_id).count()
     else:
-        total_productos = Product.query.count()
-        productos_bajo_stock = Product.query.filter(Product.cantidad_stock <= 10).count()
+        total_productos = Product.query.filter(Product.activo == True).count()
+        productos_bajo_stock = Product.query.filter(Product.activo == True, Product.cantidad_stock <= 10).count()
         maneos_activos = Maneo.query.filter_by(estado='PENDIENTE').count()
         garantias_pendientes = Warranty.query.filter_by(resolution='Pendiente').count()
 
@@ -428,6 +436,7 @@ def dashboard():
             BranchStock, BranchStock.product_id == Product.id
         ).filter(
             Product.tipo_inventario == 'celulares',
+            Product.activo == True,
             BranchStock.branch_id == active_branch_id,
             BranchStock.cantidad > 0,
             Product.fecha_creacion <= fecha_corte_estancados
@@ -435,6 +444,7 @@ def dashboard():
     else:
         equipos_estancados_count = Product.query.filter(
             Product.tipo_inventario == 'celulares',
+            Product.activo == True,
             Product.cantidad_stock > 0,
             Product.fecha_creacion <= fecha_corte_estancados
         ).count()
@@ -524,7 +534,9 @@ def dashboard():
     if not active_branch_id:
         todas_sucursales = Branch.query.filter_by(activa=True).all()
         for b in todas_sucursales:
-            v_sum = db.session.query(func.sum(Sale.monto_total)).filter(
+            v_sum = db.session.query(
+                func.sum(Sale.monto_total - func.coalesce(Sale.comision_metodo_pago, 0))
+            ).filter(
                 Sale.branch_id == b.id,
                 Sale.fecha_venta >= inicio_periodo,
                 Sale.fecha_venta < fin_periodo
@@ -596,7 +608,7 @@ def maneos():
     lista_maneos.sort(key=lambda m: 0 if m.estado == 'PENDIENTE' else 1)
     
     # Obtener productos activos con stock > 0 para el selector rápido de préstamos
-    productos = Product.query.filter(Product.cantidad_stock > 0).order_by(Product.tipo_inventario.desc(), Product.nombre).all()
+    productos = Product.query.filter(Product.activo == True, Product.cantidad_stock > 0).order_by(Product.tipo_inventario.desc(), Product.nombre).all()
     return render_template('admin/maneos.html', maneos=lista_maneos, productos=productos)
 
 @admin_bp.route('/maneos/prestar', methods=['POST'])
@@ -961,15 +973,17 @@ def balance_financiero():
 
             if v.pagos:
                 for p in v.pagos:
+                    monto_neto_p = max(Decimal('0.00'), Decimal(str(p.monto or 0)) - Decimal(str(getattr(p, 'comision_monto', 0) or 0)))
                     if p.metodo_pago == 'efectivo':
-                        efectivo += Decimal(str(p.monto or 0))
+                        efectivo += monto_neto_p
                     elif p.metodo_pago != 'retoma':
-                        transferencia += Decimal(str(p.monto or 0))
+                        transferencia += monto_neto_p
             else:
+                monto_neto_v = max(Decimal('0.00'), Decimal(str(v.monto_total or 0)) - Decimal(str(getattr(v, 'comision_metodo_pago', 0) or 0)))
                 if v.metodo_pago == 'efectivo':
-                    efectivo += Decimal(str(v.monto_total or 0))
+                    efectivo += monto_neto_v
                 elif v.metodo_pago != 'retoma':
-                    transferencia += Decimal(str(v.monto_total or 0))
+                    transferencia += monto_neto_v
 
             for r in v.retomas_asociadas:
                 retoma += Decimal(str(r.valor_retoma or 0))
@@ -2719,6 +2733,547 @@ def eliminar_gift_combo(id):
     db.session.commit()
     flash(f"Combo '{combo.nombre}' eliminado correctamente.", "warning")
     return redirect(url_for('admin_bp.gift_combos'))
+
+
+@admin_bp.route('/comisiones-plazos', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def comisiones_plazos():
+    """Módulo exclusivo de Administrador para configurar comisiones (%) y plazos por método de pago."""
+    from models import PaymentCommissionConfig
+    PaymentCommissionConfig.ensure_defaults()
+
+    if request.method == 'POST':
+        accion = (request.form.get('accion') or 'guardar_todos').strip()
+
+        if accion == 'crear_metodo':
+            codigo = (request.form.get('nuevo_codigo') or '').strip().lower()
+            nombre = (request.form.get('nuevo_nombre') or '').strip()
+            pct_raw = (request.form.get('nuevo_porcentaje') or '0').replace(',', '.').strip()
+            plazo_dias_raw = (request.form.get('nuevo_plazo_dias') or '0').strip()
+
+            codigo = PaymentCommissionConfig.normalize_codigo(codigo)
+            if not codigo or not nombre:
+                flash('Debes seleccionar el método de pago e indicar su nombre.', 'warning')
+                return redirect(url_for('admin_bp.comisiones_plazos'))
+
+            if PaymentCommissionConfig.query.filter_by(codigo=codigo).first():
+                flash(f"El método '{nombre}' ya tiene una configuración registrada.", 'warning')
+                return redirect(url_for('admin_bp.comisiones_plazos'))
+
+            try:
+                pct_val = max(Decimal('0.00'), min(Decimal('100.00'), Decimal(pct_raw or '0')))
+                plazo_dias_val = max(0, int(plazo_dias_raw or 0))
+            except Exception:
+                flash('Valores numéricos inválidos en porcentaje o plazo.', 'danger')
+                return redirect(url_for('admin_bp.comisiones_plazos'))
+
+            max_orden = db.session.query(func.coalesce(func.max(PaymentCommissionConfig.orden), 4)).scalar() or 4
+            nuevo = PaymentCommissionConfig(
+                codigo=codigo,
+                nombre=nombre,
+                porcentaje_comision=pct_val,
+                plazo_dias=plazo_dias_val,
+                plazo_descripcion=PaymentCommissionConfig.describe_plazo(codigo, plazo_dias_val),
+                activo=True,
+                orden=int(max_orden) + 1
+            )
+            db.session.add(nuevo)
+            AuditLog.registrar(
+                action='CREAR_COMISION_METODO',
+                user_id=current_user.id,
+                motivo=f"Creación de comisión para '{nombre}' ({codigo}): {pct_val}%, plazo {plazo_dias_val} días.",
+                target_type='PAYMENT_COMMISSION'
+            )
+            db.session.commit()
+            flash(f"✅ Comisión y plazo creados para '{nombre}' ({pct_val}%).", 'success')
+            return redirect(url_for('admin_bp.comisiones_plazos'))
+
+        # Guardar actualización masiva de todas las filas
+        configs = PaymentCommissionConfig.query.order_by(PaymentCommissionConfig.orden.asc(), PaymentCommissionConfig.id.asc()).all()
+        cambios_log = []
+        try:
+            for cfg in configs:
+                nombre_new = (request.form.get(f'nombre_{cfg.id}') or cfg.nombre).strip()
+                pct_raw = (request.form.get(f'porcentaje_{cfg.id}') or '0').replace(',', '.').strip()
+                plazo_dias_raw = (request.form.get(f'plazo_dias_{cfg.id}') or '0').strip()
+                activo_new = (request.form.get(f'activo_{cfg.id}') == '1')
+                cuenta_dest_raw = (request.form.get(f'cuenta_destino_{cfg.id}') or '').strip()
+                cuenta_dest_new = int(cuenta_dest_raw) if cuenta_dest_raw.isdigit() else None
+
+                pct_new = max(Decimal('0.00'), min(Decimal('100.00'), Decimal(pct_raw or '0'))).quantize(Decimal('0.01'))
+                plazo_dias_new = max(0, int(plazo_dias_raw or 0))
+                plazo_cambio = (int(cfg.plazo_dias or 0) != plazo_dias_new)
+                plazo_desc_new = PaymentCommissionConfig.describe_plazo(cfg.codigo, plazo_dias_new)
+
+                if (
+                    cfg.nombre != nombre_new
+                    or Decimal(str(cfg.porcentaje_comision or 0)).quantize(Decimal('0.01')) != pct_new
+                    or plazo_cambio
+                    or (cfg.plazo_descripcion or '') != plazo_desc_new
+                    or bool(cfg.activo) != activo_new
+                    or cfg.cuenta_destino_id != cuenta_dest_new
+                ):
+                    cambios_log.append(
+                        f"{nombre_new}: {cfg.porcentaje_comision}% -> {pct_new}%, "
+                        f"plazo {cfg.plazo_dias}d -> {plazo_dias_new}d, activo={'Sí' if activo_new else 'No'}"
+                    )
+
+                cfg.nombre = nombre_new
+                cfg.porcentaje_comision = pct_new
+                cfg.plazo_dias = plazo_dias_new
+                cfg.plazo_descripcion = plazo_desc_new
+                cfg.activo = activo_new
+                cfg.cuenta_destino_id = cuenta_dest_new
+                cfg.updated_at = obtener_hora_bogota()
+
+                _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=plazo_cambio)
+
+            if cambios_log:
+                AuditLog.registrar(
+                    action='ACTUALIZAR_COMISIONES_PLAZOS',
+                    user_id=current_user.id,
+                    motivo="Actualización de comisiones y plazos: " + " | ".join(cambios_log),
+                    target_type='PAYMENT_COMMISSION'
+                )
+            db.session.commit()
+            flash('✅ Configuración de comisiones y plazos actualizada correctamente.', 'success')
+        except Exception as e:
+            db.session.rollback()
+            flash(f'Error al guardar la configuración: {str(e)}', 'danger')
+
+        return redirect(url_for('admin_bp.comisiones_plazos'))
+
+    configs = PaymentCommissionConfig.query.order_by(PaymentCommissionConfig.orden.asc(), PaymentCommissionConfig.id.asc()).all()
+    for cfg in configs:
+        _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=False)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    codigos_existentes = {c.codigo for c in configs}
+    metodos_pos_catalogo = [
+        ('bold', 'Tarjeta (Bold / Datáfono)'),
+        ('crediconvenio', 'Crediconvenio'),
+        ('addi', 'Addi'),
+        ('sistecredito', 'Sistecrédito'),
+        ('nequi', 'Nequi'),
+        ('bancolombia', 'Bancolombia'),
+        ('davivienda', 'Davivienda'),
+        ('daviplata', 'Daviplata'),
+        ('abono_tercero', 'Abono a Terceros'),
+    ]
+    metodos_disponibles_agregar = [(cod, nom) for cod, nom in metodos_pos_catalogo if cod not in codigos_existentes]
+
+    # Acumulado de comisiones generadas y resumen pendiente/consignado por método
+    totales_comisiones = {
+        c.codigo: {'total': Decimal('0.00'), 'conteo': 0, 'pendientes': 0, 'consignados': 0, 'ventas_netas': Decimal('0.00')}
+        for c in configs
+    }
+    active_b = session.get('active_branch_id')
+    pagos_com_q = db.session.query(SalePayment).join(Sale, SalePayment.sale_id == Sale.id)
+    if active_b:
+        pagos_com_q = pagos_com_q.filter(Sale.branch_id == int(active_b))
+    for p_com in pagos_com_q.all():
+        cod_norm = PaymentCommissionConfig.normalize_codigo(p_com.metodo_pago)
+        if cod_norm not in totales_comisiones:
+            continue
+        com_val = Decimal(str(p_com.comision_monto or 0))
+        venta_net = max(Decimal('0.00'), Decimal(str(p_com.monto or 0)) - com_val)
+        totales_comisiones[cod_norm]['ventas_netas'] += venta_net
+        if com_val > 0:
+            totales_comisiones[cod_norm]['total'] += com_val
+            totales_comisiones[cod_norm]['conteo'] += 1
+        if (p_com.estado_consignacion or 'PENDIENTE').upper() == 'CONSIGNADO':
+            totales_comisiones[cod_norm]['consignados'] += 1
+        else:
+            totales_comisiones[cod_norm]['pendientes'] += 1
+    total_comisiones_global = sum((v['total'] for v in totales_comisiones.values()), Decimal('0.00'))
+
+    from models import BankAccount
+    cuentas_bancarias = BankAccount.query.filter_by(activo=True).order_by(BankAccount.id.asc()).all()
+
+    return render_template(
+        'admin/comisiones_plazos.html',
+        configs=configs,
+        metodos_disponibles_agregar=metodos_disponibles_agregar,
+        totales_comisiones=totales_comisiones,
+        total_comisiones_global=total_comisiones_global,
+        cuentas_bancarias=cuentas_bancarias
+    )
+
+
+@admin_bp.route('/comisiones-plazos/restaurar', methods=['POST'])
+@login_required
+@admin_required
+def restaurar_comisiones_plazos():
+    """Restaura los porcentajes iniciales solicitados: Tarjeta 6%, Crediconvenio 4%, Addi 0.87%, Sistecrédito 0.87%."""
+    from models import PaymentCommissionConfig
+    try:
+        for d in PaymentCommissionConfig.DEFAULTS:
+            row = PaymentCommissionConfig.query.filter_by(codigo=d['codigo']).first()
+            if not row:
+                row = PaymentCommissionConfig(codigo=d['codigo'])
+                db.session.add(row)
+            row.nombre = d['nombre']
+            row.porcentaje_comision = Decimal(str(d['porcentaje_comision']))
+            row.plazo_dias = d['plazo_dias']
+            row.plazo_descripcion = d['plazo_descripcion']
+            row.activo = d['activo']
+            row.orden = d['orden']
+            row.updated_at = obtener_hora_bogota()
+            _sincronizar_estado_ingresos_por_plazo(row, user_id=current_user.id, forzar_recalculo=True)
+
+        AuditLog.registrar(
+            action='RESTAURAR_COMISIONES_PLAZOS',
+            user_id=current_user.id,
+            motivo='Restauración de valores iniciales de comisiones y plazos (Tarjeta 6%, Crediconvenio 4%, Addi 0.87%, Sistecrédito 0.87%).',
+            target_type='PAYMENT_COMMISSION'
+        )
+        db.session.commit()
+        flash('🔄 Valores iniciales restaurados: Tarjeta 6%, Crediconvenio 4%, Addi 0.87% y Sistecrédito 0.87%.', 'info')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al restaurar valores: {str(e)}', 'danger')
+    return redirect(url_for('admin_bp.comisiones_plazos'))
+
+
+def _codigos_equivalentes_comision(codigo):
+    cod = (codigo or '').strip().lower()
+    if cod == 'bold':
+        return ['bold', 'bolt', 'tarjeta', 'tarjeta_credito']
+    if cod == 'sistecredito':
+        return ['sistecredito', 'sitecredito']
+    return [cod]
+
+
+def _aplicar_movimiento_consignacion_pago(pago, cuenta_destino, user_id=None):
+    """Registra en Bancos el ingreso del pago neto en la cuenta destino seleccionada al marcarlo CONSIGNADO."""
+    from models import ArqueoCaja
+    from services.bank_service import normalizar_codigo_metodo, registrar_movimiento_banco, revertir_movimiento_banco
+
+    revertir_movimiento_banco('CONSIGNACION_INGRESO', pago.id)
+    monto_neto = max(Decimal('0.00'), Decimal(str(pago.monto or 0)) - Decimal(str(pago.comision_monto or 0)))
+
+    if monto_neto > Decimal('0.00') and cuenta_destino:
+        venta = pago.venta
+        src_codigo = normalizar_codigo_metodo(pago.metodo_pago)
+        arqueo_cerrado = False
+        if venta and venta.fecha_venta and venta.branch_id:
+            arqueo_cerrado = bool(ArqueoCaja.query.filter_by(
+                fecha_arqueo=venta.fecha_venta.date(),
+                branch_id=venta.branch_id,
+                tipo_arqueo='general'
+            ).first())
+
+        ref_fac = venta.numero_factura if (venta and venta.numero_factura) else f"#{pago.sale_id}"
+        if arqueo_cerrado:
+            # Si el cierre de caja ya había acreditado a la cuenta del método origen, trasladar a la cuenta destino
+            if src_codigo != cuenta_destino.codigo:
+                registrar_movimiento_banco(
+                    codigo_metodo=src_codigo,
+                    monto=monto_neto,
+                    tipo_movimiento='EGRESO',
+                    origen='CONSIGNACION_INGRESO',
+                    descripcion=f'Consignación Venta {ref_fac} hacia {cuenta_destino.nombre}',
+                    referencia_id=pago.id,
+                    usuario_id=user_id
+                )
+                registrar_movimiento_banco(
+                    codigo_metodo=cuenta_destino.codigo,
+                    monto=monto_neto,
+                    tipo_movimiento='INGRESO',
+                    origen='CONSIGNACION_INGRESO',
+                    descripcion=f'Ingreso consignado Venta {ref_fac} ({src_codigo} -> {cuenta_destino.nombre})',
+                    referencia_id=pago.id,
+                    usuario_id=user_id
+                )
+        else:
+            # Si aún no hay cierre de caja, acreditar directo a la cuenta destino y marcar consignado_en_banco
+            registrar_movimiento_banco(
+                codigo_metodo=cuenta_destino.codigo,
+                monto=monto_neto,
+                tipo_movimiento='INGRESO',
+                origen='CONSIGNACION_INGRESO',
+                descripcion=f'Ingreso consignado Venta {ref_fac} ({pago.metodo_pago} -> {cuenta_destino.nombre})',
+                referencia_id=pago.id,
+                usuario_id=user_id
+            )
+        pago.consignado_en_banco = True
+
+    pago.cuenta_destino_id = cuenta_destino.id if cuenta_destino else pago.cuenta_destino_id
+    pago.estado_consignacion = 'CONSIGNADO'
+    if not pago.fecha_consignacion:
+        pago.fecha_consignacion = obtener_hora_bogota()
+
+
+def _revertir_consignacion_pago(pago):
+    """Pasa un pago a estado PENDIENTE y revierte cualquier movimiento previo de consignación en Bancos."""
+    from services.bank_service import revertir_movimiento_banco
+    if getattr(pago, 'consignado_en_banco', False):
+        revertir_movimiento_banco('CONSIGNACION_INGRESO', pago.id)
+        pago.consignado_en_banco = False
+    pago.estado_consignacion = 'PENDIENTE'
+    pago.fecha_consignacion = None
+
+
+def _sincronizar_estado_ingresos_por_plazo(cfg, user_id=None, forzar_recalculo=False):
+    """Evalúa las ventas de un método contra su regla de plazo (inmediato, días calendario, martes o manual) para actualizar a CONSIGNADO o PENDIENTE."""
+    from models import BankAccount
+
+    codigos = _codigos_equivalentes_comision(cfg.codigo)
+    pagos = SalePayment.query.join(Sale, SalePayment.sale_id == Sale.id).filter(
+        func.lower(SalePayment.metodo_pago).in_(codigos)
+    ).all()
+
+    ahora = obtener_hora_bogota()
+    plazo = max(0, int(cfg.plazo_dias or 0))
+
+    for p in pagos:
+        if getattr(p, 'estado_consignacion_manual', False) and not forzar_recalculo:
+            continue
+
+        fecha_v = p.venta.fecha_venta if (p.venta and p.venta.fecha_venta) else ahora
+        fecha_limite = cfg.calcular_fecha_estimada(fecha_v)
+
+        if forzar_recalculo:
+            p.estado_consignacion_manual = False
+
+        if fecha_limite is None:
+            # Validación manual (Crediconvenio sin fecha fija automática): nunca se auto-consigna
+            if forzar_recalculo:
+                _revertir_consignacion_pago(p)
+            continue
+
+        es_consignable = (plazo == 0) or (ahora.date() >= fecha_limite.date())
+
+        if es_consignable:
+            dest_id = p.cuenta_destino_id or cfg.cuenta_destino_id
+            if dest_id:
+                cta = BankAccount.query.get(dest_id)
+                if cta and (not p.consignado_en_banco or p.cuenta_destino_id != cta.id or p.estado_consignacion != 'CONSIGNADO'):
+                    _aplicar_movimiento_consignacion_pago(p, cta, user_id=user_id)
+                else:
+                    p.estado_consignacion = 'CONSIGNADO'
+                    if not p.fecha_consignacion:
+                        p.fecha_consignacion = ahora
+            else:
+                p.estado_consignacion = 'CONSIGNADO'
+                if not p.fecha_consignacion:
+                    p.fecha_consignacion = ahora
+        else:
+            _revertir_consignacion_pago(p)
+
+
+@admin_bp.route('/comisiones-plazos/<string:codigo>/ingresos', methods=['GET', 'POST'])
+@login_required
+@admin_required
+def ingresos_metodo_comision(codigo):
+    """Listado de ventas recaudadas por un método de pago, selección de cuenta de ingreso y estado Consignado/Pendiente según plazo."""
+    from datetime import timedelta
+    from sqlalchemy.orm import joinedload
+    from models import PaymentCommissionConfig, BankAccount
+
+    PaymentCommissionConfig.ensure_defaults()
+    cod_norm = PaymentCommissionConfig.normalize_codigo(codigo)
+    cfg = PaymentCommissionConfig.query.filter_by(codigo=cod_norm).first_or_404()
+
+    if request.method == 'POST':
+        accion = (request.form.get('accion') or '').strip()
+
+        if accion == 'actualizar_plazo_default':
+            try:
+                plazo_new = max(0, int((request.form.get('plazo_dias') or '0').strip()))
+                cuenta_raw = (request.form.get('cuenta_destino_default_id') or '').strip()
+                cuenta_default_id = int(cuenta_raw) if cuenta_raw.isdigit() else None
+                plazo_cambio = (int(cfg.plazo_dias or 0) != plazo_new)
+
+                cfg.plazo_dias = plazo_new
+                cfg.plazo_descripcion = PaymentCommissionConfig.describe_plazo(cfg.codigo, plazo_new)
+                cfg.cuenta_destino_id = cuenta_default_id
+                cfg.updated_at = obtener_hora_bogota()
+
+                _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=True if plazo_cambio else False)
+                db.session.commit()
+                flash(f"✅ Plazo ({plazo_new} día(s)) y cuenta por defecto actualizados. Estados recalculados.", 'success')
+            except Exception as e:
+                db.session.rollback()
+                flash(f"Error al actualizar el plazo: {str(e)}", 'danger')
+            return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+
+        if accion == 'actualizar_pago':
+            payment_id = request.form.get('payment_id', type=int)
+            pago = SalePayment.query.get_or_404(payment_id)
+            cuenta_raw = (request.form.get('cuenta_destino_id') or '').strip()
+            estado_req = (request.form.get('estado_consignacion') or '').strip().upper()
+            cuenta_id = int(cuenta_raw) if cuenta_raw.isdigit() else None
+
+            try:
+                if cuenta_id:
+                    pago.cuenta_destino_id = cuenta_id
+
+                if estado_req == 'CONSIGNADO':
+                    if not (cuenta_id or pago.cuenta_destino_id or cfg.cuenta_destino_id):
+                        flash('Selecciona la cuenta bancaria donde ingresa el dinero antes de consignar.', 'warning')
+                        return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+                    cta_dest = BankAccount.query.get(cuenta_id or pago.cuenta_destino_id or cfg.cuenta_destino_id)
+                    pago.estado_consignacion_manual = True
+                    _aplicar_movimiento_consignacion_pago(pago, cta_dest, user_id=current_user.id)
+                    flash(f"✅ Ingreso de venta #{pago.sale_id} marcado como CONSIGNADO en {cta_dest.nombre}.", 'success')
+                elif estado_req == 'PENDIENTE':
+                    pago.estado_consignacion_manual = True
+                    _revertir_consignacion_pago(pago)
+                    flash(f"⏳ Ingreso de venta #{pago.sale_id} pasado a estado PENDIENTE.", 'info')
+                else:
+                    # Solo guardar cuenta destino; si ya estaba CONSIGNADO, actualizar el movimiento a la nueva cuenta
+                    if (pago.estado_consignacion or 'PENDIENTE').upper() == 'CONSIGNADO' and cuenta_id:
+                        cta_dest = BankAccount.query.get(cuenta_id)
+                        if cta_dest:
+                            _aplicar_movimiento_consignacion_pago(pago, cta_dest, user_id=current_user.id)
+                    flash(f"✅ Cuenta de ingreso actualizada para la venta #{pago.sale_id}.", 'success')
+
+                db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                flash(f"Error al actualizar el ingreso: {str(e)}", 'danger')
+            return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+
+        if accion in ('consignar_lote', 'pendiente_lote', 'asignar_cuenta_lote'):
+            ids_raw = request.form.getlist('payment_ids[]')
+            payment_ids = [int(x) for x in ids_raw if str(x).isdigit()]
+            cuenta_raw = (request.form.get('cuenta_lote_id') or '').strip()
+            cuenta_lote_id = int(cuenta_raw) if cuenta_raw.isdigit() else cfg.cuenta_destino_id
+
+            if not payment_ids:
+                flash('Selecciona al menos una venta en la tabla para aplicar la acción.', 'warning')
+                return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+
+            try:
+                pagos_lote = SalePayment.query.filter(SalePayment.id.in_(payment_ids)).all()
+                if accion == 'consignar_lote':
+                    if not cuenta_lote_id:
+                        flash('Elige la cuenta donde ingresa el dinero para consignar las ventas seleccionadas.', 'warning')
+                        return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+                    cta_dest = BankAccount.query.get_or_404(cuenta_lote_id)
+                    for p_l in pagos_lote:
+                        p_l.estado_consignacion_manual = True
+                        _aplicar_movimiento_consignacion_pago(p_l, cta_dest, user_id=current_user.id)
+                    flash(f"✅ {len(pagos_lote)} venta(s) marcadas como CONSIGNADAS en {cta_dest.nombre}.", 'success')
+                elif accion == 'pendiente_lote':
+                    for p_l in pagos_lote:
+                        p_l.estado_consignacion_manual = True
+                        _revertir_consignacion_pago(p_l)
+                    flash(f"⏳ {len(pagos_lote)} venta(s) cambiadas a PENDIENTE.", 'info')
+                else:
+                    if not cuenta_lote_id:
+                        flash('Selecciona una cuenta bancaria.', 'warning')
+                        return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+                    cta_dest = BankAccount.query.get_or_404(cuenta_lote_id)
+                    for p_l in pagos_lote:
+                        p_l.cuenta_destino_id = cta_dest.id
+                        if (p_l.estado_consignacion or 'PENDIENTE').upper() == 'CONSIGNADO':
+                            _aplicar_movimiento_consignacion_pago(p_l, cta_dest, user_id=current_user.id)
+                    flash(f"✅ Cuenta '{cta_dest.nombre}' asignada a {len(pagos_lote)} venta(s).", 'success')
+
+                db.session.commit()
+            except Exception as e:
+                db.session.rollback()
+                flash(f"Error al procesar lote: {str(e)}", 'danger')
+            return redirect(url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo))
+
+    # GET: Sincronizar estados por plazo automáticamente y listar ventas recaudadas por este método
+    _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=False)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    filtro_estado = (request.args.get('estado') or 'todos').strip().upper()
+    fecha_inicio = (request.args.get('fecha_inicio') or '').strip()
+    fecha_fin = (request.args.get('fecha_fin') or '').strip()
+    active_b = session.get('active_branch_id')
+
+    codigos_eq = _codigos_equivalentes_comision(cfg.codigo)
+    query = SalePayment.query.options(
+        joinedload(SalePayment.venta).joinedload(Sale.cliente),
+        joinedload(SalePayment.venta).joinedload(Sale.branch),
+        joinedload(SalePayment.cuenta_destino)
+    ).join(Sale, SalePayment.sale_id == Sale.id).filter(
+        func.lower(SalePayment.metodo_pago).in_(codigos_eq)
+    )
+
+    if active_b:
+        query = query.filter(Sale.branch_id == int(active_b))
+    if fecha_inicio:
+        try:
+            query = query.filter(Sale.fecha_venta >= datetime.strptime(fecha_inicio, '%Y-%m-%d'))
+        except ValueError:
+            pass
+    if fecha_fin:
+        try:
+            query = query.filter(Sale.fecha_venta < datetime.strptime(fecha_fin, '%Y-%m-%d') + timedelta(days=1))
+        except ValueError:
+            pass
+
+    todos_pagos = query.order_by(Sale.fecha_venta.desc(), SalePayment.id.desc()).all()
+
+    total_ventas_recaudadas = Decimal('0.00')
+    total_comisiones = Decimal('0.00')
+    total_pendiente = Decimal('0.00')
+    total_consignado = Decimal('0.00')
+    count_pendiente = 0
+    count_consignado = 0
+
+    filas = []
+    for p in todos_pagos:
+        com_val = Decimal(str(p.comision_monto or 0))
+        venta_net = max(Decimal('0.00'), Decimal(str(p.monto or 0)) - com_val)
+        estado_act = (p.estado_consignacion or 'PENDIENTE').upper()
+        fecha_v = p.venta.fecha_venta if (p.venta and p.venta.fecha_venta) else obtener_hora_bogota()
+        fecha_est = cfg.calcular_fecha_estimada(fecha_v)
+
+        total_ventas_recaudadas += venta_net
+        total_comisiones += com_val
+        if estado_act == 'CONSIGNADO':
+            total_consignado += venta_net
+            count_consignado += 1
+        else:
+            total_pendiente += venta_net
+            count_pendiente += 1
+
+        if filtro_estado in ('PENDIENTE', 'CONSIGNADO') and estado_act != filtro_estado:
+            continue
+
+        filas.append({
+            'pago': p,
+            'venta': p.venta,
+            'monto_venta': venta_net,
+            'comision_monto': com_val,
+            'estado': estado_act,
+            'fecha_estimada': fecha_est,
+            'cuenta_id_efectiva': p.cuenta_destino_id or cfg.cuenta_destino_id
+        })
+
+    cuentas_bancarias = BankAccount.query.filter_by(activo=True).order_by(BankAccount.id.asc()).all()
+
+    return render_template(
+        'admin/comisiones_ingresos.html',
+        cfg=cfg,
+        filas=filas,
+        cuentas_bancarias=cuentas_bancarias,
+        filtro_estado=filtro_estado,
+        fecha_inicio=fecha_inicio,
+        fecha_fin=fecha_fin,
+        total_ventas_recaudadas=total_ventas_recaudadas,
+        total_comisiones=total_comisiones,
+        total_pendiente=total_pendiente,
+        total_consignado=total_consignado,
+        count_pendiente=count_pendiente,
+        count_consignado=count_consignado
+    )
+
+
 
 
 

@@ -309,7 +309,7 @@ def incorporar_asesor_turno():
     return redirect(request.referrer or url_for('sales_bp.caja_visual'))
 
 def calcular_totales_dia(ventas_del_dia):
-    """Calcula los totales de efectivo, transferencias y retomas del día.
+    """Calcula los totales de efectivo, transferencias y retomas del día (excluyendo comisiones por método de pago).
     Usa SalePayment si está disponible, de lo contrario usa metodo_pago legacy."""
     total_efectivo = Decimal('0')
     total_transferencia = Decimal('0')
@@ -318,24 +318,28 @@ def calcular_totales_dia(ventas_del_dia):
     for v in ventas_del_dia:
         if v.pagos:  # Ventas nuevas con tabla sale_payments
             for pago in v.pagos:
+                com_p = Decimal(str(getattr(pago, 'comision_monto', 0) or 0))
+                monto_neto = max(Decimal('0'), Decimal(str(pago.monto or 0)) - com_p)
                 if pago.metodo_pago == 'efectivo':
-                    total_efectivo += pago.monto
+                    total_efectivo += monto_neto
                 elif pago.metodo_pago == 'retoma':
-                    total_retomas += pago.monto
+                    total_retomas += Decimal(str(pago.monto or 0))
                 elif pago.metodo_pago == 'abono_tercero':
                     # Este monto va directo al proveedor, NO suma al efectivo físico del cajero
                     pass
-                else:  # nequi, bancolombia, daviplata, transferencia, etc
-                    total_transferencia += pago.monto
+                else:  # nequi, bancolombia, daviplata, transferencia, etc (sin sumar comisión)
+                    total_transferencia += monto_neto
         else:  # Retrocompatibilidad con ventas antiguas
+            com_v = Decimal(str(getattr(v, 'comision_metodo_pago', 0) or 0))
+            monto_neto_v = max(Decimal('0'), Decimal(str(v.monto_total or 0)) - com_v)
             if v.metodo_pago == 'efectivo':
-                total_efectivo += v.monto_total
+                total_efectivo += monto_neto_v
             elif v.metodo_pago == 'retoma':
-                total_retomas += v.monto_total
+                total_retomas += Decimal(str(v.monto_total or 0))
             elif v.metodo_pago == 'abono_tercero':
                 pass
-            elif v.metodo_pago in ['addi', 'sitecredito', 'bancolombia', 'davivienda', 'tarjeta_credito', 'transferencia']:
-                total_transferencia += v.monto_total
+            elif v.metodo_pago in ['addi', 'sitecredito', 'sistecredito', 'crediconvenio', 'bancolombia', 'davivienda', 'nequi', 'daviplata', 'bold', 'bolt', 'tarjeta_credito', 'transferencia']:
+                total_transferencia += monto_neto_v
 
         # Sumar retomas registradas en la nueva tabla (como descuento)
         if getattr(v, 'retomas_asociadas', None):
@@ -344,19 +348,25 @@ def calcular_totales_dia(ventas_del_dia):
     
     return total_efectivo, total_transferencia, total_retomas
 
-def calcular_desglose_metodos_dia(ventas_del_dia):
-    """Calcula el total recaudado desglosado exactamente por cada método de pago individual."""
+def calcular_desglose_metodos_dia(ventas_del_dia, excluir_consignados=False):
+    """Calcula el total recaudado desglosado exactamente por cada método de pago individual (sin comisiones)."""
     desglose = {}
     for v in ventas_del_dia:
         if v.pagos:
             for p in v.pagos:
+                if excluir_consignados and getattr(p, 'consignado_en_banco', False):
+                    continue
                 metodo = p.metodo_pago.lower() if p.metodo_pago else 'efectivo'
                 if metodo != 'retoma':
-                    desglose[metodo] = desglose.get(metodo, Decimal('0')) + Decimal(str(p.monto or 0))
+                    com_p = Decimal(str(getattr(p, 'comision_monto', 0) or 0))
+                    monto_neto = max(Decimal('0'), Decimal(str(p.monto or 0)) - com_p)
+                    desglose[metodo] = desglose.get(metodo, Decimal('0')) + monto_neto
         else:
             metodo = v.metodo_pago.lower() if v.metodo_pago else 'efectivo'
             if metodo != 'retoma':
-                desglose[metodo] = desglose.get(metodo, Decimal('0')) + Decimal(str(v.monto_total or 0))
+                com_v = Decimal(str(getattr(v, 'comision_metodo_pago', 0) or 0))
+                monto_neto_v = max(Decimal('0'), Decimal(str(v.monto_total or 0)) - com_v)
+                desglose[metodo] = desglose.get(metodo, Decimal('0')) + monto_neto_v
     return desglose
 
 
@@ -701,7 +711,7 @@ def nuevo():
 
             # --- INTEGRACIÓN CON MÓDULO BANCOS ---
             from services.bank_service import registrar_movimiento_banco
-            desglose_bancos = calcular_desglose_metodos_dia(ventas_del_dia)
+            desglose_bancos = calcular_desglose_metodos_dia(ventas_del_dia, excluir_consignados=True)
             for metodo_cod, monto_metodo in desglose_bancos.items():
                 if monto_metodo > 0:
                     registrar_movimiento_banco(
@@ -1008,23 +1018,10 @@ def imprimir_ticket_arqueo():
         gastos_q = gastos_q.filter(Expense.branch_id == branch_id)
     gastos = gastos_q.order_by(Expense.fecha_gasto.asc()).all()
     
-    total_efectivo = 0
-    total_transferencia = 0
-    total_ventas = 0
-    
-    for v in ventas:
-        total_ventas += float(v.monto_total or 0)
-        if v.pagos and len(v.pagos) > 0:
-            for p in v.pagos:
-                if p.metodo_pago.lower() == 'efectivo':
-                    total_efectivo += float(p.monto or 0)
-                else:
-                    total_transferencia += float(p.monto or 0)
-        else:
-            if v.metodo_pago and v.metodo_pago.lower() == 'efectivo':
-                total_efectivo += float(v.monto_total or 0)
-            else:
-                total_transferencia += float(v.monto_total or 0)
+    total_efectivo_dec, total_transferencia_dec, _ = calcular_totales_dia(ventas)
+    total_efectivo = float(total_efectivo_dec)
+    total_transferencia = float(total_transferencia_dec)
+    total_ventas = total_efectivo + total_transferencia
                 
     total_gastos = sum(float(g.monto or 0) for g in gastos)
     obsequios_dia, total_unidades_obsequios, total_costo_obsequios = extraer_obsequios_dia(ventas)

@@ -180,6 +180,7 @@ def index():
     # Celulares disponibles en inventario para entregar al saldar cambios ENTRADA_PRIMERO
     celulares_disp_q = Product.query.filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.cantidad_stock > 0
     )
     if current_user.rol == 'vendedor' and current_user.branch_id:

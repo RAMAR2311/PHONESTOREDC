@@ -361,7 +361,7 @@ def api_productos_origen():
 
     items = []
     for s in stocks:
-        if s.product:
+        if s.product and getattr(s.product, 'activo', True):
             # Si el producto tiene variantes y esta fila es el registro maestro (variant_id=None), omitir para no duplicar con sus variantes
             if s.product.variantes and s.variant_id is None:
                 continue
@@ -397,6 +397,7 @@ def api_buscar_imei():
 
     from sqlalchemy import or_, func
     producto = Product.query.filter(
+        Product.activo == True,
         or_(
             func.lower(Product.imei) == imei.lower(),
             func.lower(Product.imei2) == imei.lower()
@@ -410,6 +411,7 @@ def api_buscar_imei():
             .filter(
                 BranchStock.branch_id == branch_id,
                 BranchStock.cantidad > 0,
+                Product.activo == True,
                 or_(
                     Product.imei.ilike(f'%{imei}'),
                     Product.imei2.ilike(f'%{imei}')
@@ -424,6 +426,7 @@ def api_buscar_imei():
                 .filter(
                     BranchStock.branch_id == branch_id,
                     BranchStock.cantidad > 0,
+                    Product.activo == True,
                     or_(
                         Product.imei.ilike(f'%{imei}%'),
                         Product.imei2.ilike(f'%{imei}%')
@@ -487,6 +490,7 @@ def api_sugerencias_imei():
         .filter(
             BranchStock.branch_id == branch_id,
             BranchStock.cantidad > 0,
+            Product.activo == True,
             Product.imei.isnot(None),
             or_(
                 Product.imei.ilike(f'%{q}%'),

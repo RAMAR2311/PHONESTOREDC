@@ -246,6 +246,12 @@ def create_app():
 
         lower_txt = texto.lower()
         if 'foreignkeyviolation' in lower_txt or 'foreign key constraint' in lower_txt:
+            if 'is not present in table' in lower_txt:
+                m_tbl = _re.search(r'is not present in table\s+"?([a-z0-9_]+)"?', lower_txt)
+                tbl_parent = m_tbl.group(1) if m_tbl else ''
+                if tbl_parent == 'branches':
+                    return f"{prefijo}No existe una sucursal/bodega válida registrada para asignar este registro. Crea o selecciona una sede primero."
+                return f"{prefijo}La referencia seleccionada ({tbl_parent or 'registro asociado'}) no existe en el sistema."
             modulo = None
             for tbl, desc in tablas_amigables.items():
                 if tbl in lower_txt:
@@ -760,6 +766,23 @@ def create_app():
             "ALTER TABLE technical_services ADD COLUMN precio_cliente NUMERIC(12, 2) DEFAULT 0.00;",
             "ALTER TABLE warranties ADD COLUMN estado_equipo_recibido VARCHAR(30) DEFAULT 'PENDIENTE';",
             "ALTER TABLE warranties ADD COLUMN reingresado_product_id INTEGER REFERENCES products(id) ON DELETE SET NULL;",
+            "ALTER TABLE sales ADD COLUMN comision_metodo_pago NUMERIC(12, 2) DEFAULT 0.00;",
+            "ALTER TABLE sale_payments ADD COLUMN comision_porcentaje NUMERIC(6, 2) DEFAULT 0.00;",
+            "ALTER TABLE sale_payments ADD COLUMN comision_monto NUMERIC(12, 2) DEFAULT 0.00;",
+            "ALTER TABLE sale_details ALTER COLUMN ok_contabilidad SET DEFAULT FALSE;",
+            "ALTER TABLE sale_details ALTER COLUMN ok_contabilidad DROP NOT NULL;",
+            "ALTER TABLE retomas ALTER COLUMN ok_contabilidad SET DEFAULT FALSE;",
+            "ALTER TABLE retomas ALTER COLUMN ok_contabilidad DROP NOT NULL;",
+            "ALTER TABLE retomas ALTER COLUMN ok_venta SET DEFAULT FALSE;",
+            "ALTER TABLE retomas ALTER COLUMN ok_venta DROP NOT NULL;",
+            "ALTER TABLE payment_commission_configs ADD COLUMN cuenta_destino_id INTEGER REFERENCES bank_accounts(id) ON DELETE SET NULL;",
+            "ALTER TABLE sale_payments ADD COLUMN estado_consignacion VARCHAR(20) DEFAULT 'PENDIENTE';",
+            "ALTER TABLE sale_payments ADD COLUMN estado_consignacion_manual BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE sale_payments ADD COLUMN cuenta_destino_id INTEGER REFERENCES bank_accounts(id) ON DELETE SET NULL;",
+            "ALTER TABLE sale_payments ADD COLUMN fecha_consignacion TIMESTAMP;",
+            "ALTER TABLE sale_payments ADD COLUMN consignado_en_banco BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE products ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;",
+            "CREATE INDEX IF NOT EXISTS idx_products_activo ON products (activo);",
             "CREATE INDEX IF NOT EXISTS idx_products_tipo_nombre ON products (tipo_inventario, nombre);",
             "CREATE INDEX IF NOT EXISTS idx_products_tipo_creacion ON products (tipo_inventario, fecha_creacion DESC);",
             "CREATE INDEX IF NOT EXISTS idx_branch_stocks_branch_prod_cant ON branch_stocks (branch_id, product_id, cantidad);",
@@ -771,6 +794,71 @@ def create_app():
                 db.session.commit()
             except Exception:
                 db.session.rollback()
+
+        try:
+            if Branch.query.count() == 0:
+                db.session.add(Branch(
+                    nombre='Principal',
+                    codigo='PRIN',
+                    tipo='tienda',
+                    direccion='Sede Principal',
+                    activa=True
+                ))
+                db.session.add(Branch(
+                    nombre='Bodega Central',
+                    codigo='BOD',
+                    tipo='bodega',
+                    direccion='Bodega Central',
+                    activa=True
+                ))
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
+
+        try:
+            from models import BankAccount, PaymentCommissionConfig, SystemSetting
+            from decimal import Decimal
+            metodos_bancos_default = [
+                {'codigo': 'efectivo', 'nombre': 'Efectivo en Caja', 'tipo': 'efectivo', 'icono': 'fa-money-bill-wave'},
+                {'codigo': 'nequi', 'nombre': 'Nequi', 'tipo': 'banco', 'icono': 'fa-mobile-screen'},
+                {'codigo': 'bancolombia', 'nombre': 'Bancolombia', 'tipo': 'banco', 'icono': 'fa-building-columns'},
+                {'codigo': 'daviplata', 'nombre': 'Daviplata', 'tipo': 'banco', 'icono': 'fa-wallet'},
+                {'codigo': 'davivienda', 'nombre': 'Davivienda', 'tipo': 'banco', 'icono': 'fa-building-columns'},
+                {'codigo': 'addi', 'nombre': 'Addi', 'tipo': 'credito_digital', 'icono': 'fa-bag-shopping'},
+                {'codigo': 'sitecredito', 'nombre': 'Sistecrédito', 'tipo': 'credito_digital', 'icono': 'fa-id-card'},
+                {'codigo': 'crediconvenio', 'nombre': 'Crediconvenio', 'tipo': 'credito_digital', 'icono': 'fa-file-contract'},
+                {'codigo': 'tarjeta_credito', 'nombre': 'Tarjeta / Bold (Datáfono)', 'tipo': 'tarjeta', 'icono': 'fa-credit-card'},
+                {'codigo': 'transferencia', 'nombre': 'Otras Transferencias', 'tipo': 'banco', 'icono': 'fa-money-bill-transfer'},
+            ]
+            bancos_changed = False
+            for mb in metodos_bancos_default:
+                if not BankAccount.query.filter_by(codigo=mb['codigo']).first():
+                    db.session.add(BankAccount(
+                        codigo=mb['codigo'],
+                        nombre=mb['nombre'],
+                        tipo=mb['tipo'],
+                        icono=mb['icono'],
+                        saldo_actual=Decimal('0.00'),
+                        activo=True
+                    ))
+                    bancos_changed = True
+            if bancos_changed:
+                db.session.commit()
+            PaymentCommissionConfig.ensure_defaults()
+            if SystemSetting.get_value('plazos_v2_migrados', '0') != '1':
+                for d in PaymentCommissionConfig.DEFAULTS:
+                    row = PaymentCommissionConfig.query.filter_by(codigo=d['codigo']).first()
+                    if row:
+                        row.plazo_dias = d['plazo_dias']
+                        row.plazo_descripcion = d['plazo_descripcion']
+                SystemSetting.set_value(
+                    'plazos_v2_migrados',
+                    '1',
+                    'Reglas actualizadas: Tarjeta inmediato (0d), Addi +7d calendario, Sistecrédito siguiente martes, Crediconvenio validación manual.'
+                )
+                db.session.commit()
+        except Exception:
+            db.session.rollback()
 
     @app.cli.command('init-branches')
     def init_branches_command():

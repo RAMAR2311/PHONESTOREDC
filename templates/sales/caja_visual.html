@@ -353,6 +353,11 @@
                     </div>
                 </div>
 
+                <div class="d-flex justify-content-between align-items-center mb-1 gap-2 small text-info" id="comision_total_row" style="display: none !important;">
+                    <span class="fw-semibold" id="comision_total_label"><i class="fa-solid fa-percent me-1"></i> Comisión método pago:</span>
+                    <span class="fw-bold text-end text-nowrap" id="comision_total_amount">+$0</span>
+                </div>
+
                 <div class="d-flex justify-content-between align-items-baseline border-top border-white border-opacity-25 pt-2 mt-1 gap-2">
                     <span class="fw-semibold text-uppercase" style="font-size: 0.78rem; letter-spacing: 0.06em;">Total a Cobrar</span>
                     <span class="fw-bolder font-mono text-end text-nowrap" style="font-size: clamp(1.35rem, 1.7vw, 1.65rem); color: #38BDF8;" id="total_amount">$0</span>
@@ -414,11 +419,33 @@
                     <option value="bancolombia">🏦 Bancolombia</option>
                     <option value="davivienda">🏦 Davivienda</option>
                     <option value="daviplata">📲 Daviplata</option>
-                    <option value="bold">⚡ Bold (Datáfono)</option>
+                    <option value="bold">💳 Tarjeta / Bold (Datáfono)</option>
                     <option value="addi">🛒 Addi</option>
                     <option value="sistecredito">💳 Sistecrédito</option>
+                    <option value="crediconvenio">🪪 Crediconvenio</option>
                     <option value="abono_tercero">🤝 Abono a Terceros / Proveedor</option>
                 </select>
+
+                <!-- Casilla de Comisiones por Método de Pago (Switch Activar / Desactivar) -->
+                <div id="caja_comision_unico" class="card border p-3 mb-3 rounded-3" style="display: none; background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.3) !important;">
+                    <div class="d-flex align-items-center justify-content-between gap-2">
+                        <div>
+                            <div class="fw-bold small text-info d-flex align-items-center gap-1">
+                                <i class="fa-solid fa-percent"></i>
+                                <span>Comisiones · <span id="comision_unico_nombre">Tarjeta</span> (<span id="comision_unico_pct">0</span>%)</span>
+                            </div>
+                            <div class="extra-small text-muted mt-0.5" id="comision_unico_plazo"></div>
+                        </div>
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center gap-2 flex-shrink-0">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" id="switch_comision_unico" checked onchange="actualizarUIComisionYTotal()" style="cursor: pointer; width: 2.3rem; height: 1.2rem; float: none;">
+                            <label class="form-check-label fw-bold small m-0" for="switch_comision_unico" id="label_switch_comision_unico" style="cursor: pointer;">Activa</label>
+                        </div>
+                    </div>
+                    <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top" style="border-color: rgba(14, 165, 233, 0.2) !important;">
+                        <span class="extra-small fw-semibold text-muted">Recargo por comisión:</span>
+                        <span class="fw-bolder font-mono" id="comision_unico_monto">$0</span>
+                    </div>
+                </div>
 
                 <!-- Campos de Comprobante Obligatorio (Todo método diferente a Efectivo) y Proveedor (Abono a Terceros) -->
                 <div id="campos_abono_tercero_unico" class="card border p-3 mb-3 rounded-3" style="display: none; background: rgba(245, 158, 11, 0.08); border-color: rgba(245, 158, 11, 0.3) !important;">
@@ -1107,11 +1134,34 @@
         { value: 'bancolombia',     label: '🏦 Bancolombia' },
         { value: 'davivienda',      label: '🏦 Davivienda' },
         { value: 'daviplata',       label: '📲 Daviplata' },
-        { value: 'bold',            label: '⚡ Bold (Datáfono)' },
+        { value: 'bold',            label: '💳 Tarjeta / Bold (Datáfono)' },
         { value: 'addi',            label: '🛒 Addi' },
         { value: 'sistecredito',    label: '💳 Sistecrédito' },
+        { value: 'crediconvenio',   label: '🪪 Crediconvenio' },
         { value: 'abono_tercero',   label: '🤝 Abono a Terceros / Proveedor' }
     ];
+
+    const COMISIONES_METODOS = {{ (comisiones_pago_map or {})|tojson|safe }};
+
+    function normalizarCodigoComision(metodo) {
+        const m = String(metodo || '').trim().toLowerCase();
+        const aliases = {
+            'bolt': 'bold',
+            'tarjeta': 'bold',
+            'tarjeta_credito': 'bold',
+            'sitecredito': 'sistecredito'
+        };
+        return aliases[m] || m;
+    }
+
+    function obtenerConfigComision(metodo) {
+        const cod = normalizarCodigoComision(metodo);
+        const cfg = COMISIONES_METODOS[cod] || COMISIONES_METODOS[String(metodo || '').trim().toLowerCase()];
+        if (cfg && cfg.activo && parseFloat(cfg.porcentaje || 0) > 0) {
+            return cfg;
+        }
+        return null;
+    }
 
     function toggleCamposAbonoTerceroUnico(valor) {
         const divAbono = document.getElementById('campos_abono_tercero_unico');
@@ -1129,6 +1179,13 @@
             } else {
                 titulo.innerHTML = '<i class="fa-solid fa-camera me-1"></i> Comprobante de Pago Obligatorio:';
             }
+        }
+        const swCom = document.getElementById('switch_comision_unico');
+        if (swCom && obtenerConfigComision(valor)) {
+            swCom.checked = true;
+        }
+        if (typeof actualizarUIComisionYTotal === 'function') {
+            actualizarUIComisionYTotal();
         }
     }
 
@@ -1761,6 +1818,9 @@
             totalItemsEl.innerText = '0 items';
             
             if (retomaRow) retomaRow.style.setProperty('display', 'none', 'important');
+            const comRowEmpty = document.getElementById('comision_total_row');
+            if (comRowEmpty) comRowEmpty.style.setProperty('display', 'none', 'important');
+            if (typeof actualizarUIComisionYTotal === 'function') actualizarUIComisionYTotal();
             return;
         }
 
@@ -1883,19 +1943,119 @@
             if (retomaRow) retomaRow.style.setProperty('display', 'none', 'important');
         }
 
-        const totalPagar = Math.max(0, granTotal - valorRetomaTotal);
-        totalAmountEl.innerText = formatoCOP(totalPagar);
+        const basePagar = Math.max(0, granTotal - valorRetomaTotal);
+        totalAmountEl.innerText = formatoCOP(basePagar + obtenerComisionTotal());
         totalItemsEl.innerText = `${totalItems} items`;
+
+        actualizarUIComisionYTotal();
 
         if (document.getElementById('toggle_pago_mixto').checked) {
             actualizarSaldoRestante();
         }
     }
 
-    function obtenerGranTotal() {
+    function obtenerBaseVenta() {
         let granTotal = carrito.reduce((sum, item) => sum + (item.cantidad * item.precio_final), 0);
         let valorRetomaTotal = retomasLista.reduce((sum, r) => sum + (parseFloat(r.valor_retoma) || 0), 0);
         return Math.max(0, granTotal - valorRetomaTotal);
+    }
+
+    function obtenerComisionUnica(baseVenta) {
+        const metodoEl = document.getElementById('metodo-pago');
+        const cfg = obtenerConfigComision(metodoEl ? metodoEl.value : 'efectivo');
+        const sw = document.getElementById('switch_comision_unico');
+        if (cfg && sw && sw.checked && baseVenta > 0) {
+            return Math.round(baseVenta * (parseFloat(cfg.porcentaje) / 100));
+        }
+        return 0;
+    }
+
+    function obtenerComisionMixta() {
+        return pagosMixtos.reduce((sum, p) => {
+            const cfg = obtenerConfigComision(p.metodo_pago);
+            if (cfg && p.aplicar_comision !== false && (p.monto || 0) > 0) {
+                return sum + Math.round(p.monto * (parseFloat(cfg.porcentaje) / 100));
+            }
+            return sum;
+        }, 0);
+    }
+
+    function obtenerComisionTotal() {
+        const esMixto = document.getElementById('toggle_pago_mixto')?.checked;
+        if (esMixto) {
+            return obtenerComisionMixta();
+        }
+        return obtenerComisionUnica(obtenerBaseVenta());
+    }
+
+    function obtenerGranTotal() {
+        return obtenerBaseVenta() + obtenerComisionTotal();
+    }
+
+    function actualizarUIComisionYTotal() {
+        const baseVenta = obtenerBaseVenta();
+        const esMixto = document.getElementById('toggle_pago_mixto')?.checked;
+        const metodoVal = document.getElementById('metodo-pago')?.value || 'efectivo';
+        const cfgUnico = obtenerConfigComision(metodoVal);
+        const cajaCom = document.getElementById('caja_comision_unico');
+        const swCom = document.getElementById('switch_comision_unico');
+        const lblSw = document.getElementById('label_switch_comision_unico');
+
+        if (cajaCom) {
+            if (!esMixto && cfgUnico) {
+                cajaCom.style.display = 'block';
+                const nomEl = document.getElementById('comision_unico_nombre');
+                const pctEl = document.getElementById('comision_unico_pct');
+                const plazoEl = document.getElementById('comision_unico_plazo');
+                const montoEl = document.getElementById('comision_unico_monto');
+
+                if (nomEl) nomEl.textContent = cfgUnico.nombre;
+                if (pctEl) pctEl.textContent = cfgUnico.porcentaje;
+                if (plazoEl) {
+                    const pTxt = cfgUnico.plazo_descripcion || (cfgUnico.plazo_dias > 0 ? `${cfgUnico.plazo_dias} día(s)` : '');
+                    plazoEl.textContent = pTxt ? `Plazo: ${pTxt}` : '';
+                }
+
+                const activa = Boolean(swCom && swCom.checked);
+                if (lblSw) {
+                    lblSw.textContent = activa ? 'Activa' : 'Desactivada';
+                    lblSw.className = activa ? 'form-check-label fw-bold small m-0 text-success' : 'form-check-label fw-bold small m-0 text-muted';
+                }
+                const comMonto = activa ? Math.round(baseVenta * (parseFloat(cfgUnico.porcentaje) / 100)) : 0;
+                if (montoEl) {
+                    montoEl.textContent = activa ? `+${formatoCOP(comMonto)}` : '$0 (Sin comisión)';
+                    montoEl.className = activa ? 'fw-bolder font-mono text-info' : 'fw-semibold font-mono text-muted';
+                }
+            } else {
+                cajaCom.style.display = 'none';
+            }
+        }
+
+        const comTotal = obtenerComisionTotal();
+        const comRow = document.getElementById('comision_total_row');
+        const comLbl = document.getElementById('comision_total_label');
+        const comAmt = document.getElementById('comision_total_amount');
+        const totalEl = document.getElementById('total_amount');
+
+        if (comRow && comAmt) {
+            if (comTotal > 0 && carrito.length > 0) {
+                comRow.style.setProperty('display', 'flex', 'important');
+                if (comLbl) {
+                    if (!esMixto && cfgUnico) {
+                        comLbl.innerHTML = `<i class="fa-solid fa-percent me-1"></i> Comisión ${cfgUnico.nombre} (${cfgUnico.porcentaje}%):`;
+                    } else {
+                        comLbl.innerHTML = `<i class="fa-solid fa-percent me-1"></i> Comisiones Métodos:`;
+                    }
+                }
+                comAmt.textContent = '+' + formatoCOP(comTotal);
+            } else {
+                comRow.style.setProperty('display', 'none', 'important');
+            }
+        }
+
+        if (totalEl) {
+            totalEl.innerText = formatoCOP(carrito.length > 0 ? (baseVenta + comTotal) : 0);
+        }
     }
 
     document.getElementById('toggle_pago_mixto').addEventListener('change', function() {
@@ -1908,17 +2068,19 @@
             if (pagosMixtos.length === 0) {
                 agregarPagoParcial();
             }
+            actualizarUIComisionYTotal();
             actualizarSaldoRestante();
         } else {
             unicoSec.style.display = 'block';
             mixtoSec.style.display = 'none';
+            actualizarUIComisionYTotal();
         }
     });
 
     document.getElementById('btn_agregar_pago').addEventListener('click', agregarPagoParcial);
 
     function agregarPagoParcial() {
-        pagosMixtos.push({ metodo_pago: 'efectivo', monto: 0 });
+        pagosMixtos.push({ metodo_pago: 'efectivo', monto: 0, aplicar_comision: true });
         renderizarPagosMixtos();
     }
 
@@ -1929,17 +2091,36 @@
         }
         pagosMixtos.splice(index, 1);
         renderizarPagosMixtos();
+        actualizarUIComisionYTotal();
     }
 
     function actualizarPagoParcial(index, campo, valor) {
         if (!pagosMixtos[index]) return;
         if (campo === 'metodo_pago') {
             pagosMixtos[index].metodo_pago = valor;
+            pagosMixtos[index].aplicar_comision = true;
             renderizarPagosMixtos();
+            actualizarUIComisionYTotal();
+            return;
+        }
+        if (campo === 'aplicar_comision') {
+            pagosMixtos[index].aplicar_comision = Boolean(valor);
+            renderizarPagosMixtos();
+            actualizarUIComisionYTotal();
             return;
         }
         if (campo === 'monto') {
             pagosMixtos[index].monto = (window.parseCOP ? window.parseCOP(valor) : parseFloat(String(valor || '').replace(/\./g, ''))) || 0;
+            const cfg = obtenerConfigComision(pagosMixtos[index].metodo_pago);
+            const comEl = document.getElementById(`mixto_com_monto_${index}`);
+            const totEl = document.getElementById(`mixto_com_total_${index}`);
+            if (cfg) {
+                const activa = pagosMixtos[index].aplicar_comision !== false;
+                const comRow = activa ? Math.round(pagosMixtos[index].monto * (parseFloat(cfg.porcentaje) / 100)) : 0;
+                if (comEl) comEl.textContent = activa ? `+${formatoCOP(comRow)}` : '$0 (Desactivada)';
+                if (totEl) totEl.textContent = formatoCOP(pagosMixtos[index].monto + comRow);
+            }
+            actualizarUIComisionYTotal();
         }
         if (campo === 'provider_id') {
             pagosMixtos[index].provider_id = valor ? parseInt(valor) : null;
@@ -1959,13 +2140,14 @@
             agregarPagoParcial();
         }
         renderizarPagosMixtos();
+        actualizarUIComisionYTotal();
         actualizarSaldoRestante();
     }
 
     function actualizarSaldoRestante() {
-        const granTotal = obtenerGranTotal();
+        const baseVenta = obtenerBaseVenta();
         const sumaPagos = pagosMixtos.reduce((sum, p) => sum + (p.monto || 0), 0);
-        const saldo = granTotal - sumaPagos;
+        const saldo = baseVenta - sumaPagos;
         
         const saldoEl = document.getElementById('saldo_restante');
         const alertEl = document.getElementById('saldo_restante_alert');
@@ -1973,11 +2155,11 @@
         
         saldoEl.innerText = formatoCOP(Math.abs(saldo));
         
-        const porcentaje = granTotal > 0 ? Math.min((sumaPagos / granTotal) * 100, 100) : 0;
+        const porcentaje = baseVenta > 0 ? Math.min((sumaPagos / baseVenta) * 100, 100) : 0;
         barraEl.style.width = porcentaje + '%';
         
         alertEl.classList.remove('saldo-cubierto', 'saldo-excedido');
-        if (saldo === 0 && granTotal > 0) {
+        if (saldo === 0 && baseVenta > 0) {
             alertEl.classList.add('saldo-cubierto');
             saldoEl.style.color = '#28a745';
             barraEl.style.background = 'linear-gradient(90deg, #28a745, #34ce57)';
@@ -2071,6 +2253,25 @@
                 }
             }
 
+            let comisionMixtoHtml = '';
+            const cfgMix = obtenerConfigComision(pago.metodo_pago);
+            if (cfgMix) {
+                const activaCom = pago.aplicar_comision !== false;
+                const comRow = activaCom ? Math.round((pago.monto || 0) * (parseFloat(cfgMix.porcentaje) / 100)) : 0;
+                comisionMixtoHtml = `
+                    <div class="p-2 mt-2 rounded border d-flex align-items-center justify-content-between gap-2" style="background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.25) !important;">
+                        <div class="small">
+                            <span class="fw-bold text-info"><i class="fa-solid fa-percent me-1"></i>Comisión ${cfgMix.nombre} (${cfgMix.porcentaje}%):</span>
+                            <span class="fw-bold font-mono ms-1" id="mixto_com_monto_${index}">${activaCom ? '+' + formatoCOP(comRow) : '$0 (Desactivada)'}</span>
+                            <div class="extra-small text-muted">Total método: <strong id="mixto_com_total_${index}">${formatoCOP((pago.monto || 0) + comRow)}</strong></div>
+                        </div>
+                        <div class="form-check form-switch m-0 p-0 d-flex align-items-center gap-1 flex-shrink-0">
+                            <input class="form-check-input m-0" type="checkbox" role="switch" ${activaCom ? 'checked' : ''} onchange="actualizarPagoParcial(${index}, 'aplicar_comision', this.checked)" style="cursor: pointer; width: 2.2rem; height: 1.15rem; float: none;" title="Activar o desactivar comisión">
+                        </div>
+                    </div>
+                `;
+            }
+
             div.innerHTML = `
                 <div class="d-flex gap-2 align-items-center">
                     <select class="form-select form-select-sm pos-select" style="cursor: pointer; flex: 1;" onchange="actualizarPagoParcial(${index}, 'metodo_pago', this.value)">
@@ -2084,6 +2285,7 @@
                         <i class="fa-solid fa-circle-xmark fs-5"></i>
                     </button>
                 </div>
+                ${comisionMixtoHtml}
                 ${abonoCamposHtml}
             `;
             container.appendChild(div);
@@ -2107,15 +2309,16 @@
 
     function validarPagosAntesDeCobrar() {
         const esMixto = document.getElementById('toggle_pago_mixto').checked;
+        const baseVenta = obtenerBaseVenta();
         const granTotal = obtenerGranTotal();
 
-        if (granTotal <= 0) {
-            return { valido: true, pagosPayload: [{ metodo_pago: 'efectivo', monto: 0, provider_id: null, comprobante: null }] };
+        if (baseVenta <= 0 && granTotal <= 0) {
+            return { valido: true, pagosPayload: [{ metodo_pago: 'efectivo', monto: 0, provider_id: null, comprobante: null, aplicar_comision: false }] };
         }
 
         let pagosPayload = [];
         if (esMixto) {
-            let sumaPagos = 0;
+            let sumaBases = 0;
             for (let i = 0; i < pagosMixtos.length; i++) {
                 const p = pagosMixtos[i];
                 const mObj = METODOS_DISPONIBLES.find(m => m.value === p.metodo_pago);
@@ -2133,17 +2336,25 @@
                     alert(`⚠️ El pago #${i + 1} (${mLabel}) requiere adjuntar obligatoriamente la imagen del comprobante de pago antes de efectuar la venta.`);
                     return { valido: false };
                 }
-                sumaPagos += p.monto;
+                const cfgMix = obtenerConfigComision(p.metodo_pago);
+                const aplicarCom = Boolean(cfgMix && p.aplicar_comision !== false);
+                const comRow = aplicarCom ? Math.round(p.monto * (parseFloat(cfgMix.porcentaje) / 100)) : 0;
+
+                sumaBases += p.monto;
                 pagosPayload.push({
                     metodo_pago: p.metodo_pago,
-                    monto: Math.round(p.monto),
+                    base_monto: Math.round(p.monto),
+                    monto: Math.round(p.monto + comRow),
+                    aplicar_comision: aplicarCom,
+                    comision_monto: comRow,
+                    comision_porcentaje: aplicarCom ? parseFloat(cfgMix.porcentaje) : 0,
                     provider_id: p.metodo_pago === 'abono_tercero' ? p.provider_id : null,
                     comprobante: p.metodo_pago !== 'efectivo' ? p.comprobante.trim() : null
                 });
             }
-            if (Math.round(sumaPagos) !== Math.round(granTotal)) {
-                const diff = Math.round(granTotal) - Math.round(sumaPagos);
-                alert(`⚠️ La suma de los pagos no coincide con el total de la venta. Falta: $${formatoCOP(Math.abs(diff)).replace('$','')}`);
+            if (Math.round(sumaBases) !== Math.round(baseVenta)) {
+                const diff = Math.round(baseVenta) - Math.round(sumaBases);
+                alert(`⚠️ La suma de los pagos no coincide con el total base de la venta. Falta: $${formatoCOP(Math.abs(diff)).replace('$','')}`);
                 return { valido: false };
             }
         } else {
@@ -2172,9 +2383,18 @@
                 }
             }
 
+            const cfgUnico = obtenerConfigComision(metodoPago);
+            const swCom = document.getElementById('switch_comision_unico');
+            const aplicarCom = Boolean(cfgUnico && swCom && swCom.checked);
+            const comMonto = aplicarCom ? Math.round(baseVenta * (parseFloat(cfgUnico.porcentaje) / 100)) : 0;
+
             pagosPayload.push({
                 metodo_pago: metodoPago,
-                monto: Math.round(granTotal),
+                base_monto: Math.round(baseVenta),
+                monto: Math.round(baseVenta + comMonto),
+                aplicar_comision: aplicarCom,
+                comision_monto: comMonto,
+                comision_porcentaje: aplicarCom ? parseFloat(cfgUnico.porcentaje) : 0,
                 provider_id: providerIdUnico,
                 comprobante: comprobanteUnico
             });

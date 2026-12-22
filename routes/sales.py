@@ -5,7 +5,7 @@ from decorators import admin_required
 from decimal import Decimal
 from datetime import datetime, timedelta
 from sqlalchemy import or_
-from sqlalchemy.orm import joinedload
+from sqlalchemy.orm import joinedload, selectinload
 from werkzeug.utils import secure_filename
 import os
 
@@ -49,7 +49,9 @@ def procesar_venta():
 
         asesores = Asesor.query.filter_by(activo=True).order_by(Asesor.nombre).all()
         providers = Provider.query.order_by(Provider.nombre).all()
-        return render_template('sales/nueva.html', asesores=asesores, providers=providers, turno_activo=turno_activo, sucursal_actual=user_branch)
+        from models import PaymentCommissionConfig
+        comisiones_pago_map = PaymentCommissionConfig.get_config_map()
+        return render_template('sales/nueva.html', asesores=asesores, providers=providers, turno_activo=turno_activo, sucursal_actual=user_branch, comisiones_pago_map=comisiones_pago_map)
 
     """
     Se espera que los datos vengan en el cuerpo de la petición (JSON)
@@ -119,6 +121,11 @@ def procesar_venta():
                 producto_check = Product.query.get(prod_id)
                 if not producto_check:
                     return jsonify({'error': f"El producto con ID {prod_id} no existe."}), 400
+
+                if not getattr(producto_check, 'activo', True):
+                    return jsonify({
+                        'error': f"Operación cancelada: El producto '{producto_check.modelo_celular or producto_check.nombre}' se encuentra inactivo/archivado y no puede venderse."
+                    }), 400
 
                 if producto_check.soporte_activo:
                     return jsonify({
@@ -378,6 +385,8 @@ def procesar_venta():
                 
                 if not producto:
                     raise ValueError(f"El producto con ID {product_id} no existe.")
+                if not getattr(producto, 'activo', True):
+                    raise ValueError(f"El producto '{producto.nombre}' está inactivo/archivado y no puede venderse.")
 
                 # Restricción de categoría: Bloqueo de celulares como obsequio
                 if es_obsequio and producto.tipo_inventario == 'celulares':
@@ -560,14 +569,16 @@ def procesar_venta():
                 raise ValueError("El monto acreditado por cada retoma debe ser mayor a 0.")
             monto_retomas_total += v_retoma
 
-        monto_total = max(Decimal('0.00'), monto_total - monto_retomas_total)
+        base_venta = max(Decimal('0.00'), monto_total - monto_retomas_total)
 
-        nueva_venta.monto_total = monto_total
         nueva_venta.tiene_obsequio = tiene_obsequio
         nueva_venta.costo_total_obsequios = costo_total_obsequios
-        nueva_venta.ingreso_neto_real = max(Decimal('0.00'), monto_total - costo_total_obsequios)
 
-        # Registrar los pagos mixtos en la tabla sale_payments
+        # Registrar los pagos mixtos en la tabla sale_payments (con soporte de comisión por método de pago)
+        from models import PaymentCommissionConfig
+        from decimal import ROUND_HALF_UP
+        configs_comision = PaymentCommissionConfig.get_config_map()
+        total_comision_metodos = Decimal('0.00')
         total_pagos = Decimal('0.00')
         nombres_metodos = {
             'efectivo': 'Efectivo',
@@ -580,6 +591,7 @@ def procesar_venta():
             'addi': 'Addi',
             'sistecredito': 'Sistecrédito',
             'sitecredito': 'Sistecrédito',
+            'crediconvenio': 'Crediconvenio',
             'abono_tercero': 'Abono a Terceros / Proveedor'
         }
         for pago_info in pagos_data:
@@ -589,15 +601,42 @@ def procesar_venta():
             monto_pago = pago_info.get('monto')
             p_provider_id = pago_info.get('provider_id') or provider_id
             p_comprobante = pago_info.get('comprobante', '').strip() if pago_info.get('comprobante') else None
-            
-            if monto_pago is None:
-                # Si solo hay un pago sin monto explícito, asignar el total completo
-                monto_pago = monto_total
+            aplicar_comision = bool(pago_info.get('aplicar_comision', False))
+            cfg_com = configs_comision.get(PaymentCommissionConfig.normalize_codigo(metodo))
+
+            com_pct = Decimal('0.00')
+            com_monto = Decimal('0.00')
+
+            if aplicar_comision and cfg_com and cfg_com.get('activo') and Decimal(str(cfg_com.get('porcentaje', 0))) > 0:
+                com_pct = Decimal(str(cfg_com['porcentaje']))
+                if len(pagos_data) == 1:
+                    base_pago = base_venta
+                else:
+                    base_pago_raw = pago_info.get('base_monto')
+                    if base_pago_raw is not None:
+                        base_pago = Decimal(str(base_pago_raw))
+                    else:
+                        base_pago = (Decimal(str(monto_pago or 0)) / (Decimal('1') + com_pct / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+                com_esperada = (base_pago * com_pct / Decimal('100')).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+                if monto_pago is None:
+                    com_monto = com_esperada
+                    monto_pago = base_pago + com_monto
+                else:
+                    monto_pago = Decimal(str(monto_pago))
+                    if abs(monto_pago - (base_pago + com_esperada)) > Decimal('2'):
+                        raise ValueError(f"El monto con comisión para '{metodo}' no coincide con el porcentaje configurado ({com_pct}%).")
+                    com_monto = max(Decimal('0.00'), monto_pago - base_pago)
+                total_comision_metodos += com_monto
             else:
-                monto_pago = Decimal(str(monto_pago))
-            
+                if monto_pago is None:
+                    # Si solo hay un pago sin monto explícito, asignar la base completa
+                    monto_pago = base_venta
+                else:
+                    monto_pago = Decimal(str(monto_pago))
+
             if monto_pago <= 0:
-                if monto_total == 0:
+                if base_venta == 0 and total_comision_metodos == 0:
                     continue # Salto el pago si el total a pagar es 0 (ej. cubierto 100% por retoma)
                 raise ValueError(f"El monto del pago por '{metodo}' debe ser mayor a 0.")
             
@@ -633,10 +672,17 @@ def procesar_venta():
                 metodo_pago=metodo,
                 monto=monto_pago,
                 provider_id=p_provider_id if metodo == 'abono_tercero' else None,
-                comprobante=p_comprobante if metodo != 'efectivo' else None
+                comprobante=p_comprobante if metodo != 'efectivo' else None,
+                comision_porcentaje=com_pct,
+                comision_monto=com_monto
             )
             db.session.add(pago)
             total_pagos += monto_pago
+
+        monto_total = base_venta + total_comision_metodos
+        nueva_venta.monto_total = monto_total
+        nueva_venta.comision_metodo_pago = total_comision_metodos
+        nueva_venta.ingreso_neto_real = max(Decimal('0.00'), monto_total - costo_total_obsequios)
 
         # Si el total a pagar es 0 (cubierto 100% por retoma) y no hay pagos guardados:
         if monto_total == 0 and not nueva_venta.pagos:
@@ -648,7 +694,7 @@ def procesar_venta():
             db.session.add(pago_retoma)
 
         # Validar que la suma de pagos cubra el total de la venta
-        if total_pagos != monto_total:
+        if abs(total_pagos - monto_total) > Decimal('1'):
             raise ValueError(f"La suma de los pagos (${total_pagos}) no coincide con el total de la venta (${monto_total}). Diferencia: ${monto_total - total_pagos}.")
 
         # Crear los registros de Retoma si aplican (con validaciones de IMEI único)
@@ -771,6 +817,7 @@ def api_buscar_producto(sku):
         # Búsqueda por IMEI en variantes de celulares
         variante = ProductVariant.query.join(Product).filter(
             Product.tipo_inventario == 'celulares',
+            Product.activo == True,
             ProductVariant.nombre_variante.like(f"%{sku}%")
         ).first()
         
@@ -779,6 +826,11 @@ def api_buscar_producto(sku):
             auto_select_variant = variante.id
         else:
             return jsonify({'error': 'Código SKU o IMEI no encontrado en el sistema'}), 404
+
+    if not getattr(producto, 'activo', True):
+        return jsonify({
+            'error': f"El equipo/producto '{producto.modelo_celular or producto.nombre}' se encuentra inactivo/archivado y no está disponible en el POS."
+        }), 400
 
     # Validación Estricta: Celulares en Soporte Técnico o Maneo no se pueden facturar en caja
     if producto.soporte_activo:
@@ -1042,13 +1094,15 @@ def historial():
     fecha_inicio = request.args.get('fecha_inicio', hoy_bogota)
     fecha_fin = request.args.get('fecha_fin', hoy_bogota)
     filtro_metodo = (request.args.get('metodo_pago') or '').strip().lower()
+    filtro_retoma = (request.args.get('con_retoma') or '').strip().lower()
     
-    # Optimización: eager loading (evita N+1 con joinedload)
+    # Optimización: eager loading (evita N+1 con joinedload / selectinload)
     query = Sale.query.options(
         joinedload(Sale.vendedor),
         joinedload(Sale.cliente),
         joinedload(Sale.branch),
-        joinedload(Sale.pagos)
+        joinedload(Sale.pagos),
+        selectinload(Sale.retomas_asociadas)
     )
 
     if current_user.rol == 'vendedor' and current_user.branch_id:
@@ -1067,7 +1121,9 @@ def historial():
         query = query.filter(Sale.fecha_venta < fin_dt + timedelta(days=1))
 
     if filtro_metodo:
-        if filtro_metodo == 'mixto':
+        if filtro_metodo == 'con_retoma':
+            query = query.filter(Sale.retomas_asociadas.any())
+        elif filtro_metodo == 'mixto':
             query = query.filter(Sale.metodo_pago == 'mixto')
         elif filtro_metodo == 'bold':
             query = query.outerjoin(SalePayment).filter(
@@ -1090,6 +1146,9 @@ def historial():
                     SalePayment.metodo_pago == filtro_metodo
                 )
             ).distinct()
+
+    if filtro_retoma in ('1', 'si', 'true', 'con_retoma'):
+        query = query.filter(Sale.retomas_asociadas.any())
         
     # Todas las ventas para cálculo de totales
     todas_las_ventas = query.order_by(Sale.fecha_venta.desc()).all()
@@ -1111,7 +1170,36 @@ def historial():
         ('bold', 'Bold (Datáfono)', '#0d9488', '#f0fdfa', 'fa-solid fa-bolt'),
         ('addi', 'Addi', '#7c3aed', '#f5f3ff', 'fa-solid fa-bag-shopping'),
         ('sistecredito', 'Sistecrédito', '#2563eb', '#eff6ff', 'fa-solid fa-id-card'),
+        ('crediconvenio', 'Crediconvenio', '#0891b2', '#ecfeff', 'fa-solid fa-file-contract'),
     ]
+
+    # Configuración de Comisiones por Método (desde módulo Comisiones y Plazos)
+    from models import PaymentCommissionConfig
+    comisiones_cfg_rows = PaymentCommissionConfig.query.order_by(
+        PaymentCommissionConfig.orden.asc(), PaymentCommissionConfig.id.asc()
+    ).all()
+    COMISION_STYLES = {
+        'bold': ('#0d9488', '#f0fdfa', 'fa-solid fa-credit-card'),
+        'crediconvenio': ('#0891b2', '#ecfeff', 'fa-solid fa-file-contract'),
+        'addi': ('#7c3aed', '#f5f3ff', 'fa-solid fa-bag-shopping'),
+        'sistecredito': ('#2563eb', '#eff6ff', 'fa-solid fa-id-card'),
+    }
+
+    def _crear_estructura_comisiones():
+        mapa = {}
+        for cfg in comisiones_cfg_rows:
+            col, bg, ico = COMISION_STYLES.get(cfg.codigo, ('#6366f1', '#eef2ff', 'fa-solid fa-percent'))
+            mapa[cfg.codigo] = {
+                'clave': cfg.codigo,
+                'nombre': cfg.nombre,
+                'porcentaje': float(cfg.porcentaje_comision or 0),
+                'color': col,
+                'bg_subtle': bg,
+                'icono': ico,
+                'total': Decimal('0'),
+                'conteo': 0
+            }
+        return mapa
 
     # Estructura por SUCURSAL con tarjetas de pago totalmente independientes por cada local
     desglose_sucursales = {}
@@ -1120,6 +1208,8 @@ def historial():
             'nombre': b.nombre,
             'id': b.id,
             'total_recaudado': Decimal('0'),
+            'total_ventas_netas': Decimal('0'),
+            'total_comisiones': Decimal('0'),
             'total_operaciones': 0,
             'metodos': {
                 m_key: {
@@ -1132,7 +1222,8 @@ def historial():
                     'conteo': 0
                 }
                 for m_key, m_nombre, m_color, m_bg, m_icono in METODOS_CONFIG
-            }
+            },
+            'comisiones': _crear_estructura_comisiones()
         }
 
     desglose_metodos = {}
@@ -1157,17 +1248,21 @@ def historial():
     total_bold = Decimal('0')
     total_addi = Decimal('0')
     total_sistecredito = Decimal('0')
+    total_crediconvenio = Decimal('0')
     total_abono_tercero = Decimal('0')
     total_otros = Decimal('0')
     total_retomas = Decimal('0')
+    total_comisiones_periodo = Decimal('0')
     total_mixto = 0  # Contador de ventas con pago mixto
 
-    def registrar_pago_metodo(metodo_raw, monto, branch_nom):
+    def registrar_pago_metodo(metodo_raw, monto, branch_nom, comision_monto=Decimal('0')):
         nonlocal total_efectivo, total_nequi, total_bancolombia, total_davivienda
-        nonlocal total_daviplata, total_bold, total_addi, total_sistecredito
-        nonlocal total_abono_tercero, total_retomas, total_otros
+        nonlocal total_daviplata, total_bold, total_addi, total_sistecredito, total_crediconvenio
+        nonlocal total_abono_tercero, total_retomas, total_otros, total_comisiones_periodo
 
-        monto_dec = Decimal(str(monto or 0))
+        monto_bruto = Decimal(str(monto or 0))
+        com_dec = max(Decimal('0'), Decimal(str(comision_monto or 0)))
+        monto_dec = max(Decimal('0'), monto_bruto - com_dec)
         m = (metodo_raw or '').lower().strip()
         m_key = None
 
@@ -1195,6 +1290,9 @@ def historial():
         elif m in ['sistecredito', 'sitecredito']:
             total_sistecredito += monto_dec
             m_key = 'sistecredito'
+        elif m == 'crediconvenio':
+            total_crediconvenio += monto_dec
+            m_key = 'crediconvenio'
         elif m == 'abono_tercero':
             total_abono_tercero += monto_dec
         elif m == 'retoma':
@@ -1208,6 +1306,8 @@ def historial():
                 'nombre': branch_nom,
                 'id': None,
                 'total_recaudado': Decimal('0'),
+                'total_ventas_netas': Decimal('0'),
+                'total_comisiones': Decimal('0'),
                 'total_operaciones': 0,
                 'metodos': {
                     k: {
@@ -1220,13 +1320,35 @@ def historial():
                         'conteo': 0
                     }
                     for k, nom, col, bg, ico in METODOS_CONFIG
-                }
+                },
+                'comisiones': _crear_estructura_comisiones()
             }
 
         desglose_sucursales[branch_nom]['total_recaudado'] += monto_dec
+        desglose_sucursales[branch_nom]['total_ventas_netas'] += monto_dec
+        desglose_sucursales[branch_nom]['total_comisiones'] += com_dec
+        total_comisiones_periodo += com_dec
+
         if m_key and m_key in desglose_sucursales[branch_nom]['metodos']:
             desglose_sucursales[branch_nom]['metodos'][m_key]['total'] += monto_dec
             desglose_sucursales[branch_nom]['metodos'][m_key]['conteo'] += 1
+
+        if com_dec > 0:
+            com_key = PaymentCommissionConfig.normalize_codigo(m)
+            if com_key not in desglose_sucursales[branch_nom]['comisiones']:
+                col, bg, ico = COMISION_STYLES.get(com_key, ('#6366f1', '#eef2ff', 'fa-solid fa-percent'))
+                desglose_sucursales[branch_nom]['comisiones'][com_key] = {
+                    'clave': com_key,
+                    'nombre': com_key.capitalize(),
+                    'porcentaje': 0.0,
+                    'color': col,
+                    'bg_subtle': bg,
+                    'icono': ico,
+                    'total': Decimal('0'),
+                    'conteo': 0
+                }
+            desglose_sucursales[branch_nom]['comisiones'][com_key]['total'] += com_dec
+            desglose_sucursales[branch_nom]['comisiones'][com_key]['conteo'] += 1
 
         if m_key and m_key in desglose_metodos:
             desglose_metodos[m_key]['total'] += monto_dec
@@ -1243,6 +1365,8 @@ def historial():
                 'nombre': b_nom,
                 'id': v.branch_id,
                 'total_recaudado': Decimal('0'),
+                'total_ventas_netas': Decimal('0'),
+                'total_comisiones': Decimal('0'),
                 'total_operaciones': 1,
                 'metodos': {
                     k: {
@@ -1255,16 +1379,17 @@ def historial():
                         'conteo': 0
                     }
                     for k, nom, col, bg, ico in METODOS_CONFIG
-                }
+                },
+                'comisiones': _crear_estructura_comisiones()
             }
 
         if v.pagos:  # Pagos nuevos con tabla sale_payments
             for pago in v.pagos:
-                registrar_pago_metodo(pago.metodo_pago, pago.monto, b_nom)
+                registrar_pago_metodo(pago.metodo_pago, pago.monto, b_nom, comision_monto=Decimal(str(getattr(pago, 'comision_monto', 0) or 0)))
             if len(v.pagos) > 1:
                 total_mixto += 1
         else:  # Retrocompatibilidad con ventas antiguas sin SalePayment
-            registrar_pago_metodo(v.metodo_pago, v.monto_total, b_nom)
+            registrar_pago_metodo(v.metodo_pago, v.monto_total, b_nom, comision_monto=Decimal(str(getattr(v, 'comision_metodo_pago', 0) or 0)))
 
     # Gran total de ventas del periodo consultado
     gran_total_periodo = sum(s['total_recaudado'] for s in desglose_sucursales.values())
@@ -1310,12 +1435,15 @@ def historial():
                            total_addi=total_addi,
                            total_sistecredito=total_sistecredito,
                            total_sitecredito=total_sistecredito,
+                           total_crediconvenio=total_crediconvenio,
+                           total_comisiones_periodo=total_comisiones_periodo,
                            total_abono_tercero=total_abono_tercero,
                            total_otros=total_otros,
                            total_mixto=total_mixto,
                            fecha_inicio=fecha_inicio,
                            fecha_fin=fecha_fin,
-                           filtro_metodo=filtro_metodo)
+                           filtro_metodo=filtro_metodo,
+                           filtro_retoma=filtro_retoma)
 
 
 @sales_bp.route('/exportar-excel', methods=['GET'])
@@ -1499,17 +1627,19 @@ def ventas_hoy():
     for v in ventas:
         if v.pagos:
             for pago in v.pagos:
+                monto_neto_p = max(Decimal('0'), Decimal(str(pago.monto or 0)) - Decimal(str(getattr(pago, 'comision_monto', 0) or 0)))
                 if pago.metodo_pago == 'efectivo':
-                    total_efectivo += pago.monto
+                    total_efectivo += monto_neto_p
                 else: 
-                    total_transferencias += pago.monto
+                    total_transferencias += monto_neto_p
             if len(v.pagos) > 1:
                 total_mixto += 1
         else:
+            monto_neto_v = max(Decimal('0'), Decimal(str(v.monto_total or 0)) - Decimal(str(getattr(v, 'comision_metodo_pago', 0) or 0)))
             if v.metodo_pago == 'efectivo':
-                total_efectivo += v.monto_total
+                total_efectivo += monto_neto_v
             else:
-                total_transferencias += v.monto_total
+                total_transferencias += monto_neto_v
                 
     return render_template('sales/ventas_hoy.html',
                            ventas=ventas,
@@ -1533,12 +1663,101 @@ def eliminar_venta(sale_id):
         return redirect(url_for('sales_bp.historial'))
 
     venta = Sale.query.get_or_404(sale_id)
-    
+    folio_venta = venta.numero_factura or f"FAC-{venta.id}"
+
     try:
-        # Revertir Stock multi-sede (BranchStock + sincronización global)
-        from models import StockAdjustment, Branch
+        from models import StockAdjustment, Branch, ProviderInvoice, ProviderPayment, AuditLog
         from services.stock_service import get_or_create_branch_stock, sync_global_product_stock
 
+        # 1. Validar Retomas asociadas antes de modificar inventario/BD
+        if hasattr(venta, 'retomas_asociadas') and venta.retomas_asociadas:
+            for retoma in venta.retomas_asociadas:
+                if retoma.estado == 'aprobado':
+                    raise ValueError("No se puede anular la venta porque tiene una retoma asociada que ya fue aprobada e ingresada al inventario.")
+
+        # 2. Localizar deudas de proveedores generadas por esta venta (equipos externos / celulares de proveedor)
+        candidatos_prov_inv = ProviderInvoice.query.filter(
+            or_(
+                ProviderInvoice.sale_id == venta.id,
+                ProviderInvoice.descripcion.ilike(f"%#{venta.id}%")
+            )
+        ).all()
+        facturas_prov_venta = [
+            inv for inv in candidatos_prov_inv
+            if inv.sale_id == venta.id or (inv.sale_id is None and inv.sale_id_detected == venta.id)
+        ]
+
+        imeis_venta = {
+            (d.producto.imei or '').strip().lower()
+            for d in venta.detalles
+            if d.producto and d.producto.imei
+        }
+        token_abono_venta = f"venta #{venta.id}".lower()
+        folio_lower = (venta.numero_factura or '').strip().lower()
+
+        # Bloquear anulación si existen abonos directos en la venta hacia proveedor (abono_tercero)
+        abonos_directos_venta = [
+            p for p in (venta.pagos or [])
+            if (p.metodo_pago or '').strip().lower() == 'abono_tercero' and p.provider_id
+        ]
+        if abonos_directos_venta:
+            raise ValueError(
+                f"No se puede anular la venta {folio_venta} porque tiene un abono/pago directo registrado al proveedor; "
+                f"primero reverse el pago en el módulo de Proveedores."
+            )
+
+        # Verificar por cada proveedor afectado si su deuda ya tiene abonos/pagos asociados
+        facturas_por_prov = {}
+        for fp in facturas_prov_venta:
+            facturas_por_prov.setdefault(fp.provider_id, []).append(fp)
+
+        for prov_id, invs_prov in facturas_por_prov.items():
+            prov_obj = Provider.query.get(prov_id)
+            if not prov_obj:
+                continue
+
+            pagos_prov = ProviderPayment.query.filter_by(provider_id=prov_id).all()
+            if not pagos_prov:
+                continue
+
+            refs_inv = {
+                (fp.numero_factura or '').strip().lower()
+                for fp in invs_prov
+                if fp.numero_factura and len(fp.numero_factura.strip()) >= 4
+            }
+
+            # 2a. Detectar si algún abono menciona explícitamente esta venta, factura o IMEI
+            for pay in pagos_prov:
+                obs_low = (pay.observacion or '').lower()
+                menciona_venta = (
+                    token_abono_venta in obs_low
+                    or (folio_lower and folio_lower in obs_low)
+                    or any(im in obs_low for im in imeis_venta if im)
+                    or any(rf in obs_low for rf in refs_inv if rf)
+                )
+                if menciona_venta:
+                    raise ValueError(
+                        f"No se puede anular la venta {folio_venta} porque la deuda del proveedor '{prov_obj.nombre}' "
+                        f"ya tiene abonos registrados; primero reverse el pago en Proveedores."
+                    )
+
+            # 2b. Detectar si al reversar la deuda el proveedor quedaría con más abonos que facturación (abono ya aplicado)
+            monto_invs_venta = sum((Decimal(str(fp.monto_total or 0)) for fp in invs_prov), Decimal('0.00'))
+            costo_directo_venta = Decimal('0.00')
+            if venta.provider_id == prov_id:
+                for d in venta.detalles:
+                    if d.producto and d.producto.precio_costo:
+                        costo_directo_venta += Decimal(str(d.producto.precio_costo)) * Decimal(str(d.cantidad_vendida or 1))
+
+            total_fact_sin_venta = Decimal(str(prov_obj.total_facturado or 0)) - monto_invs_venta - costo_directo_venta
+            total_abonado_prov = Decimal(str(prov_obj.total_abonado or 0))
+            if total_fact_sin_venta < total_abonado_prov:
+                raise ValueError(
+                    f"No se puede anular la venta {folio_venta} porque la deuda del proveedor '{prov_obj.nombre}' "
+                    f"ya tiene abonos registrados (${float(total_abonado_prov):,.0f}); primero reverse el pago en Proveedores."
+                )
+
+        # 3. Revertir Stock multi-sede (BranchStock + sincronización global)
         def _resolver_branch_reversion(product_id):
             ajuste_orig = StockAdjustment.query.filter(
                 StockAdjustment.product_id == product_id,
@@ -1584,29 +1803,60 @@ def eliminar_venta(sale_id):
                 stock_nuevo=bs.cantidad
             ))
                     
-        # Verificar y eliminar Retomas asociadas
+        # 4. Eliminar Retomas asociadas pendientes
         if hasattr(venta, 'retomas_asociadas') and venta.retomas_asociadas:
             for retoma in venta.retomas_asociadas:
-                if retoma.estado == 'aprobado':
-                    raise ValueError("No se puede anular la venta porque tiene una retoma asociada que ya fue aprobada e ingresada al inventario.")
                 db.session.delete(retoma)
 
-        # Eliminar Venta y Detalles (Cascada)
-        from models import AuditLog
+        # 5. Reversar automáticamente las deudas de proveedores sin abonos asociadas a esta venta
+        total_deudas_reversadas = Decimal('0.00')
+        conteo_deudas_reversadas = 0
+        for fp in facturas_prov_venta:
+            prov_nom = fp.provider.nombre if fp.provider else f"Proveedor #{fp.provider_id}"
+            monto_inv = Decimal(str(fp.monto_total or 0))
+            ref_inv = fp.numero_factura or f"Factura #{fp.id}"
+            total_deudas_reversadas += monto_inv
+            conteo_deudas_reversadas += 1
+
+            AuditLog.registrar(
+                action='REVERSION_DEUDA_PROVEEDOR',
+                user_id=current_user.id,
+                motivo=(
+                    f"Reversión automática de deuda a proveedor '{prov_nom}' por ${float(monto_inv):,.2f} ({ref_inv}) "
+                    f"como consecuencia de la anulación de la venta {folio_venta}."
+                ),
+                target_id=fp.provider_id,
+                target_type='PROVIDER',
+                detalles=f"ProviderInvoice #{fp.id} eliminada al anular venta {folio_venta} (ID #{venta.id})."
+            )
+            db.session.delete(fp)
+
+        # 6. Registrar anulación en AuditLog y eliminar Venta y Detalles (Cascada)
         motivo_anulacion = request.form.get('motivo_anulacion', 'Cancelación y reversión de inventario por decisión administrativa')
         monto_anulado = float(venta.monto_total or 0)
+        extra_deuda_msg = (
+            f" · Reversadas {conteo_deudas_reversadas} deuda(s) de proveedor por ${float(total_deudas_reversadas):,.2f}"
+            if conteo_deudas_reversadas > 0 else ""
+        )
         
         AuditLog.registrar(
             action='CANCELACION_VENTA',
             user_id=current_user.id,
-            motivo=f'Anulación total de Factura #{sale_id} por ${monto_anulado:,.2f}. Motivo: {motivo_anulacion}',
+            motivo=f'Anulación total de Factura {folio_venta} (#{sale_id}) por ${monto_anulado:,.2f}{extra_deuda_msg}. Motivo: {motivo_anulacion}',
             target_id=sale_id,
             target_type='SALE'
         )
 
         db.session.delete(venta)
         db.session.commit()
-        flash('Venta anulada y stock devuelto exitosamente.', 'success')
+        if conteo_deudas_reversadas > 0:
+            flash(
+                f'Venta {folio_venta} anulada, stock devuelto y {conteo_deudas_reversadas} deuda(s) a proveedor '
+                f'(${float(total_deudas_reversadas):,.0f}) reversada(s) automáticamente.'.replace(',', '.'),
+                'success'
+            )
+        else:
+            flash('Venta anulada y stock devuelto exitosamente.', 'success')
         
     except ValueError as ve:
         db.session.rollback()
@@ -1644,7 +1894,8 @@ def catalogo():
         selectinload(Product.servicios_tecnicos).joinedload(TechnicalService.technician),
         selectinload(Product.cambios_salida).joinedload(DeviceExchange.partner)
     ).filter(
-        Product.tipo_inventario == 'celulares'
+        Product.tipo_inventario == 'celulares',
+        Product.activo == True
     )
 
     # 2. Filtro por Estado Operativo
@@ -1701,6 +1952,7 @@ def catalogo():
     # 6. Lista de todas las referencias de celulares disponibles para el dropdown
     referencias_disponibles_raw = db.session.query(Product.modelo_celular).filter(
         Product.tipo_inventario == 'celulares',
+        Product.activo == True,
         Product.modelo_celular != None,
         Product.modelo_celular != '',
         or_(
@@ -1837,7 +2089,8 @@ def caja_visual():
     candidatos = Product.query.options(
         selectinload(Product.variantes)
     ).filter(
-        Product.tipo_inventario.in_(['tienda', 'celulares'])
+        Product.tipo_inventario.in_(['tienda', 'celulares']),
+        Product.activo == True
     ).order_by(Product.nombre.asc()).all()
 
     productos = []
@@ -1967,6 +2220,9 @@ def caja_visual():
                 merged_cli['cliente_telefono'] = o['cliente_telefono']
         prefill_support_order = merged_cli
 
+    from models import PaymentCommissionConfig
+    comisiones_pago_map = PaymentCommissionConfig.get_config_map()
+
     return render_template(
         'sales/caja_visual.html', 
         productos=productos, 
@@ -1979,7 +2235,8 @@ def caja_visual():
         prefill_support_orders=prefill_support_orders,
         hoy=hoy_bogota.strftime('%Y-%m-%d'),
         turno_activo=turno_activo,
-        sucursal_actual=sucursal_obj
+        sucursal_actual=sucursal_obj,
+        comisiones_pago_map=comisiones_pago_map
     )
 
 
@@ -1996,7 +2253,7 @@ def api_gift_combos():
         disponible = True
         for it in c.items:
             p = it.producto
-            if not p:
+            if not p or not getattr(p, 'activo', True):
                 continue
             stock_local = 0
             if active_b_id:
@@ -2052,7 +2309,7 @@ def editar_pago_venta(sale_id):
     try:
         from models import AuditLog, ArqueoCaja, BranchStock, StockAdjustment, TechnicalService
 
-        # 0. Capturar desglose antiguo de pagos por método (para sincronizar Bancos si ya había cierre)
+        # 0. Capturar desglose antiguo de pagos por método sin comisiones (para sincronizar Bancos si ya había cierre)
         pagos_antiguos_map = {}
         if venta.pagos:
             for p_old in venta.pagos:
@@ -2060,11 +2317,15 @@ def editar_pago_venta(sale_id):
                 if m_old == 'bolt':
                     m_old = 'bold'
                 if m_old != 'retoma':
-                    pagos_antiguos_map[m_old] = pagos_antiguos_map.get(m_old, Decimal('0')) + Decimal(str(p_old.monto or 0))
+                    com_old = Decimal(str(getattr(p_old, 'comision_monto', 0) or 0))
+                    monto_neto_old = max(Decimal('0'), Decimal(str(p_old.monto or 0)) - com_old)
+                    pagos_antiguos_map[m_old] = pagos_antiguos_map.get(m_old, Decimal('0')) + monto_neto_old
         else:
             m_old = (venta.metodo_pago or 'efectivo').lower().strip()
             if m_old != 'retoma':
-                pagos_antiguos_map[m_old] = Decimal(str(venta.monto_total or 0))
+                com_old = Decimal(str(getattr(venta, 'comision_metodo_pago', 0) or 0))
+                monto_neto_old = max(Decimal('0'), Decimal(str(venta.monto_total or 0)) - com_old)
+                pagos_antiguos_map[m_old] = monto_neto_old
 
         # 1. Revisar si la venta tiene Retomas y si el usuario solicitó eliminar o cambiar el valor de alguna
         retomas_originales = list(venta.retomas_asociadas or [])

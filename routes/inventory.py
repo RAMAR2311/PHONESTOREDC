@@ -13,6 +13,26 @@ from io import BytesIO
 
 inventory_bp = Blueprint('inventory_bp', __name__)
 
+def _parse_precio_cop(raw_val, default=0.0):
+    """Convierte precios con o sin separadores de miles a float limpio."""
+    if raw_val is None:
+        return default
+    s = str(raw_val).replace('$', '').strip()
+    if not s:
+        return default
+    # Si viene con formato COP (ej. '150.000' o '1.500.000'), quitar puntos de miles
+    if '.' in s and ',' not in s:
+        parts = s.split('.')
+        if all(len(p) == 3 for p in parts[1:]) and parts[0].lstrip('-').isdigit():
+            s = ''.join(parts)
+    else:
+        s = s.replace('.', '').replace(',', '.')
+    try:
+        return float(s)
+    except ValueError:
+        return default
+
+
 def _resolve_target_branch_id(form_branch_id=None):
     """Helper para determinar la sucursal de destino en creación o ingreso de mercancía."""
     if current_user.rol == 'bodega':
@@ -26,18 +46,33 @@ def _resolve_target_branch_id(form_branch_id=None):
             return current_user.branch_id
 
     # Rol admin o fallback
-    if form_branch_id:
-        return int(form_branch_id)
+    if form_branch_id and str(form_branch_id).isdigit():
+        b_form = Branch.query.get(int(form_branch_id))
+        if b_form:
+            return b_form.id
     if session.get('active_branch_id'):
-        return int(session['active_branch_id'])
+        b_sess = Branch.query.get(int(session['active_branch_id']))
+        if b_sess:
+            return b_sess.id
     
-    # Sucursal por defecto
-    default_b = Branch.query.filter_by(activa=True).first()
-    return default_b.id if default_b else 1
+    # Sucursal por defecto (garantizando existencia real en BD)
+    default_b = Branch.query.filter_by(activa=True).order_by(Branch.id.asc()).first() or Branch.query.order_by(Branch.id.asc()).first()
+    if not default_b:
+        default_b = Branch(
+            nombre='Principal',
+            codigo='PRIN',
+            tipo='tienda',
+            direccion='Sede Principal',
+            activa=True
+        )
+        db.session.add(default_b)
+        db.session.flush()
+    return default_b.id
 
 def _build_inventory_base_query():
     """Construye la consulta filtrada de inventario de accesorios compartida entre vista y exportación Excel."""
     q = request.args.get('q', '').strip()
+    estado = request.args.get('estado', 'activos').strip()
 
     active_b_id = None
     if current_user.rol in ['admin', 'coordinador']:
@@ -61,20 +96,26 @@ def _build_inventory_base_query():
     else:
         base_query = Product.query.filter_by(tipo_inventario='tienda')
 
-    if current_user.rol == 'vendedor':
-        if not active_b_id:
-            default_b = Branch.query.filter_by(tipo='tienda', activa=True).first()
-            active_b_id = default_b.id if default_b else 1
+    if estado == 'inactivos':
+        base_query = base_query.filter(Product.activo == False)
+    else:
+        base_query = base_query.filter(Product.activo == True)
 
-        base_query = base_query.join(
-            BranchStock,
-            (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
-        ).filter(BranchStock.cantidad > 0).distinct()
-    elif current_user.rol in ['admin', 'coordinador'] and active_b_id is not None:
-        base_query = base_query.join(
-            BranchStock,
-            (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
-        ).filter(BranchStock.cantidad > 0).distinct()
+    if estado != 'inactivos':
+        if current_user.rol == 'vendedor':
+            if not active_b_id:
+                default_b = Branch.query.filter_by(tipo='tienda', activa=True).first()
+                active_b_id = default_b.id if default_b else 1
+
+            base_query = base_query.join(
+                BranchStock,
+                (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
+            ).filter(BranchStock.cantidad > 0).distinct()
+        elif current_user.rol in ['admin', 'coordinador'] and active_b_id is not None:
+            base_query = base_query.join(
+                BranchStock,
+                (BranchStock.product_id == Product.id) & (BranchStock.branch_id == active_b_id)
+            ).filter(BranchStock.cantidad > 0).distinct()
 
     if q:
         from sqlalchemy import or_
@@ -89,7 +130,7 @@ def _build_inventory_base_query():
                     )
                 )
 
-    return base_query, active_b_id, q
+    return base_query, active_b_id, q, estado
 
 
 @inventory_bp.route('/', methods=['GET'])
@@ -99,7 +140,7 @@ def index():
 
     page = request.args.get('page', 1, type=int)
     per_page = 50
-    base_query, active_b_id, q = _build_inventory_base_query()
+    base_query, active_b_id, q, estado = _build_inventory_base_query()
 
     # Calcular IDs filtrados sin selectinload para KPIs rápidos en SQL
     filtered_ids_sq = base_query.with_entities(Product.id).subquery()
@@ -194,6 +235,10 @@ def index():
         valor_costo = float((kpi_sin_var[1] or 0) + (kpi_con_var[1] or 0))
         valor_sugerido = float((kpi_sin_var[2] or 0) + (kpi_con_var[2] or 0))
 
+    tipo_inactivos = ['tienda', 'bodega'] if current_user.rol == 'bodega' else (['bodega'] if current_user.rol == 'vendedor_bodega' else ['tienda'])
+    total_inactivos = Product.query.filter(Product.tipo_inventario.in_(tipo_inactivos), Product.activo == False).count()
+    bloqueo_eliminacion_producto = session.pop('bloqueo_eliminacion_producto', None)
+
     return render_template(
         'inventory/index.html',
         productos=productos,
@@ -205,7 +250,10 @@ def index():
         stock_por_producto=stock_por_producto,
         active_b_id=active_b_id,
         todas_sucursales=todas_sucursales,
-        q=q
+        q=q,
+        estado=estado,
+        total_inactivos=total_inactivos,
+        bloqueo_eliminacion_producto=bloqueo_eliminacion_producto
     )
 
 
@@ -216,7 +264,7 @@ def exportar_excel():
     from sqlalchemy.orm import selectinload
     from services.excel_service import build_excel_workbook_bytes
 
-    base_query, active_b_id, _q = _build_inventory_base_query()
+    base_query, active_b_id, _q, _estado = _build_inventory_base_query()
     productos = base_query.options(selectinload(Product.variantes)).order_by(Product.nombre.asc()).all()
 
     todas_sucursales = Branch.query.filter_by(activa=True).order_by(Branch.tipo.desc(), Branch.nombre.asc()).all()
@@ -348,17 +396,27 @@ def nuevo():
         v_mins = request.form.getlist('v_min[]')
         v_sugs = request.form.getlist('v_sug[]')
 
+        sku_val = (request.form.get('sku') or '').strip()
+        nombre_val = (request.form.get('nombre') or '').strip()
+        if not sku_val or not nombre_val:
+            flash('El SKU y el nombre del producto son obligatorios.', 'warning')
+            return redirect(url_for('inventory_bp.nuevo'))
+
+        if Product.query.filter_by(sku=sku_val).first():
+            flash(f"Ya existe un producto registrado con el SKU '{sku_val}'.", 'warning')
+            return redirect(url_for('inventory_bp.nuevo'))
+
         # Si hay variantes, el stock base del producto maestro se ignora o se pone en 0
         stock_base = 0 if v_nombres else int(request.form.get('cantidad_stock') or 0)
 
         nuevo_prod = Product(
-            sku=request.form.get('sku').strip(),
-            nombre=request.form.get('nombre').strip(),
+            sku=sku_val,
+            nombre=nombre_val,
             tipo_inventario=tipo,
             cantidad_stock=stock_base,
-            precio_costo=float(request.form.get('precio_costo') or 0.0),
-            precio_minimo=float(request.form.get('precio_minimo') or 0.0),
-            precio_sugerido=float(request.form.get('precio_sugerido') or 0.0),
+            precio_costo=_parse_precio_cop(request.form.get('precio_costo'), 0.0),
+            precio_minimo=_parse_precio_cop(request.form.get('precio_minimo'), 0.0),
+            precio_sugerido=_parse_precio_cop(request.form.get('precio_sugerido'), 0.0),
             imagen=imagen_filename,
             observacion=request.form.get('observacion')
         )
@@ -378,9 +436,9 @@ def nuevo():
                         product_id=nuevo_prod.id,
                         nombre_variante=v_nombres[i],
                         cantidad_stock=cant_var,
-                        precio_costo=float(v_costos[i]) if v_costos[i] else nuevo_prod.precio_costo,
-                        precio_minimo=float(v_mins[i]) if v_mins[i] else nuevo_prod.precio_minimo,
-                        precio_sugerido=float(v_sugs[i]) if v_sugs[i] else nuevo_prod.precio_sugerido
+                        precio_costo=_parse_precio_cop(v_costos[i], nuevo_prod.precio_costo) if v_costos[i] else nuevo_prod.precio_costo,
+                        precio_minimo=_parse_precio_cop(v_mins[i], nuevo_prod.precio_minimo) if v_mins[i] else nuevo_prod.precio_minimo,
+                        precio_sugerido=_parse_precio_cop(v_sugs[i], nuevo_prod.precio_sugerido) if v_sugs[i] else nuevo_prod.precio_sugerido
                     )
                     db.session.add(nueva_v)
                     db.session.flush()
@@ -445,11 +503,11 @@ def editar_producto(id):
                     return redirect(url_for('inventory_bp.editar_producto', id=id))
                 
         # Datos básicos
-        producto.sku = request.form.get('sku').strip()
-        producto.nombre = request.form.get('nombre').strip()
-        producto.precio_costo = float(request.form.get('precio_costo') or 0.0)
-        producto.precio_minimo = float(request.form.get('precio_minimo') or 0.0)
-        producto.precio_sugerido = float(request.form.get('precio_sugerido') or 0.0)
+        producto.sku = (request.form.get('sku') or '').strip()
+        producto.nombre = (request.form.get('nombre') or '').strip()
+        producto.precio_costo = _parse_precio_cop(request.form.get('precio_costo'), 0.0)
+        producto.precio_minimo = _parse_precio_cop(request.form.get('precio_minimo'), 0.0)
+        producto.precio_sugerido = _parse_precio_cop(request.form.get('precio_sugerido'), 0.0)
         producto.observacion = request.form.get('observacion')
         
         # Sincronización de Variantes
@@ -509,9 +567,9 @@ def editar_producto(id):
                 
                 vid = v_ids[i] if i < len(v_ids) else None
                 stock_v = max(0, int(v_stocks[i] or 0)) if i < len(v_stocks) else 0
-                costo_v = float(v_costos[i]) if (i < len(v_costos) and v_costos[i]) else producto.precio_costo
-                min_v = float(v_mins[i]) if (i < len(v_mins) and v_mins[i]) else producto.precio_minimo
-                sug_v = float(v_sugs[i]) if (i < len(v_sugs) and v_sugs[i]) else producto.precio_sugerido
+                costo_v = _parse_precio_cop(v_costos[i], producto.precio_costo) if (i < len(v_costos) and v_costos[i]) else producto.precio_costo
+                min_v = _parse_precio_cop(v_mins[i], producto.precio_minimo) if (i < len(v_mins) and v_mins[i]) else producto.precio_minimo
+                sug_v = _parse_precio_cop(v_sugs[i], producto.precio_sugerido) if (i < len(v_sugs) and v_sugs[i]) else producto.precio_sugerido
 
                 if vid:
                     v_obj = ProductVariant.query.get(int(vid))
@@ -596,6 +654,28 @@ def ver_producto(id):
     ajustes = StockAdjustment.query.filter_by(product_id=id).order_by(StockAdjustment.fecha_ajuste.desc()).all()
     return render_template('inventory/ver.html', producto=producto, ajustes=ajustes)
 
+@inventory_bp.route('/api/historial/<int:id>', methods=['GET'])
+@login_required
+@admin_or_bodega_required
+def api_historial_producto(id):
+    """Consulta si un producto tiene historial vinculado que impida su eliminación física."""
+    producto = Product.query.get_or_404(id)
+    modulos = producto.obtener_modulos_con_historial()
+    mensaje = (
+        f"No se puede eliminar este producto ({producto.nombre}) porque tiene historial en: {', '.join(modulos)}."
+        if modulos else
+        "Este producto no tiene historial operativo y puede eliminarse físicamente."
+    )
+    return jsonify({
+        'id': producto.id,
+        'nombre': producto.nombre,
+        'sku': producto.sku,
+        'activo': bool(producto.activo),
+        'tiene_historial': bool(modulos),
+        'modulos': modulos,
+        'mensaje': mensaje
+    })
+
 @inventory_bp.route('/eliminar/<int:id>', methods=['POST'])
 @login_required
 @admin_or_bodega_required
@@ -606,36 +686,82 @@ def eliminar_producto(id):
     if producto.tipo_inventario != tipo:
         abort(403)
         
-    from models import SaleDetail, Maneo, FacturaBodegaDetalle
-    
-    # 1. Validación de seguridad en cascada (No eliminar lo que tiene historia financiera/logística)
-    if SaleDetail.query.filter_by(product_id=producto.id).first():
-        flash('Acción denegada: El producto ya está vinculado a Historial de Ventas. Sugerencia: Ajustar stock a 0.', 'warning')
-        return redirect(url_for('inventory_bp.index'))
-        
-    if Maneo.query.filter_by(product_id=producto.id).first():
-        flash('Acción denegada: El producto tiene registros históticos en Maneos (Préstamos).', 'warning')
-        return redirect(url_for('inventory_bp.index'))
-        
-    if FacturaBodegaDetalle.query.filter_by(producto_id=producto.id).first():
-        flash('Acción denegada: El producto forma parte del detalle de una Factura Asignada.', 'warning')
+    modulos_historial = producto.obtener_modulos_con_historial()
+    if modulos_historial:
+        modulos_txt = ', '.join(modulos_historial)
+        session['bloqueo_eliminacion_producto'] = {
+            'id': producto.id,
+            'nombre': producto.nombre,
+            'sku': producto.sku,
+            'modulos': modulos_historial,
+            'modulos_txt': modulos_txt
+        }
+        flash(
+            f'No se puede eliminar "{producto.nombre}" porque tiene historial en: {modulos_txt}. '
+            f'Puedes Inactivarlo / Archivarlo para que deje de aparecer en inventario y POS sin perder trazabilidad.',
+            'warning'
+        )
         return redirect(url_for('inventory_bp.index'))
         
     try:
-        # 2. Purgar dependencias suaves (Ajustes de Kardex)
-        for ajuste in producto.ajustes_stock:
-            db.session.delete(ajuste)
-            
-        # 3. Eliminar el producto madre (las Variantes se van automáticamente por regla delete-orphan de SQLAlchemy)
+        BranchStock.query.filter_by(product_id=producto.id).delete()
+        StockAdjustment.query.filter_by(product_id=producto.id).delete()
         nombre = producto.nombre
         db.session.delete(producto)
         db.session.commit()
-        flash(f'Producto "{nombre}" fue borrado permanentemente del inventario.', 'success')
+        flash(f'Producto "{nombre}" eliminado físicamente del inventario.', 'success')
     except Exception as e:
         db.session.rollback()
-        flash(f'Ocurrió un error bloqueante en la base de datos: {str(e)}', 'danger')
+        flash(f'Ocurrió un error al eliminar el producto: {str(e)}', 'danger')
         
     return redirect(url_for('inventory_bp.index'))
+
+@inventory_bp.route('/inactivar/<int:id>', methods=['POST'])
+@login_required
+@admin_or_bodega_required
+def inactivar_producto(id):
+    """Inactiva/archiva un producto preservando toda su trazabilidad."""
+    producto = Product.query.get_or_404(id)
+    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    if producto.tipo_inventario != tipo:
+        abort(403)
+
+    try:
+        producto.activo = False
+        db.session.commit()
+        session.pop('bloqueo_eliminacion_producto', None)
+        from models import AuditLog
+        AuditLog.registrar(
+            action='INACTIVAR_PRODUCTO',
+            user_id=current_user.id,
+            motivo=f'Producto inactivado/archivado: {producto.nombre} (SKU: {producto.sku})',
+            target_id=producto.id,
+            target_type='PRODUCT'
+        )
+        flash(f'Producto "{producto.nombre}" inactivado/archivado. Ya no aparecerá en inventario ni POS manteniendo su trazabilidad.', 'info')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al inactivar el producto: {str(e)}', 'danger')
+    return redirect(url_for('inventory_bp.index'))
+
+@inventory_bp.route('/reactivar/<int:id>', methods=['POST'])
+@login_required
+@admin_or_bodega_required
+def reactivar_producto(id):
+    """Reactiva un producto previamente archivado."""
+    producto = Product.query.get_or_404(id)
+    tipo = 'bodega' if current_user.rol == 'bodega' else 'tienda'
+    if producto.tipo_inventario != tipo:
+        abort(403)
+
+    try:
+        producto.activo = True
+        db.session.commit()
+        flash(f'Producto "{producto.nombre}" reactivado en el inventario.', 'success')
+    except Exception as e:
+        db.session.rollback()
+        flash(f'Error al reactivar el producto: {str(e)}', 'danger')
+    return redirect(url_for('inventory_bp.index', estado='inactivos'))
 
 @inventory_bp.route('/producto/<int:id>/agregar_variante', methods=['POST'])
 @login_required

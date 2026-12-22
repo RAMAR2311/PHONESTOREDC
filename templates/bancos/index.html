@@ -13,10 +13,10 @@
     <!-- Botones de Acción Solicitados -->
     <div class="d-flex flex-wrap gap-2">
         {% if current_user.rol == 'admin' %}
-        <!-- 1. Botón Transferir a Caja Mayor -->
+        <!-- 1. Botón Transferencia entre cuentas -->
         <button type="button" class="btn btn-success rounded-pill px-3 py-2 fw-bold shadow-sm d-flex align-items-center gap-2" data-bs-toggle="modal" data-bs-target="#modalTransferirCajaMayor">
             <i class="fa-solid fa-money-bill-transfer"></i>
-            <span>Transferir a Caja Mayor</span>
+            <span>Transferencia</span>
         </button>
 
         <button type="button" class="btn btn-outline-success rounded-pill px-3 py-2 fw-semibold" data-bs-toggle="modal" data-bs-target="#modalAjusteManual" title="Ajuste manual de saldo">
@@ -215,6 +215,10 @@
                             <span class="badge bg-danger-subtle text-danger border border-danger-subtle px-2 py-1">
                                 <i class="fa-solid fa-receipt me-1"></i> Gasto
                             </span>
+                        {% elif m.origen == 'TRANSFERENCIA_CUENTAS' %}
+                            <span class="badge bg-info-subtle text-info border border-info px-2 py-1">
+                                <i class="fa-solid fa-money-bill-transfer me-1"></i> Transferencia
+                            </span>
                         {% elif m.origen == 'TRASLADO_A_CAJA' %}
                             <span class="badge bg-warning-subtle text-dark border border-warning px-2 py-1">
                                 <i class="fa-solid fa-money-bill-transfer me-1"></i> Traslado a Caja
@@ -251,35 +255,41 @@
     </div>
 </div>
 
-<!-- Modal 1: Transferir de Bancos a Caja Mayor -->
+<!-- Modal 1: Transferencia entre Cuentas / Métodos de Pago -->
 {% if current_user.rol == 'admin' %}
 <div class="modal fade" id="modalTransferirCajaMayor" tabindex="-1" aria-hidden="true">
     <div class="modal-dialog modal-dialog-centered">
         <div class="modal-content border-0 shadow-lg">
             <div class="modal-header bg-success text-white border-0">
                 <h5 class="modal-title fw-bold">
-                    <i class="fa-solid fa-money-bill-transfer me-2"></i> Transferir de Bancos a Caja Mayor
+                    <i class="fa-solid fa-money-bill-transfer me-2"></i> Transferencia entre Cuentas
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
-            <form action="{{ url_for('bancos_bp.transferir_a_caja_mayor') }}" method="POST">
+            <form action="{{ url_for('bancos_bp.transferir_a_caja_mayor') }}" method="POST" onsubmit="return validarTransferenciaBancos(this)">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
                 <div class="modal-body p-4">
                     <div class="alert alert-info border-0 mb-4 py-2 small">
-                        <i class="fa-solid fa-circle-info me-1"></i> Esta acción retirará saldo de la cuenta digital que escojas y lo sumará a <strong>Efectivo Caja Mayor</strong>.
+                        <i class="fa-solid fa-circle-info me-1"></i> Esta acción descontará el saldo de la <strong>Cuenta de Origen</strong> y lo sumará a la <strong>Cuenta de Destino</strong> seleccionada.
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Cuenta de Origen (Banco / Método) <span class="text-danger">*</span></label>
-                        <select name="origen_id" class="form-select bg-light" required>
+                        <select name="origen_id" id="transferOrigenId" class="form-select bg-light" required>
                             {% for c in cuentas %}
-                            {% if c.codigo != 'efectivo' %}
                             <option value="{{ c.id }}">{{ c.nombre }} (Saldo actual: ${{ c.saldo_actual|cop }})</option>
-                            {% endif %}
                             {% endfor %}
                         </select>
                     </div>
                     <div class="mb-3">
-                        <label class="form-label fw-bold">Monto a Retirar / Trasladar <span class="text-danger">*</span></label>
+                        <label class="form-label fw-bold">Cuenta de Destino (Banco / Método) <span class="text-danger">*</span></label>
+                        <select name="destino_id" id="transferDestinoId" class="form-select bg-light" required>
+                            {% for c in cuentas %}
+                            <option value="{{ c.id }}" {% if loop.index == 2 %}selected{% endif %}>{{ c.nombre }} (Saldo actual: ${{ c.saldo_actual|cop }})</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label fw-bold">Monto a Transferir <span class="text-danger">*</span></label>
                         <div class="input-group">
                             <span class="input-group-text bg-light">$</span>
                             <input type="text" inputmode="numeric" name="monto" class="form-control bg-light fw-bold text-success cop-miles-input" placeholder="0" required>
@@ -287,7 +297,7 @@
                     </div>
                     <div class="mb-3">
                         <label class="form-label fw-bold">Detalle o Motivo (Opcional)</label>
-                        <input type="text" name="motivo" class="form-control bg-light" placeholder="Ej: Retiro en cajero para base física, efectivo en tienda...">
+                        <input type="text" name="motivo" class="form-control bg-light" placeholder="Ej: Retiro a caja, traslado entre cuentas bancarias...">
                     </div>
                 </div>
                 <div class="modal-footer border-0 bg-light">
@@ -300,6 +310,17 @@
         </div>
     </div>
 </div>
+<script>
+function validarTransferenciaBancos(form) {
+    const origen = document.getElementById('transferOrigenId');
+    const destino = document.getElementById('transferDestinoId');
+    if (origen && destino && origen.value === destino.value) {
+        alert('⚠️ La cuenta de origen y la cuenta de destino deben ser diferentes.');
+        return false;
+    }
+    return true;
+}
+</script>
 
 <!-- Modal 2: Ajuste Manual de Saldo -->
 <div class="modal fade" id="modalAjusteManual" tabindex="-1" aria-hidden="true">

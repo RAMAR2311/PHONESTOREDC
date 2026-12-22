@@ -425,7 +425,7 @@ def dar_cambio_garantia(id):
         flash('El valor del excedente no puede ser negativo.', 'danger')
         return redirect(url_for('warranties_bp.index'))
 
-    metodos_validos = ['efectivo', 'bancolombia', 'nequi', 'daviplata', 'davivienda', 'bold', 'addi', 'sistecredito', 'transferencia', 'tarjeta_credito']
+    metodos_validos = ['efectivo', 'bancolombia', 'nequi', 'daviplata', 'davivienda', 'bold', 'addi', 'sistecredito', 'crediconvenio', 'transferencia', 'tarjeta_credito']
     if metodo_pago not in metodos_validos:
         metodo_pago = 'efectivo'
 

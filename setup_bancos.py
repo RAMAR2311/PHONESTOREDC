@@ -26,6 +26,7 @@ def setup_bancos():
             {'codigo': 'davivienda', 'nombre': 'Davivienda', 'tipo': 'banco', 'icono': 'fa-building-columns'},
             {'codigo': 'addi', 'nombre': 'Addi', 'tipo': 'credito_digital', 'icono': 'fa-bag-shopping'},
             {'codigo': 'sitecredito', 'nombre': 'Sitecredito', 'tipo': 'credito_digital', 'icono': 'fa-credit-card'},
+            {'codigo': 'crediconvenio', 'nombre': 'Crediconvenio', 'tipo': 'credito_digital', 'icono': 'fa-file-contract'},
             {'codigo': 'tarjeta_credito', 'nombre': 'Tarjeta de Crédito / Datafono', 'tipo': 'tarjeta', 'icono': 'fa-credit-card'},
             {'codigo': 'transferencia', 'nombre': 'Otras Transferencias', 'tipo': 'banco', 'icono': 'fa-money-bill-transfer'},
         ]

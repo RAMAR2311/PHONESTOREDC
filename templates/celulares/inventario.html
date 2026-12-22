@@ -81,6 +81,53 @@
     </div>
 </div>
 
+{% if bloqueo_eliminacion_celular %}
+<div class="alert alert-warning border-warning shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div>
+        <div class="fw-bold text-dark mb-1">
+            <i class="fa-solid fa-shield-halved text-warning me-2"></i>
+            No se puede eliminar este equipo ({{ bloqueo_eliminacion_celular.nombre }}{% if bloqueo_eliminacion_celular.imei %} · IMEI: <code>{{ bloqueo_eliminacion_celular.imei }}</code>{% endif %}) porque tiene historial en:
+            <span class="badge bg-dark text-white ms-1">{{ bloqueo_eliminacion_celular.modulos_txt }}</span>
+        </div>
+        <div class="small text-muted">
+            Para proteger la trazabilidad e integridad de la base de datos, puedes <strong>Inactivarlo / Archivarlo</strong> para que deje de aparecer en inventario, catálogo y POS.
+        </div>
+    </div>
+    <form method="POST" action="{{ url_for('celulares_bp.inactivar_celular', id=bloqueo_eliminacion_celular.id) }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
+            <i class="fa-solid fa-box-archive me-1 text-warning"></i> Inactivar / Archivar Equipo
+        </button>
+    </form>
+</div>
+{% endif %}
+
+{% if bloqueo_eliminacion_lote %}
+<div class="alert alert-warning border-warning shadow-sm rounded-4 d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4" role="alert">
+    <div>
+        <div class="fw-bold text-dark mb-1">
+            <i class="fa-solid fa-shield-halved text-warning me-2"></i>
+            {{ bloqueo_eliminacion_lote.equipos|length }} equipo(s) no se pudieron eliminar porque tienen historial registrado:
+        </div>
+        <ul class="small text-muted mb-0 ps-3">
+            {% for it in bloqueo_eliminacion_lote.equipos[:5] %}
+            <li><strong>{{ it.nombre }}</strong>{% if it.imei %} ({{ it.imei }}){% endif %}: historial en <strong>{{ it.modulos_txt }}</strong></li>
+            {% endfor %}
+            {% if bloqueo_eliminacion_lote.equipos|length > 5 %}
+            <li>... y {{ bloqueo_eliminacion_lote.equipos|length - 5 }} más.</li>
+            {% endif %}
+        </ul>
+    </div>
+    <form method="POST" action="{{ url_for('celulares_bp.inactivar_celulares_lote') }}" class="m-0">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <input type="hidden" name="selected_ids" value="{{ bloqueo_eliminacion_lote.ids|join(',') }}">
+        <button type="submit" class="btn btn-dark rounded-pill px-4 fw-bold shadow-sm">
+            <i class="fa-solid fa-box-archive me-1 text-warning"></i> Inactivar / Archivar {{ bloqueo_eliminacion_lote.equipos|length }} Equipo(s)
+        </button>
+    </form>
+</div>
+{% endif %}
+
 <!-- Tarjetas KPI -->
 <div class="row g-3 mb-4">
     <div class="col-md-3 col-6">
@@ -207,6 +254,9 @@
         <a href="{{ url_for('celulares_bp.inventario', estado='vendidos', q=q, referencias=referencias_seleccionadas, branch_id=(active_b_id or 'all')) }}" class="btn btn-outline-dark {% if estado == 'vendidos' %}active fw-bold{% endif %}">
             <i class="fa-solid fa-check me-1"></i> Vendidos
         </a>
+        <a href="{{ url_for('celulares_bp.inventario', estado='inactivos', q=q, referencias=referencias_seleccionadas, branch_id=(active_b_id or 'all')) }}" class="btn btn-outline-secondary {% if estado == 'inactivos' %}active fw-bold bg-secondary text-white{% endif %}">
+            <i class="fa-solid fa-box-archive me-1"></i> Archivados ({{ celulares_inactivos or 0 }})
+        </a>
     </div>
 </div>
 
@@ -224,6 +274,12 @@
             <button type="button" class="btn btn-sm btn-outline-danger text-white rounded-pill px-3 fw-bold shadow-sm" onclick="abrirModalSoporteLote()">
                 <i class="fa-solid fa-screwdriver-wrench me-1 text-danger"></i> Enviar a Soporte
             </button>
+            {% if current_user.rol == 'admin' %}
+            <!-- Botón Inactivar / Archivar en Lote -->
+            <button type="button" class="btn btn-sm btn-warning text-dark rounded-pill px-3 fw-bold shadow-sm" onclick="inactivarSeleccionadosLote()">
+                <i class="fa-solid fa-box-archive me-1"></i> Inactivar / Archivar
+            </button>
+            {% endif %}
             <!-- Botón Eliminar en Lote (Token Secreto) -->
             <button type="button" class="btn btn-sm btn-danger rounded-pill px-3 fw-bold shadow-sm" onclick="abrirModalEliminarLote()">
                 <i class="fa-solid fa-trash-can me-1"></i> Eliminar Seleccionados
@@ -327,7 +383,16 @@
                     <td class="text-brand-black fw-bolder">${{ c.precio_sugerido|cop }}</td>
                     
                     <td class="pe-3 text-center">
-                        {% if c.cambio_activo %}
+                        {% if not c.activo or estado == 'inactivos' %}
+                            <div class="d-flex justify-content-center align-items-center gap-1">
+                                <span class="badge bg-secondary fw-bold shadow-sm rounded-pill px-2 py-1">ARCHIVADO</span>
+                                {% if current_user.rol == 'admin' %}
+                                <button type="button" class="btn btn-sm btn-outline-success rounded-pill py-0 px-2 fw-bold shadow-sm" style="font-size: 0.72rem;" title="Reactivar equipo en inventario" onclick="reactivarCelularIndividual('{{ c.id }}', '{{ (c.marca ~ ' ' ~ (c.modelo_celular or c.nombre))|e }}')">
+                                    <i class="fa-solid fa-rotate-left me-1"></i>Reactivar
+                                </button>
+                                {% endif %}
+                            </div>
+                        {% elif c.cambio_activo %}
                             <div class="d-flex flex-column align-items-center gap-1">
                                 <span class="badge bg-info text-dark fw-bold shadow-sm rounded-pill px-2 py-1" style="font-size: 0.72rem;" title="En cambio con {{ c.cambio_activo.partner.nombre if c.cambio_activo.partner else 'Tercero' }}">
                                     <i class="fa-solid fa-arrow-right-arrow-left me-1"></i>En Cambio: {{ c.cambio_activo.partner.nombre if c.cambio_activo.partner else 'Tercero' }}
@@ -355,7 +420,17 @@
                                 </a>
                             </div>
                         {% elif c.total_stock <= 0 %}
-                            <span class="badge bg-dark fw-bold shadow-sm rounded-pill px-3 py-1">VENDIDO</span>
+                            <div class="d-flex justify-content-center align-items-center gap-1">
+                                <span class="badge bg-dark fw-bold shadow-sm rounded-pill px-2 py-1">VENDIDO / SIN STOCK</span>
+                                {% if current_user.rol == 'admin' %}
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle shadow-sm" style="width: 26px; height: 26px; padding: 0; line-height: 24px;" title="Inactivar / Archivar equipo" onclick="inactivarCelularIndividual('{{ c.id }}', '{{ (c.marca ~ ' ' ~ (c.modelo_celular or c.nombre))|e }}', '{{ c.imei or '' }}')">
+                                    <i class="fa-solid fa-box-archive" style="font-size: 0.7rem;"></i>
+                                </button>
+                                <button type="button" class="btn btn-sm text-white bg-brand-pink border-0 rounded-circle shadow-sm" style="width: 26px; height: 26px; padding: 0; line-height: 26px;" title="Eliminar / Verificar Historial" onclick="abrirModalEliminarIndividual('{{ c.id }}', '{{ (c.marca ~ ' ' ~ (c.modelo_celular or c.nombre))|e }}', '{{ c.imei or '' }}')">
+                                    <i class="fa-solid fa-trash-can" style="font-size: 0.7rem;"></i>
+                                </button>
+                                {% endif %}
+                            </div>
                         {% else %}
                             <div class="d-flex justify-content-center gap-1">
                                 <!-- Botón Rápido: Trasladar Equipo Directo -->
@@ -393,8 +468,14 @@
                                 <a href="{{ url_for('celulares_bp.editar_celular', id=c.id) }}" class="btn btn-sm text-brand-black bg-light border border-dark rounded-circle shadow-sm" style="width: 28px; height: 28px; padding: 0; line-height: 26px;" title="Editar">
                                     <i class="fa-solid fa-pen" style="font-size: 0.75rem;"></i>
                                 </a>
+                                {% if current_user.rol == 'admin' %}
+                                <!-- Botón Rápido: Inactivar / Archivar -->
+                                <button type="button" class="btn btn-sm btn-outline-secondary rounded-circle shadow-sm" style="width: 28px; height: 28px; padding: 0; line-height: 26px;" title="Inactivar / Archivar (Ocultar sin perder trazabilidad)" onclick="inactivarCelularIndividual('{{ c.id }}', '{{ (c.marca ~ ' ' ~ (c.modelo_celular or c.nombre))|e }}', '{{ c.imei or '' }}')">
+                                    <i class="fa-solid fa-box-archive" style="font-size: 0.75rem;"></i>
+                                </button>
+                                {% endif %}
                                 <!-- Botón Eliminar con Modal de Token Secreto -->
-                                <button type="button" class="btn btn-sm text-white bg-brand-pink border-0 rounded-circle shadow-sm" style="width: 28px; height: 28px; padding: 0; line-height: 26px;" title="Eliminar Producto (Requiere Token)" onclick="abrirModalEliminarIndividual('{{ c.id }}', '{{ c.marca }} {{ c.modelo_celular or c.nombre }}', '{{ c.imei }}')">
+                                <button type="button" class="btn btn-sm text-white bg-brand-pink border-0 rounded-circle shadow-sm" style="width: 28px; height: 28px; padding: 0; line-height: 26px;" title="Eliminar Producto (Requiere Token)" onclick="abrirModalEliminarIndividual('{{ c.id }}', '{{ (c.marca ~ ' ' ~ (c.modelo_celular or c.nombre))|e }}', '{{ c.imei or '' }}')">
                                     <i class="fa-solid fa-trash-can" style="font-size: 0.75rem;"></i>
                                 </button>
                             </div>
@@ -1015,7 +1096,7 @@ function toggleNuevoAliado(id, val) {
         <div class="modal-content border-0 shadow">
             <div class="modal-header bg-danger text-white py-2">
                 <h5 class="modal-title fs-6 fw-bold">
-                    <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirmar Eliminación Protegida
+                    <i class="fa-solid fa-triangle-exclamation me-2"></i> Confirmar Eliminación / Archivo
                 </h5>
                 <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close"></button>
             </div>
@@ -1032,25 +1113,48 @@ function toggleNuevoAliado(id, val) {
                     <p class="text-muted small mb-3" id="eliminarDescripcion">
                         Esta acción es irreversible y eliminará el registro del inventario.
                     </p>
-                    
-                    <div class="alert alert-warning text-start small py-2 px-3 mb-3">
-                        <i class="fa-solid fa-key me-1"></i> <strong>Se requiere Token de Seguridad:</strong> Ingrese el código de autorización para proceder con la eliminación.
+
+                    <div id="bloqueVerificandoHistorial" class="alert alert-light border small py-2 px-3 mb-3 d-none">
+                        <i class="fa-solid fa-spinner fa-spin me-1"></i> Verificando historial en módulos del sistema...
                     </div>
 
-                    <div class="text-start mb-2">
-                        <label class="form-label small fw-bold text-secondary">Token Secreto de Eliminación:</label>
-                        <div class="input-group">
-                            <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-muted"></i></span>
-                            <input type="password" name="token_secreto" id="inputTokenSecreto" class="form-control" placeholder="Ingrese token secreto" required autocomplete="off">
+                    <div id="bloqueHistorialBloqueado" class="alert alert-warning border-warning text-start small py-3 px-3 mb-3 d-none">
+                        <div class="fw-bold text-dark mb-1">
+                            <i class="fa-solid fa-ban text-danger me-1"></i> Eliminación física bloqueada
+                        </div>
+                        <div id="textoHistorialBloqueado" class="text-dark mb-2"></div>
+                        <div class="text-muted" style="font-size: 0.78rem;">
+                            Para conservar la trazabilidad histórica sin errores en la base de datos, puedes <strong>Inactivar / Archivar</strong> este equipo: dejará de aparecer en <strong>inventario, catálogo y POS</strong>.
+                        </div>
+                    </div>
+
+                    <div id="bloqueTokenEliminacion">
+                        <div class="alert alert-warning text-start small py-2 px-3 mb-3">
+                            <i class="fa-solid fa-key me-1"></i> <strong>Se requiere Token de Seguridad:</strong> Ingrese el código de autorización para proceder con la eliminación.
+                        </div>
+
+                        <div class="text-start mb-2">
+                            <label class="form-label small fw-bold text-secondary">Token Secreto de Eliminación:</label>
+                            <div class="input-group">
+                                <span class="input-group-text bg-light"><i class="fa-solid fa-lock text-muted"></i></span>
+                                <input type="password" name="token_secreto" id="inputTokenSecreto" class="form-control" placeholder="Ingrese token secreto" required autocomplete="off">
+                            </div>
                         </div>
                     </div>
                 </div>
                 <div class="modal-footer border-top py-2 bg-light">
                     <button type="button" class="btn btn-secondary rounded-pill btn-sm px-3" data-bs-dismiss="modal">Cancelar</button>
-                    <button type="submit" class="btn btn-danger rounded-pill btn-sm px-4 fw-bold shadow-sm">
+                    <button type="button" id="btnInactivarDesdeModal" class="btn btn-dark rounded-pill btn-sm px-4 fw-bold shadow-sm d-none" onclick="enviarInactivarDesdeModal()">
+                        <i class="fa-solid fa-box-archive me-1 text-warning"></i> Inactivar / Archivar Equipo
+                    </button>
+                    <button type="submit" id="btnConfirmarEliminarFisico" class="btn btn-danger rounded-pill btn-sm px-4 fw-bold shadow-sm">
                         <i class="fa-solid fa-trash-can me-1"></i> Confirmar Eliminación
                     </button>
                 </div>
+            </form>
+            <form id="formInactivarRapido" method="POST" action="" class="d-none">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <input type="hidden" name="selected_ids" id="inactivar_selected_ids" value="">
             </form>
         </div>
     </div>
@@ -1266,21 +1370,108 @@ function getSelectedCelulares() {
     return Array.from(selectedCelularesMap.values());
 }
 
-function abrirModalEliminarIndividual(id, nombre, imei) {
+let _inactivarModalAction = '';
+
+async function abrirModalEliminarIndividual(id, nombre, imei) {
     const form = document.getElementById('formEliminarSeguro');
     const titulo = document.getElementById('eliminarTitulo');
     const desc = document.getElementById('eliminarDescripcion');
     const selectedIdsInput = document.getElementById('eliminar_selected_ids');
     const inputToken = document.getElementById('inputTokenSecreto');
+    const bloqueVerif = document.getElementById('bloqueVerificandoHistorial');
+    const bloqueBloq = document.getElementById('bloqueHistorialBloqueado');
+    const textoBloq = document.getElementById('textoHistorialBloqueado');
+    const bloqueToken = document.getElementById('bloqueTokenEliminacion');
+    const btnInactivarModal = document.getElementById('btnInactivarDesdeModal');
+    const btnConfirmarElim = document.getElementById('btnConfirmarEliminarFisico');
 
     form.action = `/celulares/eliminar/${id}`;
+    _inactivarModalAction = `/celulares/inactivar/${id}`;
     selectedIdsInput.value = '';
     titulo.textContent = '¿Eliminar producto del inventario?';
-    desc.innerHTML = `Está a punto de eliminar: <strong class="text-dark">${nombre}</strong> ${imei ? `(IMEI: <code>${imei}</code>)` : ''}.`;
+    desc.innerHTML = `Está a punto de revisar/eliminar: <strong class="text-dark">${nombre}</strong> ${imei ? `(IMEI: <code>${imei}</code>)` : ''}.`;
     inputToken.value = '';
+    inputToken.required = true;
+
+    bloqueBloq.classList.add('d-none');
+    btnInactivarModal.classList.add('d-none');
+    bloqueToken.classList.remove('d-none');
+    btnConfirmarElim.classList.remove('d-none');
+    bloqueVerif.classList.remove('d-none');
 
     const modal = new bootstrap.Modal(document.getElementById('modalEliminarSeguro'));
     modal.show();
+
+    try {
+        const resp = await fetch(`/celulares/api/historial/${id}`, { headers: { 'X-Requested-With': 'XMLHttpRequest' } });
+        if (resp.ok) {
+            const data = await resp.json();
+            bloqueVerif.classList.add('d-none');
+            if (data.tiene_historial) {
+                textoBloq.textContent = data.mensaje;
+                bloqueBloq.classList.remove('d-none');
+                bloqueToken.classList.add('d-none');
+                inputToken.required = false;
+                btnConfirmarElim.classList.add('d-none');
+                btnInactivarModal.classList.remove('d-none');
+                titulo.textContent = 'No se puede eliminar físicamente';
+            }
+        } else {
+            bloqueVerif.classList.add('d-none');
+        }
+    } catch (e) {
+        bloqueVerif.classList.add('d-none');
+    }
+}
+
+function enviarInactivarDesdeModal() {
+    if (!_inactivarModalAction) return;
+    const f = document.getElementById('formInactivarRapido');
+    if (f) {
+        f.action = _inactivarModalAction;
+        document.getElementById('inactivar_selected_ids').value = '';
+        f.submit();
+    }
+}
+
+function inactivarCelularIndividual(id, nombre, imei) {
+    if (!confirm(`¿Inactivar / Archivar "${nombre}"${imei ? ` (IMEI: ${imei})` : ''}?\n\nDejará de aparecer en inventario, catálogo y POS conservando toda su trazabilidad.`)) {
+        return;
+    }
+    const f = document.getElementById('formInactivarRapido');
+    if (f) {
+        f.action = `/celulares/inactivar/${id}`;
+        document.getElementById('inactivar_selected_ids').value = '';
+        f.submit();
+    }
+}
+
+function reactivarCelularIndividual(id, nombre) {
+    if (!confirm(`¿Reactivar "${nombre}" en el inventario activo?`)) return;
+    const f = document.getElementById('formInactivarRapido');
+    if (f) {
+        f.action = `/celulares/reactivar/${id}`;
+        document.getElementById('inactivar_selected_ids').value = '';
+        f.submit();
+    }
+}
+
+function inactivarSeleccionadosLote() {
+    const selected = getSelectedCelulares();
+    if (selected.length === 0) {
+        alert('Por favor seleccione al menos un equipo.');
+        return;
+    }
+    if (!confirm(`¿Inactivar / Archivar ${selected.length} equipo(s) seleccionados?\n\nDejarán de aparecer en inventario, catálogo y POS sin perder su trazabilidad.`)) {
+        return;
+    }
+    const f = document.getElementById('formInactivarRapido');
+    if (f) {
+        f.action = "{{ url_for('celulares_bp.inactivar_celulares_lote') }}";
+        document.getElementById('inactivar_selected_ids').value = selected.map(s => s.id).join(',');
+        try { sessionStorage.removeItem(CEL_SELECT_STORAGE_KEY); } catch (e) {}
+        f.submit();
+    }
 }
 
 function abrirModalEliminarLote() {
@@ -1295,6 +1486,11 @@ function abrirModalEliminarLote() {
     const desc = document.getElementById('eliminarDescripcion');
     const selectedIdsInput = document.getElementById('eliminar_selected_ids');
     const inputToken = document.getElementById('inputTokenSecreto');
+    document.getElementById('bloqueVerificandoHistorial').classList.add('d-none');
+    document.getElementById('bloqueHistorialBloqueado').classList.add('d-none');
+    document.getElementById('btnInactivarDesdeModal').classList.add('d-none');
+    document.getElementById('bloqueTokenEliminacion').classList.remove('d-none');
+    document.getElementById('btnConfirmarEliminarFisico').classList.remove('d-none');
 
     form.action = "{{ url_for('celulares_bp.eliminar_celulares_lote') }}";
     selectedIdsInput.value = selected.map(s => s.id).join(',');
@@ -1304,8 +1500,9 @@ function abrirModalEliminarLote() {
     if (selected.length > 5) {
         resumen += `<br><span class="text-muted">... y ${selected.length - 5} más</span>`;
     }
-    desc.innerHTML = `Se eliminarán <strong>${selected.length} equipos</strong>:<br><div class="border rounded p-2 my-2 bg-light text-start small font-monospace">${resumen}</div>`;
+    desc.innerHTML = `Se verificará si los <strong>${selected.length} equipos</strong> tienen historial (los equipos con historial no se eliminarán físicamente):<br><div class="border rounded p-2 my-2 bg-light text-start small font-monospace">${resumen}</div>`;
     inputToken.value = '';
+    inputToken.required = true;
 
     const modal = new bootstrap.Modal(document.getElementById('modalEliminarSeguro'));
     modal.show();

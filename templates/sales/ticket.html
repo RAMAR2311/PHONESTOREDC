@@ -389,18 +389,21 @@
         </table>
 
         <div class="totals">
-            {% set ns = namespace(subtotal=venta.monto_total) %}
+            {% set com_val = (venta.comision_metodo_pago or 0) %}
+            {% set ns = namespace(subtotal=venta.monto_total - com_val) %}
             {% for retoma in venta.retomas_asociadas %}
             {% set ns.subtotal = ns.subtotal + retoma.valor_retoma %}
             {% endfor %}
 
-            {% if venta.retomas_asociadas %}
+            {% if venta.retomas_asociadas or com_val > 0 %}
             <div
-                style="display: flex; justify-content: space-between; font-size: 1.1rem; font-weight: 700; margin-bottom: 10px;">
+                style="display: flex; justify-content: space-between; font-size: 1.05rem; font-weight: 700; margin-bottom: 8px;">
                 <span>SUBTOTAL:</span>
                 <span>${{ ns.subtotal|cop }}</span>
             </div>
+            {% endif %}
 
+            {% if venta.retomas_asociadas %}
             <div style="margin-bottom: 15px; padding-bottom: 10px; border-bottom: 1px dashed #ccc;">
                 <p style="font-weight: 700; font-size: 0.85rem; margin-bottom: 8px;">EQUIPOS EN RETOMA (DESCUENTO):</p>
                 {% for retoma in venta.retomas_asociadas %}
@@ -412,6 +415,13 @@
                     </div>
                 </div>
                 {% endfor %}
+            </div>
+            {% endif %}
+
+            {% if com_val > 0 %}
+            <div style="display: flex; justify-content: space-between; font-size: 0.92rem; font-weight: 700; margin-bottom: 8px;">
+                <span>COMISIÓN MÉTODO PAGO:</span>
+                <span>+${{ com_val|cop }}</span>
             </div>
             {% endif %}
 

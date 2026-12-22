@@ -38,7 +38,7 @@ MODELO = os.environ.get('ZENIC_MODEL', 'gpt-4o-mini')
 MAX_ITERACIONES = 5          # vueltas máximas de consulta antes de responder
 TTL_ACCION_MINUTOS = 15      # vigencia de una acción pendiente de confirmar
 
-METODOS_PAGO = ['efectivo', 'nequi', 'bancolombia', 'daviplata', 'transferencia', 'tarjeta']
+METODOS_PAGO = ['efectivo', 'nequi', 'bancolombia', 'daviplata', 'davivienda', 'bold', 'addi', 'sistecredito', 'crediconvenio', 'transferencia', 'tarjeta']
 
 
 # ── Decorador: solo administradores ─────────────────────────────────────────
@@ -2053,7 +2053,7 @@ def transcribir():
         prompt_es = (
             'PHONE STORE DC, tienda de celulares, tecnología y accesorios en Colombia. '
             'Términos comunes: retoma, arqueo, maneo, soporte técnico, bodega, '
-            'nequi, bancolombia, daviplata, davivienda, transferencia, efectivo, tarjeta, '
+            'nequi, bancolombia, daviplata, davivienda, crediconvenio, addi, sistecredito, transferencia, efectivo, tarjeta, '
             'iPhone, Samsung, Xiaomi, Motorola, IMEI, pesos.'
         )
         try:

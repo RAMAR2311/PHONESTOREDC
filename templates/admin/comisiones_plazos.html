@@ -1,0 +1,323 @@
+{% extends "base.html" %}
+
+{% block content %}
+<style>
+.comision-card {
+    border-radius: 18px;
+    border: 1px solid rgba(148, 163, 184, 0.25);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+}
+.comision-card:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 10px 25px -8px rgba(15, 23, 42, 0.12) !important;
+}
+.dark .comision-card {
+    background-color: #1e293b !important;
+    border-color: rgba(255, 255, 255, 0.12) !important;
+}
+.dark .comision-card .bg-light {
+    background-color: #0f172a !important;
+    color: #f1f5f9 !important;
+}
+.dark .comision-card .form-control,
+.dark .comision-card .input-group-text {
+    background-color: #0f172a !important;
+    color: #f8fafc !important;
+    border-color: rgba(255, 255, 255, 0.15) !important;
+}
+</style>
+
+<div class="row mb-4">
+    <div class="col-12 d-flex justify-content-between align-items-center flex-wrap gap-3">
+        <div>
+            <h2 class="fw-bolder m-0 d-flex align-items-center gap-2" style="color: var(--brand-blue);">
+                <i class="fa-solid fa-percent text-primary"></i>
+                <span>Comisiones y Plazos por Método de Pago</span>
+            </h2>
+            <small class="text-muted">
+                Configura los porcentajes de comisión editables y los plazos que aplican en el Punto de Pago mediante el switch de activación.
+            </small>
+        </div>
+        <div class="d-flex flex-wrap gap-2">
+            {% if metodos_disponibles_agregar %}
+            <button type="button" class="btn btn-outline-primary rounded-pill px-3 fw-bold shadow-sm" data-bs-toggle="modal" data-bs-target="#modalAgregarMetodoComision">
+                <i class="fa-solid fa-plus me-1"></i> Agregar Método
+            </button>
+            {% endif %}
+            <form method="POST" action="{{ url_for('admin_bp.restaurar_comisiones_plazos') }}" onsubmit="return confirm('¿Restaurar los valores iniciales (Tarjeta 6%, Crediconvenio 4%, Addi 0.87%, Sistecrédito 0.87%)?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold shadow-sm">
+                    <i class="fa-solid fa-rotate-left me-1"></i> Restaurar Iniciales
+                </button>
+            </form>
+            <a href="{{ url_for('sales_bp.caja_visual') }}" class="btn btn-primary rounded-pill px-3 fw-bold shadow-sm">
+                <i class="fa-solid fa-cash-register me-1"></i> Ir a Punto de Pago
+            </a>
+        </div>
+    </div>
+</div>
+
+<div class="alert alert-info border-0 shadow-sm rounded-4 d-flex align-items-center gap-3 mb-4" style="background: rgba(37, 99, 235, 0.08);">
+    <div class="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style="width: 42px; height: 42px; background: rgba(37, 99, 235, 0.14); color: #2563eb;">
+        <i class="fa-solid fa-toggle-on fs-5"></i>
+    </div>
+    <div class="small">
+        <strong>¿Cómo funciona en el Punto de Pago?</strong> Al seleccionar un método habilitado aquí (por ejemplo <strong>Tarjeta</strong>, <strong>Crediconvenio</strong>, <strong>Addi</strong> o <strong>Sistecrédito</strong>), se mostrará la casilla de <strong>Comisiones</strong> con un botón switch para activar o desactivar el cobro de la comisión en esa venta.
+    </div>
+</div>
+
+<!-- Tarjetas de Comisiones Acumuladas por Método (separadas del valor de la venta) -->
+<div class="mb-4">
+    <div class="d-flex justify-content-between align-items-center mb-2 flex-wrap gap-2">
+        <h6 class="fw-bold text-uppercase text-muted small m-0">
+            <i class="fa-solid fa-layer-group me-1 text-primary"></i> Comisiones Acumuladas por Método
+        </h6>
+        <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill px-3 py-1.5 fw-bold font-mono">
+            Total Comisiones: ${{ (total_comisiones_global or 0)|cop }}
+        </span>
+    </div>
+    <div class="row g-3">
+        {% for cfg in configs %}
+        {% set info_com = totales_comisiones.get(cfg.codigo, {'total': 0, 'conteo': 0}) %}
+        {% set c_color = '#0d9488' %}
+        {% set c_icon = 'fa-credit-card' %}
+        {% if cfg.codigo == 'crediconvenio' %}
+            {% set c_color = '#0891b2' %}
+            {% set c_icon = 'fa-file-contract' %}
+        {% elif cfg.codigo == 'addi' %}
+            {% set c_color = '#7c3aed' %}
+            {% set c_icon = 'fa-bag-shopping' %}
+        {% elif cfg.codigo == 'sistecredito' %}
+            {% set c_color = '#2563eb' %}
+            {% set c_icon = 'fa-id-card' %}
+        {% endif %}
+        <div class="col-12 col-sm-6 col-lg-3">
+            <div class="card comision-card shadow-sm bg-white p-3 h-100" style="border-top: 4px solid {{ c_color }} !important;">
+                <div class="d-flex justify-content-between align-items-start mb-2">
+                    <div>
+                        <span class="text-uppercase fw-bold text-muted d-block" style="font-size: 0.7rem;">Comisión {{ cfg.nombre }}</span>
+                        <span class="badge bg-light text-secondary border mt-1" style="font-size: 0.65rem;">{{ '%.2f'|format(cfg.porcentaje_comision|float) }}%</span>
+                    </div>
+                    <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: {{ c_color }}18; color: {{ c_color }};">
+                        <i class="fa-solid {{ c_icon }}"></i>
+                    </div>
+                </div>
+                <div class="fw-bolder fs-4 font-mono text-brand-black">${{ (info_com.total or 0)|cop }}</div>
+                <small class="text-muted mt-1 d-block" style="font-size: 0.72rem;">
+                    {{ info_com.conteo }} {{ 'cobro' if info_com.conteo == 1 else 'cobros' }} con comisión
+                </small>
+                <div class="mt-2 pt-2 border-top d-flex justify-content-between align-items-center gap-1">
+                    <span class="extra-small text-muted">
+                        ⏳ {{ info_com.pendientes or 0 }} · ✅ {{ info_com.consignados or 0 }}
+                    </span>
+                    <a href="{{ url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo) }}" class="btn btn-sm btn-outline-primary rounded-pill px-2.5 py-0.5 fw-bold" style="font-size: 0.72rem;">
+                        <i class="fa-solid fa-sack-dollar me-1"></i> Ver Ingresos
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<form method="POST" action="{{ url_for('admin_bp.comisiones_plazos') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    <input type="hidden" name="accion" value="guardar_todos"/>
+
+    <div class="row g-3 mb-4">
+        {% for cfg in configs %}
+        {% set icon_cls = 'fa-credit-card text-teal' %}
+        {% set accent_color = '#0d9488' %}
+        {% if cfg.codigo == 'bold' %}
+            {% set icon_cls = 'fa-credit-card' %}
+            {% set accent_color = '#0d9488' %}
+        {% elif cfg.codigo == 'crediconvenio' %}
+            {% set icon_cls = 'fa-file-contract' %}
+            {% set accent_color = '#0891b2' %}
+        {% elif cfg.codigo == 'addi' %}
+            {% set icon_cls = 'fa-bag-shopping' %}
+            {% set accent_color = '#7c3aed' %}
+        {% elif cfg.codigo == 'sistecredito' %}
+            {% set icon_cls = 'fa-id-card' %}
+            {% set accent_color = '#2563eb' %}
+        {% endif %}
+
+        <div class="col-12 col-md-6">
+            <div class="card comision-card shadow-sm bg-white p-4 h-100" style="border-left: 5px solid {{ accent_color }} !important;">
+                <div class="d-flex justify-content-between align-items-start gap-2 mb-3 pb-2 border-bottom">
+                    <div class="d-flex align-items-center gap-2">
+                        <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 40px; height: 40px; background: {{ accent_color }}18; color: {{ accent_color }};">
+                            <i class="fa-solid {{ icon_cls }} fs-5"></i>
+                        </div>
+                        <div>
+                            <div class="d-flex align-items-center gap-2">
+                                <span class="fw-bolder fs-5 text-brand-black">{{ cfg.nombre }}</span>
+                                <span class="badge bg-light text-secondary border font-monospace" style="font-size: 0.7rem;">{{ cfg.codigo }}</span>
+                            </div>
+                            <small class="text-muted">
+                                {% if cfg.codigo == 'bold' %}Aplica en Bold / Datáfono / Tarjeta Crédito{% elif cfg.codigo == 'sistecredito' %}Aplica en Sistecrédito / Sitecredito{% else %}Método de pago {{ cfg.nombre }}{% endif %}
+                            </small>
+                        </div>
+                    </div>
+
+                    <div class="form-check form-switch m-0">
+                        <input class="form-check-input" type="checkbox" role="switch" id="activo_{{ cfg.id }}" name="activo_{{ cfg.id }}" value="1" {% if cfg.activo %}checked{% endif %} style="cursor: pointer; width: 2.6rem; height: 1.35rem;">
+                        <label class="form-check-label small fw-bold d-block text-end mt-1" for="activo_{{ cfg.id }}" style="cursor: pointer;">
+                            {{ 'Habilitado' if cfg.activo else 'Inactivo' }}
+                        </label>
+                    </div>
+                </div>
+
+                <div class="row g-3">
+                    <div class="col-12">
+                        <label class="form-label small fw-bold text-muted mb-1">Nombre visible</label>
+                        <input type="text" name="nombre_{{ cfg.id }}" class="form-control bg-light border-0 fw-semibold" value="{{ cfg.nombre }}" required>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-muted mb-1">Comisión (%)</label>
+                        <div class="input-group shadow-sm rounded">
+                            <input type="number" step="0.01" min="0" max="100" name="porcentaje_{{ cfg.id }}"
+                                   class="form-control bg-light border-0 fw-bolder fs-5 text-primary input-pct-sim"
+                                   data-id="{{ cfg.id }}"
+                                   value="{{ '%.2f'|format(cfg.porcentaje_comision|float) }}" required>
+                            <span class="input-group-text bg-light border-0 fw-bold text-primary">%</span>
+                        </div>
+                    </div>
+
+                    <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-muted mb-1">Plazo (Días)</label>
+                        <div class="input-group shadow-sm rounded">
+                            <input type="number" min="0" max="3650" name="plazo_dias_{{ cfg.id }}"
+                                   class="form-control bg-light border-0 fw-bold input-plazo-sim"
+                                   data-id="{{ cfg.id }}" data-codigo="{{ cfg.codigo }}"
+                                   value="{{ cfg.plazo_dias or 0 }}" required>
+                            <span class="input-group-text bg-light border-0 small text-muted">días</span>
+                        </div>
+                    </div>
+
+                    <div class="col-12">
+                        <label class="form-label small fw-bold text-muted mb-1">Cuenta donde ingresa el dinero (Por defecto)</label>
+                        <select name="cuenta_destino_{{ cfg.id }}" class="form-select bg-light border-0 fw-semibold">
+                            <option value="">-- Seleccionar en Ver Ingresos --</option>
+                            {% for cta in cuentas_bancarias %}
+                            <option value="{{ cta.id }}" {% if cfg.cuenta_destino_id == cta.id %}selected{% endif %}>{{ cta.nombre }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                </div>
+
+                <!-- Simulación en vivo -->
+                <div class="mt-3 p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center small">
+                    <span class="text-muted"><i class="fa-solid fa-calculator me-1"></i> Ej. sobre $1.000.000:</span>
+                    <span class="fw-bold font-mono text-brand-black" id="sim_{{ cfg.id }}">
+                        {% set sim_com = (1000000 * (cfg.porcentaje_comision|float) / 100)|round|int %}
+                        +${{ sim_com|cop }} → Total ${{ (1000000 + sim_com)|cop }}
+                    </span>
+                </div>
+
+                <div class="mt-3 d-flex justify-content-between align-items-center pt-2 border-top">
+                    <span class="small text-muted" id="plazo_regla_{{ cfg.id }}">
+                        <i class="fa-regular fa-clock me-1 text-primary"></i> <strong>{{ cfg.regla_plazo_texto }}</strong>
+                    </span>
+                    <a href="{{ url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo) }}" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-sm">
+                        <i class="fa-solid fa-sack-dollar me-1"></i> Ver Ingresos
+                    </a>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+
+    <div class="d-flex justify-content-end mb-5">
+        <button type="submit" class="btn btn-primary btn-lg rounded-pill px-5 fw-bold shadow">
+            <i class="fa-solid fa-floppy-disk me-2"></i> Guardar Cambios de Comisiones y Plazos
+        </button>
+    </div>
+</form>
+
+{% if metodos_disponibles_agregar %}
+<div class="modal fade" id="modalAgregarMetodoComision" tabindex="-1" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+        <div class="modal-content border-0 shadow-lg rounded-4">
+            <form method="POST" action="{{ url_for('admin_bp.comisiones_plazos') }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <input type="hidden" name="accion" value="crear_metodo"/>
+                <div class="modal-header border-0 bg-light">
+                    <h5 class="modal-title fw-bold text-primary"><i class="fa-solid fa-plus-circle me-2"></i>Agregar Comisión a Método</h5>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body p-4">
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Método de Pago *</label>
+                        <select name="nuevo_codigo" id="selectNuevoCodigo" class="form-select bg-light border-0" required onchange="document.getElementById('inputNuevoNombre').value = this.options[this.selectedIndex].text;">
+                            <option value="" disabled selected>-- Seleccionar método --</option>
+                            {% for cod, nom in metodos_disponibles_agregar %}
+                            <option value="{{ cod }}">{{ nom }}</option>
+                            {% endfor %}
+                        </select>
+                    </div>
+                    <div class="mb-3">
+                        <label class="form-label small fw-bold">Nombre visible *</label>
+                        <input type="text" name="nuevo_nombre" id="inputNuevoNombre" class="form-control bg-light border-0" required>
+                    </div>
+                    <div class="row g-2 mb-3">
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Comisión (%) *</label>
+                            <input type="number" step="0.01" min="0" max="100" name="nuevo_porcentaje" class="form-control bg-light border-0" value="0.00" required>
+                        </div>
+                        <div class="col-6">
+                            <label class="form-label small fw-bold">Plazo (Días)</label>
+                            <input type="number" min="0" max="3650" name="nuevo_plazo_dias" class="form-control bg-light border-0" value="0">
+                        </div>
+                    </div>
+                </div>
+                <div class="modal-footer border-0">
+                    <button type="button" class="btn btn-light rounded-pill px-3" data-bs-dismiss="modal">Cancelar</button>
+                    <button type="submit" class="btn btn-primary rounded-pill px-4 fw-bold">Guardar Método</button>
+                </div>
+            </form>
+        </div>
+    </div>
+</div>
+{% endif %}
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    const fmt = (n) => '$' + Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, '.');
+    document.querySelectorAll('.input-pct-sim').forEach(inp => {
+        inp.addEventListener('input', function() {
+            const pct = Math.max(0, parseFloat(this.value || '0') || 0);
+            const com = Math.round(1000000 * pct / 100);
+            const target = document.getElementById('sim_' + this.dataset.id);
+            if (target) {
+                target.textContent = `+${fmt(com)} → Total ${fmt(1000000 + com)}`;
+            }
+        });
+    });
+
+    document.querySelectorAll('.input-plazo-sim').forEach(inp => {
+        inp.addEventListener('input', function() {
+            const dias = Math.max(0, parseInt(this.value || '0', 10) || 0);
+            const cod = (this.dataset.codigo || '').toLowerCase();
+            const target = document.getElementById('plazo_regla_' + this.dataset.id);
+            if (!target) return;
+            let txt = '';
+            if (cod === 'crediconvenio' && dias === 0) txt = 'Validación manual (sin fecha fija automática)';
+            else if (cod === 'sistecredito' && dias === 7) txt = 'Siguiente martes según corte/pago';
+            else if (dias === 0) txt = 'Inmediato (0 días)';
+            else if (dias === 1) txt = 'Fecha de venta + 1 día calendario';
+            else txt = `Fecha de venta + ${dias} días calendario`;
+            target.innerHTML = `<i class="fa-regular fa-clock me-1 text-primary"></i> <strong>${txt}</strong>`;
+        });
+    });
+
+    document.querySelectorAll('input[type="checkbox"][id^="activo_"]').forEach(sw => {
+        sw.addEventListener('change', function() {
+            const lbl = document.querySelector(`label[for="${this.id}"]`);
+            if (lbl) lbl.textContent = this.checked ? 'Habilitado' : 'Inactivo';
+        });
+    });
+});
+</script>
+{% endblock %}

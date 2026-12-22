@@ -605,6 +605,7 @@
                                         {% elif pago.metodo_pago in ['bold', 'bolt'] %}<i class="fa-solid fa-bolt me-1 text-warning"></i> Bold
                                         {% elif pago.metodo_pago == 'addi' %}<i class="fa-solid fa-cart-shopping me-1 text-info"></i> Addi
                                         {% elif pago.metodo_pago == 'sistecredito' %}<i class="fa-solid fa-id-card me-1 text-primary"></i> Sistecrédito
+                                        {% elif pago.metodo_pago == 'crediconvenio' %}<i class="fa-solid fa-file-contract me-1 text-info"></i> Crediconvenio
                                         {% elif pago.metodo_pago == 'abono_tercero' %}<i class="fa-solid fa-globe me-1 text-primary"></i> Pago Electrónico
                                         {% else %}{{ pago.metodo_pago_cliente }}
                                         {% endif %}
@@ -622,21 +623,32 @@
                     </div>
                 </td>
                 <td style="width: 45%;">
-                    {% set ns = namespace(subtotal=venta.monto_total) %}
+                    {% set com_val = (venta.comision_metodo_pago or 0) %}
+                    {% set ns = namespace(subtotal=venta.monto_total - com_val) %}
                     {% for r in venta.retomas_asociadas %}
                         {% set ns.subtotal = ns.subtotal + r.valor_retoma %}
                     {% endfor %}
 
                     <table class="totals-table">
-                        {% if venta.retomas_asociadas %}
+                        {% if venta.retomas_asociadas or com_val > 0 %}
                         <tr>
                             <td class="text-muted">Subtotal Productos:</td>
                             <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">${{ ns.subtotal|cop }}</td>
                         </tr>
+                        {% endif %}
+                        {% if venta.retomas_asociadas %}
                         <tr>
                             <td style="color: #DC2626;">Descuento por Retoma:</td>
                             <td style="text-align: right; color: #DC2626; font-family: 'JetBrains Mono', monospace;">
                                 -${{ (venta.retomas_asociadas|sum(attribute='valor_retoma'))|cop }}
+                            </td>
+                        </tr>
+                        {% endif %}
+                        {% if com_val > 0 %}
+                        <tr>
+                            <td class="text-muted">Comisión Método de Pago:</td>
+                            <td style="text-align: right; font-family: 'JetBrains Mono', monospace;">
+                                +${{ com_val|cop }}
                             </td>
                         </tr>
                         {% endif %}
