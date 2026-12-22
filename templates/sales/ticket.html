@@ -73,18 +73,19 @@
         }
 
         .col-qty {
-            width: 15%;
+            width: 12%;
             text-align: center;
         }
 
         .col-prod {
-            width: 55%;
-            padding-right: 10px;
+            width: 58%;
+            padding-right: 8px;
         }
 
         .col-sub {
             width: 30%;
             text-align: right;
+            white-space: nowrap;
         }
 
         .totals {
@@ -133,56 +134,73 @@
             color: #FFFFFF;
         }
 
-        /* MEDIA QUERY DE IMPRESIÓN RIGUROSA: 100% MONOCROMÁTICO LIMPIO (58mm/80mm) */
-        @media print {
-            @page {
-                size: 80mm auto;
-                margin: 0;
-            }
+        /* MEDIA QUERY DE IMPRESIÓN RIGUROSA: 100% MONOCROMÁTICO LIMPIO (80mm térmico) */
+        @page {
+            size: 80mm auto;
+            margin: 2mm;
+        }
 
+        @media print {
             html,
             body {
                 height: auto !important;
                 overflow: visible !important;
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
                 background: #FFFFFF !important;
                 background-color: #FFFFFF !important;
                 color: #000000 !important;
-            }
-
-            body {
-                background-color: #FFFFFF !important;
+                margin: 0 !important;
                 padding: 0 !important;
                 display: block !important;
-                color: #000000 !important;
             }
 
             .ticket {
                 background: #FFFFFF !important;
                 background-color: #FFFFFF !important;
                 box-shadow: none !important;
-                max-width: 100% !important;
+                max-width: 72mm !important;
+                width: 72mm !important;
                 padding: 0 !important;
                 margin: 0 auto !important;
-                width: 80mm !important;
                 border: none !important;
                 color: #000000 !important;
             }
 
             * {
-                page-break-inside: avoid !important;
-                break-inside: avoid !important;
                 background: transparent !important;
                 color: #000000 !important;
                 box-shadow: none !important;
                 text-shadow: none !important;
             }
 
-            .btn-print {
-                display: none !important;
+            .table-items tr,
+            .total-row {
+                page-break-inside: avoid !important;
+                break-inside: avoid !important;
             }
 
+            .header {
+                padding-bottom: 8px !important;
+                margin-bottom: 10px !important;
+            }
+
+            .table-items {
+                margin-bottom: 10px !important;
+            }
+
+            .table-items td {
+                padding: 5px 0 !important;
+            }
+
+            .totals {
+                padding-top: 10px !important;
+                margin-bottom: 10px !important;
+            }
+
+            .footer {
+                margin-top: 8px !important;
+            }
+
+            .btn-print,
             .d-print-none {
                 display: none !important;
             }
@@ -193,7 +211,7 @@
                 border-bottom: 1px dashed #000000 !important;
                 border-left: none !important;
                 border-right: none !important;
-                padding: 8px 0 !important;
+                padding: 6px 0 !important;
                 border-radius: 0 !important;
             }
         }
@@ -235,7 +253,7 @@
 
             <div
                 style="border-top: 1px dashed #1A1A1A; padding: 6px 0; font-size: 0.78rem; line-height: 1.4; text-align: left;">
-                <div style="display: flex; justify-content: space-between; margin-bottom: 2px;">
+                <div style="display: flex; justify-content: space-between; flex-wrap: wrap; gap: 6px; margin-bottom: 2px;">
                     <span><strong>Folio/Ticket:</strong> #{{ venta.id }}</span>
                     <span><strong>Fecha:</strong> {{ venta.fecha_venta.strftime('%d/%m/%Y %H:%M') }}</span>
                 </div>
