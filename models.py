@@ -1874,6 +1874,48 @@ class PaymentCommissionConfig(db.Model):
         return cls.ALIASES.get(cod, cod)
 
     @classmethod
+    def es_divisor_codigo(cls, codigo):
+        return cls.normalize_codigo(codigo) in ('addi', 'sistecredito')
+
+    @property
+    def es_modo_divisor(self):
+        return self.es_divisor_codigo(self.codigo)
+
+    @property
+    def modo_calculo(self):
+        return 'divisor' if self.es_modo_divisor else 'porcentaje'
+
+    @classmethod
+    def calcular_comision(cls, codigo, base_monto, valor_config):
+        """Calcula (comision_esperada, total_esperado) según método:
+        - Addi y Sistecrédito (modo divisor): Total = base / valor_config (ej. / 0.87), Comisión = Total - base.
+        - Otros métodos (modo porcentaje): Comisión = base * (valor_config / 100), Total = base + Comisión.
+        """
+        from decimal import Decimal, ROUND_HALF_UP
+        base = max(Decimal('0'), Decimal(str(base_monto or 0)))
+        val = Decimal(str(valor_config or 0))
+        if base <= 0 or val <= 0:
+            return Decimal('0'), base
+        if cls.es_divisor_codigo(codigo):
+            total = (base / val).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+            com = max(Decimal('0'), total - base)
+            return com, base + com
+        com = (base * val / Decimal('100')).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        return com, base + com
+
+    @classmethod
+    def calcular_base_desde_total(cls, codigo, monto_total, valor_config):
+        """Inverso de calcular_comision cuando solo se recibe el monto total con comisión."""
+        from decimal import Decimal, ROUND_HALF_UP
+        tot = max(Decimal('0'), Decimal(str(monto_total or 0)))
+        val = Decimal(str(valor_config or 0))
+        if tot <= 0 or val <= 0:
+            return tot
+        if cls.es_divisor_codigo(codigo):
+            return (tot * val).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+        return (tot / (Decimal('1') + val / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+
+    @classmethod
     def normalize_tipo_plazo(cls, tipo_plazo):
         t = (tipo_plazo or '').strip().lower()
         return t if t in cls.TIPOS_PLAZO_VALIDOS else 'dias_calendario'
@@ -1988,6 +2030,7 @@ class PaymentCommissionConfig(db.Model):
                 'codigo': r.codigo,
                 'nombre': r.nombre,
                 'porcentaje': float(r.porcentaje_comision or 0),
+                'modo_calculo': r.modo_calculo,
                 'plazo_dias': int(r.plazo_dias or 0),
                 'tipo_plazo': r.normalize_tipo_plazo(getattr(r, 'tipo_plazo', None)),
                 'dia_semana_plazo': r.dia_semana_plazo,

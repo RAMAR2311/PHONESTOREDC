@@ -28,7 +28,7 @@
                 <i class="fa-solid fa-sack-dollar text-success"></i>
                 <span>Ingresos · {{ cfg.nombre }}</span>
                 <span class="badge bg-primary bg-opacity-10 text-primary border border-primary border-opacity-25 rounded-pill fs-6 px-3">
-                    {{ '%.2f'|format(cfg.porcentaje_comision|float) }}% · {{ cfg.regla_plazo_texto }}
+                    {{ ('÷ ' ~ ('%.2f'|format(cfg.porcentaje_comision|float))) if cfg.es_modo_divisor else (('%.2f'|format(cfg.porcentaje_comision|float)) ~ '%') }} · {{ cfg.regla_plazo_texto }}
                 </span>
             </h2>
             <small class="text-muted">
@@ -112,7 +112,7 @@ function toggleIngPlazoFields(val) {
     </div>
     <div class="col-12 col-sm-6 col-xl-3">
         <div class="card ingreso-kpi-card shadow-sm bg-white p-3 h-100" style="border-left: 4px solid #7c3aed !important;">
-            <span class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem;">Comisiones ({{ '%.2f'|format(cfg.porcentaje_comision|float) }}%)</span>
+            <span class="text-uppercase fw-bold text-muted" style="font-size: 0.7rem;">Comisiones ({{ ('÷ ' ~ ('%.2f'|format(cfg.porcentaje_comision|float))) if cfg.es_modo_divisor else (('%.2f'|format(cfg.porcentaje_comision|float)) ~ '%') }})</span>
             <h3 class="fw-bolder font-mono text-brand-black my-1">${{ total_comisiones|cop }}</h3>
             <small class="text-muted">Separadas del valor de venta</small>
         </div>

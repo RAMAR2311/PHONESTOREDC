@@ -2886,6 +2886,8 @@ def comisiones_plazos():
                 cuenta_dest_new = int(cuenta_dest_raw) if cuenta_dest_raw.isdigit() else None
 
                 pct_new = max(Decimal('0.00'), min(Decimal('100.00'), Decimal(pct_raw or '0'))).quantize(Decimal('0.01'))
+                if cfg.es_modo_divisor:
+                    pct_new = max(Decimal('0.01'), min(Decimal('0.99'), pct_new))
                 plazo_dias_new = max(0, int(plazo_dias_raw or 0))
                 dia_sem_new = None
                 if tipo_plazo_new in ('inmediato', 'manual'):
@@ -3034,7 +3036,7 @@ def restaurar_comisiones_plazos():
             target_type='PAYMENT_COMMISSION'
         )
         db.session.commit()
-        flash('🔄 Valores iniciales restaurados: Tarjeta 6%, Crediconvenio 4%, Addi 0.87% y Sistecrédito 0.87%.', 'info')
+        flash('🔄 Valores iniciales restaurados: Tarjeta 6%, Crediconvenio 4%, Addi ÷ 0.87 y Sistecrédito ÷ 0.87.', 'info')
     except Exception as e:
         db.session.rollback()
         flash(f'Error al restaurar valores: {str(e)}', 'danger')

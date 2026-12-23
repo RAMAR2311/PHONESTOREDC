@@ -432,7 +432,7 @@
                         <div>
                             <div class="fw-bold small text-info d-flex align-items-center gap-1">
                                 <i class="fa-solid fa-percent"></i>
-                                <span>Comisiones · <span id="comision_unico_nombre">Tarjeta</span> (<span id="comision_unico_pct">0</span>%)</span>
+                                <span>Comisiones · <span id="comision_unico_nombre">Tarjeta</span> (<span id="comision_unico_pct">0%</span>)</span>
                             </div>
                             <div class="extra-small text-muted mt-0.5" id="comision_unico_plazo"></div>
                         </div>
@@ -1161,6 +1161,23 @@
             return cfg;
         }
         return null;
+    }
+
+    function calcularComisionPorConfig(baseMonto, cfg) {
+        const base = Math.max(0, parseFloat(baseMonto || 0) || 0);
+        if (!cfg || base <= 0) return 0;
+        const val = parseFloat(cfg.porcentaje || 0) || 0;
+        if (val <= 0) return 0;
+        if (cfg.modo_calculo === 'divisor') {
+            const total = Math.round(base / val);
+            return Math.max(0, total - Math.round(base));
+        }
+        return Math.round(base * (val / 100));
+    }
+
+    function etiquetaComisionConfig(cfg) {
+        if (!cfg) return '';
+        return cfg.modo_calculo === 'divisor' ? `÷ ${cfg.porcentaje}` : `${cfg.porcentaje}%`;
     }
 
     function toggleCamposAbonoTerceroUnico(valor) {
@@ -1965,7 +1982,7 @@
         const cfg = obtenerConfigComision(metodoEl ? metodoEl.value : 'efectivo');
         const sw = document.getElementById('switch_comision_unico');
         if (cfg && sw && sw.checked && baseVenta > 0) {
-            return Math.round(baseVenta * (parseFloat(cfg.porcentaje) / 100));
+            return calcularComisionPorConfig(baseVenta, cfg);
         }
         return 0;
     }
@@ -1974,7 +1991,7 @@
         return pagosMixtos.reduce((sum, p) => {
             const cfg = obtenerConfigComision(p.metodo_pago);
             if (cfg && p.aplicar_comision !== false && (p.monto || 0) > 0) {
-                return sum + Math.round(p.monto * (parseFloat(cfg.porcentaje) / 100));
+                return sum + calcularComisionPorConfig(p.monto, cfg);
             }
             return sum;
         }, 0);
@@ -2010,7 +2027,7 @@
                 const montoEl = document.getElementById('comision_unico_monto');
 
                 if (nomEl) nomEl.textContent = cfgUnico.nombre;
-                if (pctEl) pctEl.textContent = cfgUnico.porcentaje;
+                if (pctEl) pctEl.textContent = etiquetaComisionConfig(cfgUnico);
                 if (plazoEl) {
                     const pTxt = cfgUnico.plazo_descripcion || (cfgUnico.plazo_dias > 0 ? `${cfgUnico.plazo_dias} día(s)` : '');
                     plazoEl.textContent = pTxt ? `Plazo: ${pTxt}` : '';
@@ -2021,7 +2038,7 @@
                     lblSw.textContent = activa ? 'Activa' : 'Desactivada';
                     lblSw.className = activa ? 'form-check-label fw-bold small m-0 text-success' : 'form-check-label fw-bold small m-0 text-muted';
                 }
-                const comMonto = activa ? Math.round(baseVenta * (parseFloat(cfgUnico.porcentaje) / 100)) : 0;
+                const comMonto = activa ? calcularComisionPorConfig(baseVenta, cfgUnico) : 0;
                 if (montoEl) {
                     montoEl.textContent = activa ? `+${formatoCOP(comMonto)}` : '$0 (Sin comisión)';
                     montoEl.className = activa ? 'fw-bolder font-mono text-info' : 'fw-semibold font-mono text-muted';
@@ -2042,7 +2059,7 @@
                 comRow.style.setProperty('display', 'flex', 'important');
                 if (comLbl) {
                     if (!esMixto && cfgUnico) {
-                        comLbl.innerHTML = `<i class="fa-solid fa-percent me-1"></i> Comisión ${cfgUnico.nombre} (${cfgUnico.porcentaje}%):`;
+                        comLbl.innerHTML = `<i class="fa-solid fa-percent me-1"></i> Comisión ${cfgUnico.nombre} (${etiquetaComisionConfig(cfgUnico)}):`;
                     } else {
                         comLbl.innerHTML = `<i class="fa-solid fa-percent me-1"></i> Comisiones Métodos:`;
                     }
@@ -2116,7 +2133,7 @@
             const totEl = document.getElementById(`mixto_com_total_${index}`);
             if (cfg) {
                 const activa = pagosMixtos[index].aplicar_comision !== false;
-                const comRow = activa ? Math.round(pagosMixtos[index].monto * (parseFloat(cfg.porcentaje) / 100)) : 0;
+                const comRow = activa ? calcularComisionPorConfig(pagosMixtos[index].monto, cfg) : 0;
                 if (comEl) comEl.textContent = activa ? `+${formatoCOP(comRow)}` : '$0 (Desactivada)';
                 if (totEl) totEl.textContent = formatoCOP(pagosMixtos[index].monto + comRow);
             }
@@ -2257,11 +2274,11 @@
             const cfgMix = obtenerConfigComision(pago.metodo_pago);
             if (cfgMix) {
                 const activaCom = pago.aplicar_comision !== false;
-                const comRow = activaCom ? Math.round((pago.monto || 0) * (parseFloat(cfgMix.porcentaje) / 100)) : 0;
+                const comRow = activaCom ? calcularComisionPorConfig(pago.monto || 0, cfgMix) : 0;
                 comisionMixtoHtml = `
                     <div class="p-2 mt-2 rounded border d-flex align-items-center justify-content-between gap-2" style="background: rgba(14, 165, 233, 0.08); border-color: rgba(14, 165, 233, 0.25) !important;">
                         <div class="small">
-                            <span class="fw-bold text-info"><i class="fa-solid fa-percent me-1"></i>Comisión ${cfgMix.nombre} (${cfgMix.porcentaje}%):</span>
+                            <span class="fw-bold text-info"><i class="fa-solid fa-percent me-1"></i>Comisión ${cfgMix.nombre} (${etiquetaComisionConfig(cfgMix)}):</span>
                             <span class="fw-bold font-mono ms-1" id="mixto_com_monto_${index}">${activaCom ? '+' + formatoCOP(comRow) : '$0 (Desactivada)'}</span>
                             <div class="extra-small text-muted">Total método: <strong id="mixto_com_total_${index}">${formatoCOP((pago.monto || 0) + comRow)}</strong></div>
                         </div>
@@ -2338,7 +2355,7 @@
                 }
                 const cfgMix = obtenerConfigComision(p.metodo_pago);
                 const aplicarCom = Boolean(cfgMix && p.aplicar_comision !== false);
-                const comRow = aplicarCom ? Math.round(p.monto * (parseFloat(cfgMix.porcentaje) / 100)) : 0;
+                const comRow = aplicarCom ? calcularComisionPorConfig(p.monto, cfgMix) : 0;
 
                 sumaBases += p.monto;
                 pagosPayload.push({
@@ -2386,7 +2403,7 @@
             const cfgUnico = obtenerConfigComision(metodoPago);
             const swCom = document.getElementById('switch_comision_unico');
             const aplicarCom = Boolean(cfgUnico && swCom && swCom.checked);
-            const comMonto = aplicarCom ? Math.round(baseVenta * (parseFloat(cfgUnico.porcentaje) / 100)) : 0;
+            const comMonto = aplicarCom ? calcularComisionPorConfig(baseVenta, cfgUnico) : 0;
 
             pagosPayload.push({
                 metodo_pago: metodoPago,

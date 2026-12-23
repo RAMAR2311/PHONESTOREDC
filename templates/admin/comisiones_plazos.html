@@ -44,7 +44,7 @@
                 <i class="fa-solid fa-plus me-1"></i> Agregar Método
             </button>
             {% endif %}
-            <form method="POST" action="{{ url_for('admin_bp.restaurar_comisiones_plazos') }}" onsubmit="return confirm('¿Restaurar los valores iniciales (Tarjeta 6%, Crediconvenio 4%, Addi 0.87%, Sistecrédito 0.87%)?');">
+            <form method="POST" action="{{ url_for('admin_bp.restaurar_comisiones_plazos') }}" onsubmit="return confirm('¿Restaurar los valores iniciales (Tarjeta 6%, Crediconvenio 4%, Addi ÷ 0.87, Sistecrédito ÷ 0.87)?');">
                 <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
                 <button type="submit" class="btn btn-outline-secondary rounded-pill px-3 fw-semibold shadow-sm">
                     <i class="fa-solid fa-rotate-left me-1"></i> Restaurar Iniciales
@@ -96,7 +96,9 @@
                 <div class="d-flex justify-content-between align-items-start mb-2">
                     <div>
                         <span class="text-uppercase fw-bold text-muted d-block" style="font-size: 0.7rem;">Comisión {{ cfg.nombre }}</span>
-                        <span class="badge bg-light text-secondary border mt-1" style="font-size: 0.65rem;">{{ '%.2f'|format(cfg.porcentaje_comision|float) }}%</span>
+                        <span class="badge bg-light text-secondary border mt-1" style="font-size: 0.65rem;">
+                            {{ ('÷ ' ~ ('%.2f'|format(cfg.porcentaje_comision|float))) if cfg.es_modo_divisor else (('%.2f'|format(cfg.porcentaje_comision|float)) ~ '%') }}
+                        </span>
                     </div>
                     <div class="rounded-3 d-flex align-items-center justify-content-center" style="width: 34px; height: 34px; background: {{ c_color }}18; color: {{ c_color }};">
                         <i class="fa-solid {{ c_icon }}"></i>
@@ -176,13 +178,15 @@
                     </div>
 
                     <div class="col-sm-6">
-                        <label class="form-label small fw-bold text-muted mb-1">Comisión (%)</label>
+                        <label class="form-label small fw-bold text-muted mb-1">
+                            {{ 'Factor Divisor (÷)' if cfg.es_modo_divisor else 'Comisión (%)' }}
+                        </label>
                         <div class="input-group shadow-sm rounded">
-                            <input type="number" step="0.01" min="0" max="100" name="porcentaje_{{ cfg.id }}"
+                            <input type="number" step="0.01" min="{{ '0.01' if cfg.es_modo_divisor else '0' }}" max="{{ '0.99' if cfg.es_modo_divisor else '100' }}" name="porcentaje_{{ cfg.id }}"
                                    class="form-control bg-light border-0 fw-bolder fs-5 text-primary input-pct-sim"
-                                   data-id="{{ cfg.id }}"
+                                   data-id="{{ cfg.id }}" data-modo="{{ cfg.modo_calculo }}"
                                    value="{{ '%.2f'|format(cfg.porcentaje_comision|float) }}" required>
-                            <span class="input-group-text bg-light border-0 fw-bold text-primary">%</span>
+                            <span class="input-group-text bg-light border-0 fw-bold text-primary">{{ '÷' if cfg.es_modo_divisor else '%' }}</span>
                         </div>
                     </div>
 
@@ -237,8 +241,14 @@
                 <div class="mt-3 p-2 px-3 rounded-3 bg-light border d-flex justify-content-between align-items-center small">
                     <span class="text-muted"><i class="fa-solid fa-calculator me-1"></i> Ej. sobre $1.000.000:</span>
                     <span class="fw-bold font-mono text-brand-black" id="sim_{{ cfg.id }}">
-                        {% set sim_com = (1000000 * (cfg.porcentaje_comision|float) / 100)|round|int %}
-                        +${{ sim_com|cop }} → Total ${{ (1000000 + sim_com)|cop }}
+                        {% if cfg.es_modo_divisor and (cfg.porcentaje_comision|float) > 0 %}
+                            {% set sim_tot = (1000000 / (cfg.porcentaje_comision|float))|round|int %}
+                            {% set sim_com = sim_tot - 1000000 %}
+                            +${{ sim_com|cop }} → Total ${{ sim_tot|cop }}
+                        {% else %}
+                            {% set sim_com = (1000000 * (cfg.porcentaje_comision|float) / 100)|round|int %}
+                            +${{ sim_com|cop }} → Total ${{ (1000000 + sim_com)|cop }}
+                        {% endif %}
                     </span>
                 </div>
 
@@ -331,10 +341,19 @@ document.addEventListener('DOMContentLoaded', function() {
     document.querySelectorAll('.input-pct-sim').forEach(inp => {
         inp.addEventListener('input', function() {
             const pct = Math.max(0, parseFloat(this.value || '0') || 0);
-            const com = Math.round(1000000 * pct / 100);
+            const modo = this.dataset.modo || 'porcentaje';
+            let com = 0;
+            let total = 1000000;
+            if (modo === 'divisor' && pct > 0) {
+                total = Math.round(1000000 / pct);
+                com = Math.max(0, total - 1000000);
+            } else {
+                com = Math.round(1000000 * pct / 100);
+                total = 1000000 + com;
+            }
             const target = document.getElementById('sim_' + this.dataset.id);
             if (target) {
-                target.textContent = `+${fmt(com)} → Total ${fmt(1000000 + com)}`;
+                target.textContent = `+${fmt(com)} → Total ${fmt(total)}`;
             }
         });
     });

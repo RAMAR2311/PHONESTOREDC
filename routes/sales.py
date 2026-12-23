@@ -616,16 +616,17 @@ def procesar_venta():
                     if base_pago_raw is not None:
                         base_pago = Decimal(str(base_pago_raw))
                     else:
-                        base_pago = (Decimal(str(monto_pago or 0)) / (Decimal('1') + com_pct / Decimal('100'))).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+                        base_pago = PaymentCommissionConfig.calcular_base_desde_total(metodo, monto_pago, com_pct)
 
-                com_esperada = (base_pago * com_pct / Decimal('100')).quantize(Decimal('1'), rounding=ROUND_HALF_UP)
+                com_esperada, total_esperado = PaymentCommissionConfig.calcular_comision(metodo, base_pago, com_pct)
                 if monto_pago is None:
                     com_monto = com_esperada
-                    monto_pago = base_pago + com_monto
+                    monto_pago = total_esperado
                 else:
                     monto_pago = Decimal(str(monto_pago))
-                    if abs(monto_pago - (base_pago + com_esperada)) > Decimal('2'):
-                        raise ValueError(f"El monto con comisión para '{metodo}' no coincide con el porcentaje configurado ({com_pct}%).")
+                    if abs(monto_pago - total_esperado) > Decimal('2'):
+                        modo_lbl = f"÷ {com_pct}" if cfg_com.get('modo_calculo') == 'divisor' else f"{com_pct}%"
+                        raise ValueError(f"El monto con comisión para '{metodo}' no coincide con la configuración ({modo_lbl}).")
                     com_monto = max(Decimal('0.00'), monto_pago - base_pago)
                 total_comision_metodos += com_monto
             else:
