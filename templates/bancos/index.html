@@ -42,10 +42,10 @@
     </div>
 </div>
 
-<!-- 3 Tarjetas Principales -->
+<!-- 4 Tarjetas Principales -->
 <div class="row g-3 mb-4">
-    <!-- Tarjeta 1: Total Consolidado -->
-    <div class="col-12 col-md-4">
+    <!-- Tarjeta 1: Total Consolidado (Efectivo en Caja + Cuentas Digitales) -->
+    <div class="col-12 col-md-6 col-xl-3">
         <div class="card card-custom p-4 border-0 shadow-sm h-100" style="border-left: 5px solid #198754 !important;">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="text-secondary fw-bold text-uppercase small" style="letter-spacing: 0.05em;">Saldo Total Consolidado</span>
@@ -54,12 +54,12 @@
                 </div>
             </div>
             <h2 class="fw-bolder m-0 text-success font-mono">${{ total_global|cop }}</h2>
-            <small class="text-muted mt-2 d-block">Suma total de Caja Mayor + Cuentas Digitales</small>
+            <small class="text-muted mt-2 d-block">Suma de Efectivo en Caja + Cuentas Digitales</small>
         </div>
     </div>
 
     <!-- Tarjeta 2: Efectivo Caja Mayor (Principal) -->
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-6 col-xl-3">
         <div class="card card-custom p-4 border-0 shadow-sm h-100" style="border-left: 5px solid #ffc107 !important;">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="text-dark fw-bold text-uppercase small" style="letter-spacing: 0.05em;">Efectivo Caja Mayor</span>
@@ -73,7 +73,7 @@
     </div>
 
     <!-- Tarjeta 3: Cuentas Digitales (Con Acordeón Desplegable Interno) -->
-    <div class="col-12 col-md-4">
+    <div class="col-12 col-md-6 col-xl-3">
         <div class="card card-custom p-4 border-0 shadow-sm h-100 position-relative" style="border-left: 5px solid #0d6efd !important;">
             <div class="d-flex justify-content-between align-items-center mb-2">
                 <span class="text-secondary fw-bold text-uppercase small" style="letter-spacing: 0.05em;">Cuentas Digitales</span>
@@ -83,11 +83,36 @@
             </div>
             <h2 class="fw-bolder m-0 text-primary font-mono">${{ total_en_bancos|cop }}</h2>
             
-            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center">
-                <button class="btn btn-sm btn-outline-primary rounded-pill px-3 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetalleBancos" aria-expanded="false" aria-controls="collapseDetalleBancos">
-                    <i class="fa-solid fa-layer-group me-1"></i> Ver desglose por cuenta <i class="fa-solid fa-chevron-down ms-1 small"></i>
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center gap-1 flex-wrap">
+                <button class="btn btn-sm btn-outline-primary rounded-pill px-2.5 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDetalleBancos" aria-expanded="false" aria-controls="collapseDetalleBancos" style="font-size: 0.76rem;">
+                    <i class="fa-solid fa-layer-group me-1"></i> Ver desglose <i class="fa-solid fa-chevron-down ms-1 small"></i>
                 </button>
-                <small class="text-muted">{{ cuentas|length - 1 }} cuentas</small>
+                <small class="text-muted">{{ cuentas_digitales|length }} cuentas</small>
+            </div>
+        </div>
+    </div>
+
+    <!-- Tarjeta 4: Dinero por Ingresar (Sistecrédito, Addi, Crediconvenio, Tarjeta de Crédito) -->
+    <div class="col-12 col-md-6 col-xl-3">
+        <div class="card card-custom p-4 border-0 shadow-sm h-100 position-relative" style="border-left: 5px solid #f59e0b !important;">
+            <div class="d-flex justify-content-between align-items-center mb-2">
+                <span class="text-secondary fw-bold text-uppercase small" style="letter-spacing: 0.05em;">Dinero por Ingresar</span>
+                <div class="rounded-circle d-flex align-items-center justify-content-center" style="width: 44px; height: 44px; background: rgba(245, 158, 11, 0.14); color: #d97706;">
+                    <i class="fa-solid fa-hourglass-half fs-5"></i>
+                </div>
+            </div>
+            <h2 class="fw-bolder m-0 font-mono" style="color: #d97706;">${{ total_por_ingresar|cop }}</h2>
+            {% if pendiente_sin_arqueo and pendiente_sin_arqueo > 0 %}
+            <small class="text-warning fw-semibold mt-1 d-block" style="font-size: 0.72rem;">
+                + ${{ pendiente_sin_arqueo|cop }} en turno abierto (sin cierre de arqueo aún)
+            </small>
+            {% endif %}
+            
+            <div class="mt-3 pt-2 border-top d-flex justify-content-between align-items-center gap-1 flex-wrap">
+                <button class="btn btn-sm btn-outline-warning text-dark rounded-pill px-2.5 fw-bold" type="button" data-bs-toggle="collapse" data-bs-target="#collapseDineroPorIngresar" aria-expanded="false" aria-controls="collapseDineroPorIngresar" style="font-size: 0.76rem;">
+                    <i class="fa-solid fa-clock-rotate-left me-1"></i> Ver desglose <i class="fa-solid fa-chevron-down ms-1 small"></i>
+                </button>
+                <small class="text-muted">{{ cuentas_por_ingresar|length }} métodos</small>
             </div>
         </div>
     </div>
@@ -100,8 +125,7 @@
             <i class="fa-solid fa-wallet text-primary"></i> Saldos en cada Cuenta Digital:
         </h6>
         <div class="row g-3">
-            {% for c in cuentas %}
-            {% if c.codigo != 'efectivo' %}
+            {% for c in cuentas_digitales %}
             <div class="col-12 col-sm-6 col-md-4 col-xl-3">
                 <div class="card p-3 border-0 shadow-sm rounded-3 bg-white h-100">
                     <div class="d-flex align-items-center justify-content-between mb-2">
@@ -119,7 +143,51 @@
                     <small class="text-muted" style="font-size: 0.7rem;">{{ c.movimientos|length }} movimientos registrados</small>
                 </div>
             </div>
+            {% endfor %}
+        </div>
+    </div>
+</div>
+
+<!-- Desglose de Dinero por Ingresar (Sistecrédito, Addi, Crediconvenio, Tarjeta de Crédito) -->
+<div class="collapse mb-4" id="collapseDineroPorIngresar">
+    <div class="card card-custom p-4 border shadow-sm bg-light" style="border-radius: 20px; border-color: rgba(245, 158, 11, 0.35) !important;">
+        <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h6 class="fw-bold text-dark mb-0 d-flex align-items-center gap-2">
+                <i class="fa-solid fa-hourglass-half text-warning"></i> Métodos de Pago con Dinero por Ingresar:
+            </h6>
+            {% if current_user.rol == 'admin' %}
+            <a href="{{ url_for('admin_bp.comisiones_plazos') }}" class="btn btn-sm btn-outline-dark rounded-pill px-3 fw-bold">
+                <i class="fa-solid fa-sack-dollar me-1 text-warning"></i> Gestionar Ingresos en Comisiones
+            </a>
             {% endif %}
+        </div>
+        <div class="row g-3">
+            {% for c in cuentas_por_ingresar %}
+            {% set cod_com = 'bold' if c.codigo == 'tarjeta_credito' else ('sistecredito' if c.codigo == 'sitecredito' else c.codigo) %}
+            <div class="col-12 col-sm-6 col-md-4 col-xl-3">
+                <div class="card p-3 border-0 shadow-sm rounded-3 bg-white h-100" style="border-top: 3px solid #f59e0b !important;">
+                    <div class="d-flex align-items-center justify-content-between mb-2">
+                        <div class="d-flex align-items-center gap-2">
+                            <i class="fa-solid {{ c.icono or 'fa-credit-card' }} text-warning"></i>
+                            <span class="fw-bold text-dark small">{{ c.nombre }}</span>
+                        </div>
+                        <a href="{{ url_for('bancos_bp.index', account_id=c.id) }}" class="btn btn-sm btn-light border rounded-circle p-0 d-flex align-items-center justify-content-center" style="width: 24px; height: 24px;" title="Filtrar movimientos">
+                            <i class="fa-solid fa-filter text-secondary" style="font-size: 0.65rem;"></i>
+                        </a>
+                    </div>
+                    <h5 class="fw-bold font-mono mb-1" style="color: #d97706;">
+                        ${{ c.saldo_actual|cop }}
+                    </h5>
+                    <div class="d-flex justify-content-between align-items-center mt-2 pt-2 border-top">
+                        <small class="text-muted" style="font-size: 0.7rem;">{{ c.movimientos|length }} movimientos</small>
+                        {% if current_user.rol == 'admin' %}
+                        <a href="{{ url_for('admin_bp.ingresos_metodo_comision', codigo=cod_com) }}" class="text-primary fw-bold text-decoration-none" style="font-size: 0.72rem;">
+                            Ver Ingresos →
+                        </a>
+                        {% endif %}
+                    </div>
+                </div>
+            </div>
             {% endfor %}
         </div>
     </div>
@@ -218,6 +286,10 @@
                         {% elif m.origen == 'TRANSFERENCIA_CUENTAS' %}
                             <span class="badge bg-info-subtle text-info border border-info px-2 py-1">
                                 <i class="fa-solid fa-money-bill-transfer me-1"></i> Transferencia
+                            </span>
+                        {% elif m.origen == 'CONSIGNACION_INGRESO' %}
+                            <span class="badge bg-warning-subtle text-dark border border-warning px-2 py-1">
+                                <i class="fa-solid fa-sack-dollar me-1"></i> Consignación
                             </span>
                         {% elif m.origen == 'TRASLADO_A_CAJA' %}
                             <span class="badge bg-warning-subtle text-dark border border-warning px-2 py-1">

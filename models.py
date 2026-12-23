@@ -1789,6 +1789,8 @@ class PaymentCommissionConfig(db.Model):
     nombre = db.Column(db.String(100), nullable=False)
     porcentaje_comision = db.Column(db.Numeric(6, 2), nullable=False, default=0.00)
     plazo_dias = db.Column(db.Integer, nullable=False, default=0)
+    tipo_plazo = db.Column(db.String(30), nullable=False, default='dias_calendario', server_default='dias_calendario')
+    dia_semana_plazo = db.Column(db.Integer, nullable=True)  # 0=Lunes .. 6=Domingo cuando tipo_plazo=='dia_semana'
     plazo_descripcion = db.Column(db.String(120), nullable=True)
     activo = db.Column(db.Boolean, nullable=False, default=True)
     orden = db.Column(db.Integer, nullable=False, default=10)
@@ -1800,12 +1802,26 @@ class PaymentCommissionConfig(db.Model):
     def __init__(self, **kwargs):
         super(PaymentCommissionConfig, self).__init__(**kwargs)
 
+    TIPOS_PLAZO_VALIDOS = ('inmediato', 'dias_calendario', 'dia_semana', 'manual')
+    DIAS_SEMANA_OPCIONES = [
+        (0, 'Lunes'),
+        (1, 'Martes'),
+        (2, 'Miércoles'),
+        (3, 'Jueves'),
+        (4, 'Viernes'),
+        (5, 'Sábado'),
+        (6, 'Domingo'),
+    ]
+    DIAS_SEMANA_MAP = dict(DIAS_SEMANA_OPCIONES)
+
     DEFAULTS = [
         {
             'codigo': 'bold',
             'nombre': 'Tarjeta',
             'porcentaje_comision': 6.00,
             'plazo_dias': 0,
+            'tipo_plazo': 'inmediato',
+            'dia_semana_plazo': None,
             'plazo_descripcion': 'Inmediato (0 días)',
             'activo': True,
             'orden': 1,
@@ -1815,6 +1831,8 @@ class PaymentCommissionConfig(db.Model):
             'nombre': 'Crediconvenio',
             'porcentaje_comision': 4.00,
             'plazo_dias': 0,
+            'tipo_plazo': 'manual',
+            'dia_semana_plazo': None,
             'plazo_descripcion': 'Validación manual (sin fecha fija automática)',
             'activo': True,
             'orden': 2,
@@ -1824,6 +1842,8 @@ class PaymentCommissionConfig(db.Model):
             'nombre': 'Addi',
             'porcentaje_comision': 0.87,
             'plazo_dias': 7,
+            'tipo_plazo': 'dias_calendario',
+            'dia_semana_plazo': None,
             'plazo_descripcion': 'Fecha de venta + 7 días calendario',
             'activo': True,
             'orden': 3,
@@ -1833,7 +1853,9 @@ class PaymentCommissionConfig(db.Model):
             'nombre': 'Sistecrédito',
             'porcentaje_comision': 0.87,
             'plazo_dias': 7,
-            'plazo_descripcion': 'Siguiente martes según corte/pago',
+            'tipo_plazo': 'dia_semana',
+            'dia_semana_plazo': 1,
+            'plazo_descripcion': 'Todos los Martes (día fijo semanal)',
             'activo': True,
             'orden': 4,
         },
@@ -1852,14 +1874,34 @@ class PaymentCommissionConfig(db.Model):
         return cls.ALIASES.get(cod, cod)
 
     @classmethod
-    def describe_plazo(cls, codigo, plazo_dias):
-        """Genera la descripción legible del plazo a partir del método y el número de días configurado."""
+    def normalize_tipo_plazo(cls, tipo_plazo):
+        t = (tipo_plazo or '').strip().lower()
+        return t if t in cls.TIPOS_PLAZO_VALIDOS else 'dias_calendario'
+
+    @classmethod
+    def describe_plazo(cls, codigo, plazo_dias, tipo_plazo=None, dia_semana_plazo=None):
+        """Genera la descripción legible del plazo según el tipo elegido (inmediato, días calendario, día fijo semanal o manual)."""
         cod = cls.normalize_codigo(codigo)
         dias = max(0, int(plazo_dias or 0))
-        if cod == 'crediconvenio' and dias == 0:
+        if tipo_plazo:
+            tipo = cls.normalize_tipo_plazo(tipo_plazo)
+        elif cod == 'crediconvenio' and dias == 0:
+            tipo = 'manual'
+        elif cod == 'sistecredito' and dias == 7 and dia_semana_plazo is not None:
+            tipo = 'dia_semana'
+        elif dias == 0:
+            tipo = 'inmediato'
+        else:
+            tipo = 'dias_calendario'
+
+        if tipo == 'inmediato':
+            return 'Inmediato (0 días)'
+        if tipo == 'manual':
             return 'Validación manual (sin fecha fija automática)'
-        if cod == 'sistecredito' and dias == 7:
-            return 'Siguiente martes según corte/pago'
+        if tipo == 'dia_semana':
+            d_idx = int(dia_semana_plazo) if dia_semana_plazo is not None else 1
+            d_nom = cls.DIAS_SEMANA_MAP.get(d_idx, 'Martes')
+            return f'Todos los {d_nom} (día fijo semanal)'
         if dias == 0:
             return 'Inmediato (0 días)'
         if dias == 1:
@@ -1867,29 +1909,46 @@ class PaymentCommissionConfig(db.Model):
         return f'Fecha de venta + {dias} días calendario'
 
     def calcular_fecha_estimada(self, fecha_venta):
-        """Calcula la fecha estimada de consignación según el método y Plazo (Días).
-        Retorna None cuando requiere validación manual (Crediconvenio con 0 días).
+        """Calcula la fecha estimada de consignación según tipo_plazo, plazo_dias y dia_semana_plazo.
+        Retorna None cuando es validación manual.
         """
         from datetime import timedelta
-        cod = self.normalize_codigo(self.codigo)
+        tipo = self.normalize_tipo_plazo(getattr(self, 'tipo_plazo', None))
         plazo = max(0, int(self.plazo_dias or 0))
-        if cod == 'crediconvenio' and plazo == 0:
+        if tipo == 'manual':
             return None
         if not fecha_venta:
             fecha_venta = obtener_hora_bogota()
-        if cod == 'sistecredito' and plazo == 7:
-            # Siguiente martes según corte/pago semanal (weekday 1 = martes; si cae martes, próximo martes)
-            dias_hasta_martes = ((1 - fecha_venta.weekday()) % 7) or 7
-            return fecha_venta + timedelta(days=dias_hasta_martes)
+        if tipo == 'inmediato':
+            return fecha_venta
+        if tipo == 'dia_semana':
+            target_wd = int(self.dia_semana_plazo) if self.dia_semana_plazo is not None else 1
+            dias_hasta = ((target_wd - fecha_venta.weekday()) % 7) or 7
+            return fecha_venta + timedelta(days=dias_hasta)
         return fecha_venta + timedelta(days=plazo)
 
     @property
     def es_validacion_manual(self):
-        return self.normalize_codigo(self.codigo) == 'crediconvenio' and int(self.plazo_dias or 0) == 0
+        return self.normalize_tipo_plazo(getattr(self, 'tipo_plazo', None)) == 'manual'
+
+    @property
+    def es_inmediato(self):
+        tipo = self.normalize_tipo_plazo(getattr(self, 'tipo_plazo', None))
+        return tipo == 'inmediato' or (tipo == 'dias_calendario' and int(self.plazo_dias or 0) == 0)
+
+    @property
+    def dia_semana_nombre(self):
+        d_idx = int(self.dia_semana_plazo) if self.dia_semana_plazo is not None else 1
+        return self.DIAS_SEMANA_MAP.get(d_idx, 'Martes')
 
     @property
     def regla_plazo_texto(self):
-        return self.describe_plazo(self.codigo, self.plazo_dias)
+        return self.describe_plazo(
+            self.codigo,
+            self.plazo_dias,
+            tipo_plazo=getattr(self, 'tipo_plazo', None),
+            dia_semana_plazo=getattr(self, 'dia_semana_plazo', None),
+        )
 
     @classmethod
     def ensure_defaults(cls):
@@ -1905,6 +1964,8 @@ class PaymentCommissionConfig(db.Model):
                         nombre=d['nombre'],
                         porcentaje_comision=Decimal(str(d['porcentaje_comision'])),
                         plazo_dias=d['plazo_dias'],
+                        tipo_plazo=d['tipo_plazo'],
+                        dia_semana_plazo=d['dia_semana_plazo'],
                         plazo_descripcion=d['plazo_descripcion'],
                         activo=d['activo'],
                         orden=d['orden'],
@@ -1928,7 +1989,9 @@ class PaymentCommissionConfig(db.Model):
                 'nombre': r.nombre,
                 'porcentaje': float(r.porcentaje_comision or 0),
                 'plazo_dias': int(r.plazo_dias or 0),
-                'plazo_descripcion': r.plazo_descripcion or '',
+                'tipo_plazo': r.normalize_tipo_plazo(getattr(r, 'tipo_plazo', None)),
+                'dia_semana_plazo': r.dia_semana_plazo,
+                'plazo_descripcion': r.regla_plazo_texto,
                 'activo': bool(r.activo),
             }
             mapa[r.codigo] = item

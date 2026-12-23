@@ -47,17 +47,51 @@ def index():
 
     movimientos = query.order_by(BankTransaction.fecha.desc()).limit(150).all()
 
-    # Totales consolidados
-    total_en_bancos = sum((c.saldo_actual for c in cuentas if c.codigo != 'efectivo'), Decimal('0.00'))
-    total_efectivo = sum((c.saldo_actual for c in cuentas if c.codigo == 'efectivo'), Decimal('0.00'))
-    total_global = sum((c.saldo_actual for c in cuentas), Decimal('0.00'))
+    # Clasificación de cuentas:
+    # - Efectivo en Caja
+    # - Dinero por Ingresar (métodos con plazo / comisiones: Sistecrédito, Addi, Crediconvenio, Tarjeta de Crédito / Bold)
+    # - Cuentas Digitales reales (Nequi, Bancolombia, Daviplata, Davivienda, Transferencias, etc.)
+    codigos_por_ingresar = {'sitecredito', 'sistecredito', 'addi', 'crediconvenio', 'tarjeta_credito', 'bold', 'bolt', 'tarjeta'}
+    cuentas_por_ingresar = [c for c in cuentas if (c.codigo or '').strip().lower() in codigos_por_ingresar]
+    cuentas_digitales = [
+        c for c in cuentas
+        if (c.codigo or '').strip().lower() != 'efectivo'
+        and (c.codigo or '').strip().lower() not in codigos_por_ingresar
+    ]
+
+    # Totales consolidados: Total Consolidado suma ÚNICAMENTE Efectivo en Caja + Cuentas Digitales
+    total_en_bancos = sum((Decimal(str(c.saldo_actual or 0)) for c in cuentas_digitales), Decimal('0.00'))
+    total_efectivo = sum((Decimal(str(c.saldo_actual or 0)) for c in cuentas if (c.codigo or '').strip().lower() == 'efectivo'), Decimal('0.00'))
+    total_por_ingresar = sum((Decimal(str(c.saldo_actual or 0)) for c in cuentas_por_ingresar), Decimal('0.00'))
+    total_global = total_efectivo + total_en_bancos
+
+    # Pagos pendientes de comisiones cuyo día aún no tiene cierre de arqueo en Bancos
+    from models import SalePayment, Sale, ArqueoCaja
+    from sqlalchemy import func
+    arqueos_cerrados_keys = {
+        (arq.fecha_arqueo, arq.branch_id)
+        for arq in ArqueoCaja.query.filter_by(tipo_arqueo='general').all()
+    }
+    pend_pagos = db.session.query(SalePayment, Sale).join(Sale, SalePayment.sale_id == Sale.id).filter(
+        func.lower(SalePayment.metodo_pago).in_(list(codigos_por_ingresar)),
+        func.upper(func.coalesce(SalePayment.estado_consignacion, 'PENDIENTE')) != 'CONSIGNADO'
+    ).all()
+    pendiente_sin_arqueo = Decimal('0.00')
+    for sp_p, sale_p in pend_pagos:
+        if not getattr(sp_p, 'consignado_en_banco', False) and sale_p.fecha_venta and sale_p.branch_id:
+            if (sale_p.fecha_venta.date(), sale_p.branch_id) not in arqueos_cerrados_keys:
+                pendiente_sin_arqueo += max(Decimal('0.00'), Decimal(str(sp_p.monto or 0)) - Decimal(str(sp_p.comision_monto or 0)))
 
     return render_template(
         'bancos/index.html',
         cuentas=cuentas,
+        cuentas_digitales=cuentas_digitales,
+        cuentas_por_ingresar=cuentas_por_ingresar,
         movimientos=movimientos,
         total_en_bancos=total_en_bancos,
         total_efectivo=total_efectivo,
+        total_por_ingresar=total_por_ingresar,
+        pendiente_sin_arqueo=pendiente_sin_arqueo,
         total_global=total_global,
         selected_account_id=account_id,
         selected_tipo=tipo_mov,

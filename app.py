@@ -781,6 +781,8 @@ def create_app():
             "ALTER TABLE sale_payments ADD COLUMN cuenta_destino_id INTEGER REFERENCES bank_accounts(id) ON DELETE SET NULL;",
             "ALTER TABLE sale_payments ADD COLUMN fecha_consignacion TIMESTAMP;",
             "ALTER TABLE sale_payments ADD COLUMN consignado_en_banco BOOLEAN DEFAULT FALSE;",
+            "ALTER TABLE payment_commission_configs ADD COLUMN IF NOT EXISTS tipo_plazo VARCHAR(30) NOT NULL DEFAULT 'dias_calendario';",
+            "ALTER TABLE payment_commission_configs ADD COLUMN IF NOT EXISTS dia_semana_plazo INTEGER;",
             "ALTER TABLE products ADD COLUMN IF NOT EXISTS activo BOOLEAN NOT NULL DEFAULT TRUE;",
             "CREATE INDEX IF NOT EXISTS idx_products_activo ON products (activo);",
             "CREATE INDEX IF NOT EXISTS idx_products_tipo_nombre ON products (tipo_inventario, nombre);",
@@ -850,12 +852,76 @@ def create_app():
                     row = PaymentCommissionConfig.query.filter_by(codigo=d['codigo']).first()
                     if row:
                         row.plazo_dias = d['plazo_dias']
+                        row.tipo_plazo = d['tipo_plazo']
+                        row.dia_semana_plazo = d['dia_semana_plazo']
                         row.plazo_descripcion = d['plazo_descripcion']
                 SystemSetting.set_value(
                     'plazos_v2_migrados',
                     '1',
                     'Reglas actualizadas: Tarjeta inmediato (0d), Addi +7d calendario, Sistecrédito siguiente martes, Crediconvenio validación manual.'
                 )
+                db.session.commit()
+            if SystemSetting.get_value('plazos_tipo_v3_migrados', '0') != '1':
+                for row in PaymentCommissionConfig.query.all():
+                    cod = PaymentCommissionConfig.normalize_codigo(row.codigo)
+                    dias = int(row.plazo_dias or 0)
+                    if cod == 'crediconvenio' and dias == 0:
+                        row.tipo_plazo = 'manual'
+                        row.dia_semana_plazo = None
+                    elif cod == 'sistecredito' and dias == 7:
+                        row.tipo_plazo = 'dia_semana'
+                        row.dia_semana_plazo = 1
+                    elif dias == 0:
+                        row.tipo_plazo = 'inmediato'
+                        row.dia_semana_plazo = None
+                    else:
+                        row.tipo_plazo = 'dias_calendario'
+                        row.dia_semana_plazo = None
+                    row.plazo_descripcion = row.regla_plazo_texto
+                SystemSetting.set_value('plazos_tipo_v3_migrados', '1', 'Migración de selector tipo_plazo y dia_semana_plazo')
+                db.session.commit()
+            if SystemSetting.get_value('reconciliar_arqueos_por_ingresar_v1', '0') != '1':
+                import datetime as _dt
+                from models import ArqueoCaja, BankTransaction, Sale, SalePayment
+                from services.bank_service import normalizar_codigo_metodo, registrar_movimiento_banco
+                arqueos_gen = ArqueoCaja.query.filter_by(tipo_arqueo='general').order_by(ArqueoCaja.id.asc()).all()
+                for arq in arqueos_gen:
+                    ini_d = _dt.datetime.combine(arq.fecha_arqueo, _dt.datetime.min.time())
+                    fin_d = ini_d + _dt.timedelta(days=1)
+                    ventas_d = Sale.query.filter(
+                        Sale.fecha_venta >= ini_d,
+                        Sale.fecha_venta < fin_d,
+                        Sale.branch_id == arq.branch_id
+                    ).all()
+                    esperado_por_cta = {}
+                    for v_d in ventas_d:
+                        for sp_d in (v_d.pagos or []):
+                            if getattr(sp_d, 'consignado_en_banco', False):
+                                continue
+                            met_l = (sp_d.metodo_pago or '').strip().lower()
+                            if met_l in ('efectivo', 'retoma'):
+                                continue
+                            cod_cta = normalizar_codigo_metodo(met_l)
+                            neto_d = max(Decimal('0.00'), Decimal(str(sp_d.monto or 0)) - Decimal(str(sp_d.comision_monto or 0)))
+                            esperado_por_cta[cod_cta] = esperado_por_cta.get(cod_cta, Decimal('0.00')) + neto_d
+                    txs_arq = BankTransaction.query.filter_by(origen='ARQUEO_CIERRE', referencia_id=arq.id).all()
+                    registrado_por_cta = {}
+                    for tx_a in txs_arq:
+                        if tx_a.cuenta and tx_a.tipo_movimiento == 'INGRESO':
+                            registrado_por_cta[tx_a.cuenta.codigo] = registrado_por_cta.get(tx_a.cuenta.codigo, Decimal('0.00')) + Decimal(str(tx_a.monto or 0))
+                    for cod_cta, monto_esp in esperado_por_cta.items():
+                        diff_arq = monto_esp - registrado_por_cta.get(cod_cta, Decimal('0.00'))
+                        if diff_arq > Decimal('0.01'):
+                            registrar_movimiento_banco(
+                                codigo_metodo=cod_cta,
+                                monto=diff_arq,
+                                tipo_movimiento='INGRESO',
+                                origen='ARQUEO_CIERRE',
+                                descripcion=f'Reconciliación Cierre Arqueo #{arq.id} ({arq.sucursal or "Principal"} - {arq.fecha_arqueo})',
+                                referencia_id=arq.id,
+                                usuario_id=arq.vendedor_id
+                            )
+                SystemSetting.set_value('reconciliar_arqueos_por_ingresar_v1', '1', 'Reconciliación única de saldos faltantes en ARQUEO_CIERRE para métodos por ingresar')
                 db.session.commit()
         except Exception:
             db.session.rollback()

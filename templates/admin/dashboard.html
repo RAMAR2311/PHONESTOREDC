@@ -164,6 +164,9 @@
     .hero-kpi-emerald {
         background: linear-gradient(135deg, #064E3B 0%, #059669 60%, #10B981 100%);
     }
+    .hero-kpi-amber {
+        background: linear-gradient(135deg, #92400E 0%, #D97706 58%, #F59E0B 100%);
+    }
     .hero-kpi-icon {
         width: 56px;
         height: 56px;
@@ -298,6 +301,9 @@
     }
     .hero-kpi-emerald {
         background: linear-gradient(135deg, #064E3B 0%, #059669 60%, #10B981 100%);
+    }
+    .hero-kpi-amber {
+        background: linear-gradient(135deg, #92400E 0%, #D97706 58%, #F59E0B 100%);
     }
     .hero-kpi-icon {
         width: 56px;
@@ -613,20 +619,20 @@
         </div>
     </div>
 
-    <!-- ─── Fila 1: Tarjetas Hero Horizontales (Ventas y Bancos) ─── -->
+    <!-- ─── Fila 1: Tarjetas Hero Horizontales (Ventas, Bancos y Pendiente por Ingresar Comisiones) ─── -->
     <div class="row g-3 mb-3">
-        <div class="col-12 col-lg-6">
+        <div class="col-12 col-md-6 col-xl-4">
             <div class="hero-kpi-card hero-kpi-blue h-100 d-flex flex-column justify-content-between gap-3">
-                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                     <div class="d-flex align-items-center gap-3">
                         <div class="hero-kpi-icon">
                             <i class="fa-solid fa-sack-dollar"></i>
                         </div>
                         <div>
-                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.72rem; letter-spacing: 0.08em;">
+                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.70rem; letter-spacing: 0.08em;">
                                 Ventas Totales • {{ texto_periodo }}
                             </div>
-                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 2.1rem; letter-spacing: -0.02em;">
+                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 1.95rem; letter-spacing: -0.02em;">
                                 ${{ (total_ventas)|cop }}
                             </h2>
                         </div>
@@ -643,18 +649,18 @@
             </div>
         </div>
 
-        <div class="col-12 col-lg-6">
+        <div class="col-12 col-md-6 col-xl-4">
             <div class="hero-kpi-card hero-kpi-emerald h-100 d-flex flex-column justify-content-between gap-3">
-                <div class="d-flex align-items-center justify-content-between gap-3 flex-wrap">
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
                     <div class="d-flex align-items-center gap-3">
                         <div class="hero-kpi-icon">
                             <i class="fa-solid fa-building-columns"></i>
                         </div>
                         <div>
-                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.72rem; letter-spacing: 0.08em;">
-                                Bancos (Recaudo Período)
+                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.70rem; letter-spacing: 0.08em;">
+                                Bancos (Efectivo y Digitales)
                             </div>
-                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 2.1rem; letter-spacing: -0.02em;">
+                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 1.95rem; letter-spacing: -0.02em;">
                                 ${{ (recaudo_bancos_periodo)|cop }}
                             </h2>
                         </div>
@@ -664,9 +670,47 @@
                         <i class="fa-solid fa-arrow-right"></i>
                     </a>
                 </div>
-                <div class="d-flex align-items-center gap-2 pt-2 border-top border-white border-opacity-25 small opacity-90">
-                    <i class="fa-solid fa-wallet"></i>
-                    <span>Saldo Total Cuentas: <strong>${{ (saldo_bancos_total)|cop }}</strong></span>
+                <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top border-white border-opacity-25 small opacity-90 flex-wrap">
+                    <span>
+                        <i class="fa-solid fa-wallet me-1"></i>
+                        Saldo Cuentas: <strong>${{ (saldo_bancos_total)|cop }}</strong>
+                    </span>
+                    <span class="opacity-90">
+                        Efec: <strong>${{ (saldo_efectivo_total or 0)|cop }}</strong> · Dig: <strong>${{ (saldo_digitales_total or 0)|cop }}</strong>
+                    </span>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-12 col-md-12 col-xl-4">
+            <div class="hero-kpi-card hero-kpi-amber h-100 d-flex flex-column justify-content-between gap-3">
+                <div class="d-flex align-items-center justify-content-between gap-2 flex-wrap">
+                    <div class="d-flex align-items-center gap-3">
+                        <div class="hero-kpi-icon">
+                            <i class="fa-solid fa-hourglass-half"></i>
+                        </div>
+                        <div>
+                            <div class="text-uppercase fw-bold opacity-75" style="font-size: 0.70rem; letter-spacing: 0.08em;">
+                                Pendiente por Ingresar (Comisiones)
+                            </div>
+                            <h2 class="fw-bold font-mono mb-0 mt-1" style="font-size: 1.95rem; letter-spacing: -0.02em;">
+                                ${{ (pendiente_comisiones_periodo)|cop }}
+                            </h2>
+                        </div>
+                    </div>
+                    <a href="{{ url_for('admin_bp.comisiones_plazos') }}" class="hero-kpi-btn">
+                        <span>Ver Ingresos</span>
+                        <i class="fa-solid fa-arrow-right"></i>
+                    </a>
+                </div>
+                <div class="d-flex align-items-center justify-content-between gap-2 pt-2 border-top border-white border-opacity-25 small opacity-90 flex-wrap">
+                    <span>
+                        <i class="fa-regular fa-clock me-1"></i>
+                        <strong>{{ conteo_pendiente_comisiones }}</strong> {{ 'operación' if conteo_pendiente_comisiones == 1 else 'operaciones' }} en espera
+                    </span>
+                    {% if (pendiente_comisiones_global or 0) > (pendiente_comisiones_periodo or 0) %}
+                    <span>Global: <strong>${{ (pendiente_comisiones_global)|cop }}</strong></span>
+                    {% endif %}
                 </div>
             </div>
         </div>

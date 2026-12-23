@@ -377,27 +377,92 @@ def dashboard():
 
     conteo_ventas = ventas_query.count()
 
-    # 3. Métricas de Bancos y Medios Digitales
-    saldo_bancos_total = db.session.query(func.sum(BankAccount.saldo_actual)).filter(BankAccount.tipo != 'efectivo', BankAccount.activo == True).scalar() or 0.0
-    
-    recaudo_pagos_q = db.session.query(func.sum(SalePayment.monto - func.coalesce(SalePayment.comision_monto, 0)))\
-        .join(Sale, SalePayment.sale_id == Sale.id)\
-        .filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo)\
-        .filter(SalePayment.metodo_pago.notin_(['efectivo', 'retoma']))
+    # 3. Métricas de Bancos, Medios Digitales y Pendientes por Ingresar (Comisiones y Plazos)
+    from models import PaymentCommissionConfig, ArqueoCaja
+    PaymentCommissionConfig.ensure_defaults()
+    com_configs = PaymentCommissionConfig.query.order_by(PaymentCommissionConfig.orden.asc()).all()
+
+    # Sincronizar automáticamente estados (Inmediato, +N días calendario, Siguiente martes)
+    for cfg in com_configs:
+        _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=False)
+    try:
+        db.session.commit()
+    except Exception:
+        db.session.rollback()
+
+    codigos_comision_eq = set()
+    for cfg in com_configs:
+        for alias_cod in _codigos_equivalentes_comision(cfg.codigo):
+            codigos_comision_eq.add(alias_cod.lower())
+
+    pagos_digitales_q = db.session.query(SalePayment, Sale).join(
+        Sale, SalePayment.sale_id == Sale.id
+    ).filter(
+        Sale.fecha_venta >= inicio_periodo,
+        Sale.fecha_venta < fin_periodo,
+        SalePayment.metodo_pago != 'retoma'
+    )
     if active_branch_id:
-        recaudo_pagos_q = recaudo_pagos_q.filter(Sale.branch_id == active_branch_id)
-    recaudo_pagos = recaudo_pagos_q.scalar() or 0.0
-        
+        pagos_digitales_q = pagos_digitales_q.filter(Sale.branch_id == active_branch_id)
+
+    recaudo_pagos_ingresado = Decimal('0.00')
+    pendiente_comisiones_periodo = Decimal('0.00')
+    conteo_pendiente_comisiones = 0
+
+    for sp_row, _sale_row in pagos_digitales_q.all():
+        monto_neto = max(Decimal('0.00'), Decimal(str(sp_row.monto or 0)) - Decimal(str(sp_row.comision_monto or 0)))
+        met_low = (sp_row.metodo_pago or '').strip().lower()
+        estado_cons = (sp_row.estado_consignacion or 'PENDIENTE').strip().upper()
+        if met_low in codigos_comision_eq and estado_cons != 'CONSIGNADO':
+            pendiente_comisiones_periodo += monto_neto
+            conteo_pendiente_comisiones += 1
+        else:
+            recaudo_pagos_ingresado += monto_neto
+
+    # Total pendiente global (todas las fechas)
+    pendiente_comisiones_global = Decimal('0.00')
+    if codigos_comision_eq:
+        pagos_pend_global_q = db.session.query(SalePayment, Sale).join(
+            Sale, SalePayment.sale_id == Sale.id
+        ).filter(
+            func.lower(SalePayment.metodo_pago).in_(list(codigos_comision_eq)),
+            func.upper(func.coalesce(SalePayment.estado_consignacion, 'PENDIENTE')) != 'CONSIGNADO'
+        )
+        if active_branch_id:
+            pagos_pend_global_q = pagos_pend_global_q.filter(Sale.branch_id == active_branch_id)
+
+        for sp_g, _sale_g in pagos_pend_global_q.all():
+            monto_g = max(Decimal('0.00'), Decimal(str(sp_g.monto or 0)) - Decimal(str(sp_g.comision_monto or 0)))
+            pendiente_comisiones_global += monto_g
+
+    # Saldo real en Bancos: Efectivo en Caja + Cuentas Digitales (excluye los métodos de Dinero por Ingresar)
+    codigos_por_ingresar = {'sitecredito', 'sistecredito', 'addi', 'crediconvenio', 'tarjeta_credito', 'bold', 'bolt', 'tarjeta'}
+    cuentas_reales = BankAccount.query.filter(BankAccount.activo == True).all()
+    saldo_efectivo_total = sum(
+        float(cta.saldo_actual or 0)
+        for cta in cuentas_reales
+        if (cta.codigo or '').strip().lower() == 'efectivo'
+    )
+    saldo_digitales_total = sum(
+        float(cta.saldo_actual or 0)
+        for cta in cuentas_reales
+        if (cta.codigo or '').strip().lower() != 'efectivo'
+        and (cta.codigo or '').strip().lower() not in codigos_por_ingresar
+    )
+    saldo_bancos_total = saldo_efectivo_total + saldo_digitales_total
+
     ventas_con_pagos = db.session.query(SalePayment.sale_id).distinct()
     recaudo_directo_q = db.session.query(func.sum(Sale.monto_total - func.coalesce(Sale.comision_metodo_pago, 0)))\
         .filter(Sale.fecha_venta >= inicio_periodo, Sale.fecha_venta < fin_periodo)\
         .filter(~Sale.id.in_(ventas_con_pagos))\
-        .filter(Sale.metodo_pago.notin_(['efectivo', 'retoma']))
+        .filter(Sale.metodo_pago != 'retoma')
     if active_branch_id:
         recaudo_directo_q = recaudo_directo_q.filter(Sale.branch_id == active_branch_id)
     recaudo_directo = recaudo_directo_q.scalar() or 0.0
-        
-    recaudo_bancos_periodo = float(recaudo_pagos) + float(recaudo_directo)
+
+    recaudo_bancos_periodo = float(recaudo_pagos_ingresado) + float(recaudo_directo)
+    pendiente_comisiones_periodo = float(pendiente_comisiones_periodo)
+    pendiente_comisiones_global = float(pendiente_comisiones_global)
 
     # 4. Métricas de Inventario y Operaciones
     if active_branch_id:
@@ -572,7 +637,12 @@ def dashboard():
                            total_ventas=total_ventas,
                            conteo_ventas=conteo_ventas,
                            saldo_bancos_total=saldo_bancos_total,
+                           saldo_efectivo_total=saldo_efectivo_total,
+                           saldo_digitales_total=saldo_digitales_total,
                            recaudo_bancos_periodo=recaudo_bancos_periodo,
+                           pendiente_comisiones_periodo=pendiente_comisiones_periodo,
+                           pendiente_comisiones_global=pendiente_comisiones_global,
+                           conteo_pendiente_comisiones=conteo_pendiente_comisiones,
                            periodo_actual=periodo,
                            mes_filtro=mes_filtro,
                            texto_periodo=texto_periodo,
@@ -2750,7 +2820,9 @@ def comisiones_plazos():
             codigo = (request.form.get('nuevo_codigo') or '').strip().lower()
             nombre = (request.form.get('nuevo_nombre') or '').strip()
             pct_raw = (request.form.get('nuevo_porcentaje') or '0').replace(',', '.').strip()
+            tipo_plazo_val = PaymentCommissionConfig.normalize_tipo_plazo(request.form.get('nuevo_tipo_plazo') or 'dias_calendario')
             plazo_dias_raw = (request.form.get('nuevo_plazo_dias') or '0').strip()
+            dia_sem_raw = (request.form.get('nuevo_dia_semana_plazo') or '').strip()
 
             codigo = PaymentCommissionConfig.normalize_codigo(codigo)
             if not codigo or not nombre:
@@ -2768,13 +2840,22 @@ def comisiones_plazos():
                 flash('Valores numéricos inválidos en porcentaje o plazo.', 'danger')
                 return redirect(url_for('admin_bp.comisiones_plazos'))
 
+            dia_sem_val = None
+            if tipo_plazo_val in ('inmediato', 'manual'):
+                plazo_dias_val = 0
+            elif tipo_plazo_val == 'dia_semana':
+                dia_sem_val = int(dia_sem_raw) if (dia_sem_raw.isdigit() and 0 <= int(dia_sem_raw) <= 6) else 1
+                plazo_dias_val = 7
+
             max_orden = db.session.query(func.coalesce(func.max(PaymentCommissionConfig.orden), 4)).scalar() or 4
             nuevo = PaymentCommissionConfig(
                 codigo=codigo,
                 nombre=nombre,
                 porcentaje_comision=pct_val,
                 plazo_dias=plazo_dias_val,
-                plazo_descripcion=PaymentCommissionConfig.describe_plazo(codigo, plazo_dias_val),
+                tipo_plazo=tipo_plazo_val,
+                dia_semana_plazo=dia_sem_val,
+                plazo_descripcion=PaymentCommissionConfig.describe_plazo(codigo, plazo_dias_val, tipo_plazo=tipo_plazo_val, dia_semana_plazo=dia_sem_val),
                 activo=True,
                 orden=int(max_orden) + 1
             )
@@ -2782,7 +2863,7 @@ def comisiones_plazos():
             AuditLog.registrar(
                 action='CREAR_COMISION_METODO',
                 user_id=current_user.id,
-                motivo=f"Creación de comisión para '{nombre}' ({codigo}): {pct_val}%, plazo {plazo_dias_val} días.",
+                motivo=f"Creación de comisión para '{nombre}' ({codigo}): {pct_val}%, {nuevo.plazo_descripcion}.",
                 target_type='PAYMENT_COMMISSION'
             )
             db.session.commit()
@@ -2796,15 +2877,31 @@ def comisiones_plazos():
             for cfg in configs:
                 nombre_new = (request.form.get(f'nombre_{cfg.id}') or cfg.nombre).strip()
                 pct_raw = (request.form.get(f'porcentaje_{cfg.id}') or '0').replace(',', '.').strip()
+                tipo_plazo_raw = request.form.get(f'tipo_plazo_{cfg.id}')
+                tipo_plazo_new = PaymentCommissionConfig.normalize_tipo_plazo(tipo_plazo_raw or getattr(cfg, 'tipo_plazo', 'dias_calendario'))
                 plazo_dias_raw = (request.form.get(f'plazo_dias_{cfg.id}') or '0').strip()
+                dia_sem_raw = (request.form.get(f'dia_semana_plazo_{cfg.id}') or '').strip()
                 activo_new = (request.form.get(f'activo_{cfg.id}') == '1')
                 cuenta_dest_raw = (request.form.get(f'cuenta_destino_{cfg.id}') or '').strip()
                 cuenta_dest_new = int(cuenta_dest_raw) if cuenta_dest_raw.isdigit() else None
 
                 pct_new = max(Decimal('0.00'), min(Decimal('100.00'), Decimal(pct_raw or '0'))).quantize(Decimal('0.01'))
                 plazo_dias_new = max(0, int(plazo_dias_raw or 0))
-                plazo_cambio = (int(cfg.plazo_dias or 0) != plazo_dias_new)
-                plazo_desc_new = PaymentCommissionConfig.describe_plazo(cfg.codigo, plazo_dias_new)
+                dia_sem_new = None
+                if tipo_plazo_new in ('inmediato', 'manual'):
+                    plazo_dias_new = 0
+                elif tipo_plazo_new == 'dia_semana':
+                    dia_sem_new = int(dia_sem_raw) if (dia_sem_raw.isdigit() and 0 <= int(dia_sem_raw) <= 6) else (cfg.dia_semana_plazo if cfg.dia_semana_plazo is not None else 1)
+                    plazo_dias_new = 7
+
+                plazo_cambio = (
+                    (getattr(cfg, 'tipo_plazo', 'dias_calendario') != tipo_plazo_new)
+                    or (int(cfg.plazo_dias or 0) != plazo_dias_new)
+                    or (cfg.dia_semana_plazo != dia_sem_new)
+                )
+                plazo_desc_new = PaymentCommissionConfig.describe_plazo(
+                    cfg.codigo, plazo_dias_new, tipo_plazo=tipo_plazo_new, dia_semana_plazo=dia_sem_new
+                )
 
                 if (
                     cfg.nombre != nombre_new
@@ -2816,12 +2913,14 @@ def comisiones_plazos():
                 ):
                     cambios_log.append(
                         f"{nombre_new}: {cfg.porcentaje_comision}% -> {pct_new}%, "
-                        f"plazo {cfg.plazo_dias}d -> {plazo_dias_new}d, activo={'Sí' if activo_new else 'No'}"
+                        f"plazo -> {plazo_desc_new}, activo={'Sí' if activo_new else 'No'}"
                     )
 
                 cfg.nombre = nombre_new
                 cfg.porcentaje_comision = pct_new
                 cfg.plazo_dias = plazo_dias_new
+                cfg.tipo_plazo = tipo_plazo_new
+                cfg.dia_semana_plazo = dia_sem_new
                 cfg.plazo_descripcion = plazo_desc_new
                 cfg.activo = activo_new
                 cfg.cuenta_destino_id = cuenta_dest_new
@@ -2900,7 +2999,8 @@ def comisiones_plazos():
         metodos_disponibles_agregar=metodos_disponibles_agregar,
         totales_comisiones=totales_comisiones,
         total_comisiones_global=total_comisiones_global,
-        cuentas_bancarias=cuentas_bancarias
+        cuentas_bancarias=cuentas_bancarias,
+        dias_semana=PaymentCommissionConfig.DIAS_SEMANA_OPCIONES
     )
 
 
@@ -2919,6 +3019,8 @@ def restaurar_comisiones_plazos():
             row.nombre = d['nombre']
             row.porcentaje_comision = Decimal(str(d['porcentaje_comision']))
             row.plazo_dias = d['plazo_dias']
+            row.tipo_plazo = d['tipo_plazo']
+            row.dia_semana_plazo = d['dia_semana_plazo']
             row.plazo_descripcion = d['plazo_descripcion']
             row.activo = d['activo']
             row.orden = d['orden']
@@ -2948,13 +3050,50 @@ def _codigos_equivalentes_comision(codigo):
     return [cod]
 
 
+def _restaurar_arqueo_si_corresponde(pago, monto_neto, user_id=None):
+    """Si un pago fue consignado antes de cerrar arqueo (1 movimiento sin EGRESO en cuenta origen)
+    y luego el arqueo ya cerró, restaura el crédito ARQUEO_CIERRE faltante en su cuenta origen antes de revertir."""
+    from models import ArqueoCaja, BankTransaction
+    from services.bank_service import normalizar_codigo_metodo, registrar_movimiento_banco
+
+    venta = pago.venta
+    if not (venta and venta.fecha_venta and venta.branch_id and monto_neto > Decimal('0.00')):
+        return
+
+    arqueo_obj = ArqueoCaja.query.filter_by(
+        fecha_arqueo=venta.fecha_venta.date(),
+        branch_id=venta.branch_id,
+        tipo_arqueo='general'
+    ).first()
+    if not arqueo_obj:
+        return
+
+    txs_cons = BankTransaction.query.filter_by(
+        origen='CONSIGNACION_INGRESO',
+        referencia_id=pago.id
+    ).all()
+    tuvo_egreso_origen = any(tx.tipo_movimiento == 'EGRESO' for tx in txs_cons)
+    if txs_cons and not tuvo_egreso_origen:
+        src_codigo = normalizar_codigo_metodo(pago.metodo_pago)
+        registrar_movimiento_banco(
+            codigo_metodo=src_codigo,
+            monto=monto_neto,
+            tipo_movimiento='INGRESO',
+            origen='ARQUEO_CIERRE',
+            descripcion=f'Reintegro Arqueo #{arqueo_obj.id} ({venta.sucursal or "Principal"} - {venta.fecha_venta.date()})',
+            referencia_id=arqueo_obj.id,
+            usuario_id=user_id
+        )
+
+
 def _aplicar_movimiento_consignacion_pago(pago, cuenta_destino, user_id=None):
     """Registra en Bancos el ingreso del pago neto en la cuenta destino seleccionada al marcarlo CONSIGNADO."""
     from models import ArqueoCaja
     from services.bank_service import normalizar_codigo_metodo, registrar_movimiento_banco, revertir_movimiento_banco
 
-    revertir_movimiento_banco('CONSIGNACION_INGRESO', pago.id)
     monto_neto = max(Decimal('0.00'), Decimal(str(pago.monto or 0)) - Decimal(str(pago.comision_monto or 0)))
+    _restaurar_arqueo_si_corresponde(pago, monto_neto, user_id=user_id)
+    revertir_movimiento_banco('CONSIGNACION_INGRESO', pago.id)
 
     if monto_neto > Decimal('0.00') and cuenta_destino:
         venta = pago.venta
@@ -3012,6 +3151,8 @@ def _revertir_consignacion_pago(pago):
     """Pasa un pago a estado PENDIENTE y revierte cualquier movimiento previo de consignación en Bancos."""
     from services.bank_service import revertir_movimiento_banco
     if getattr(pago, 'consignado_en_banco', False):
+        monto_neto = max(Decimal('0.00'), Decimal(str(pago.monto or 0)) - Decimal(str(pago.comision_monto or 0)))
+        _restaurar_arqueo_si_corresponde(pago, monto_neto, user_id=None)
         revertir_movimiento_banco('CONSIGNACION_INGRESO', pago.id)
         pago.consignado_en_banco = False
     pago.estado_consignacion = 'PENDIENTE'
@@ -3046,7 +3187,7 @@ def _sincronizar_estado_ingresos_por_plazo(cfg, user_id=None, forzar_recalculo=F
                 _revertir_consignacion_pago(p)
             continue
 
-        es_consignable = (plazo == 0) or (ahora.date() >= fecha_limite.date())
+        es_consignable = cfg.es_inmediato or (ahora.date() >= fecha_limite.date())
 
         if es_consignable:
             dest_id = p.cuenta_destino_id or cfg.cuenta_destino_id
@@ -3084,19 +3225,38 @@ def ingresos_metodo_comision(codigo):
 
         if accion == 'actualizar_plazo_default':
             try:
+                tipo_plazo_new = PaymentCommissionConfig.normalize_tipo_plazo(
+                    request.form.get('tipo_plazo') or getattr(cfg, 'tipo_plazo', 'dias_calendario')
+                )
                 plazo_new = max(0, int((request.form.get('plazo_dias') or '0').strip()))
+                dia_sem_raw = (request.form.get('dia_semana_plazo') or '').strip()
+                dia_sem_new = None
+                if tipo_plazo_new in ('inmediato', 'manual'):
+                    plazo_new = 0
+                elif tipo_plazo_new == 'dia_semana':
+                    dia_sem_new = int(dia_sem_raw) if (dia_sem_raw.isdigit() and 0 <= int(dia_sem_raw) <= 6) else (cfg.dia_semana_plazo if cfg.dia_semana_plazo is not None else 1)
+                    plazo_new = 7
+
                 cuenta_raw = (request.form.get('cuenta_destino_default_id') or '').strip()
                 cuenta_default_id = int(cuenta_raw) if cuenta_raw.isdigit() else None
-                plazo_cambio = (int(cfg.plazo_dias or 0) != plazo_new)
+                plazo_cambio = (
+                    (getattr(cfg, 'tipo_plazo', 'dias_calendario') != tipo_plazo_new)
+                    or (int(cfg.plazo_dias or 0) != plazo_new)
+                    or (cfg.dia_semana_plazo != dia_sem_new)
+                )
 
+                cfg.tipo_plazo = tipo_plazo_new
                 cfg.plazo_dias = plazo_new
-                cfg.plazo_descripcion = PaymentCommissionConfig.describe_plazo(cfg.codigo, plazo_new)
+                cfg.dia_semana_plazo = dia_sem_new
+                cfg.plazo_descripcion = PaymentCommissionConfig.describe_plazo(
+                    cfg.codigo, plazo_new, tipo_plazo=tipo_plazo_new, dia_semana_plazo=dia_sem_new
+                )
                 cfg.cuenta_destino_id = cuenta_default_id
                 cfg.updated_at = obtener_hora_bogota()
 
                 _sincronizar_estado_ingresos_por_plazo(cfg, user_id=current_user.id, forzar_recalculo=True if plazo_cambio else False)
                 db.session.commit()
-                flash(f"✅ Plazo ({plazo_new} día(s)) y cuenta por defecto actualizados. Estados recalculados.", 'success')
+                flash(f"✅ Plazo ({cfg.regla_plazo_texto}) y cuenta por defecto actualizados. Estados recalculados.", 'success')
             except Exception as e:
                 db.session.rollback()
                 flash(f"Error al actualizar el plazo: {str(e)}", 'danger')
@@ -3270,7 +3430,8 @@ def ingresos_metodo_comision(codigo):
         total_pendiente=total_pendiente,
         total_consignado=total_consignado,
         count_pendiente=count_pendiente,
-        count_consignado=count_consignado
+        count_consignado=count_consignado,
+        dias_semana=PaymentCommissionConfig.DIAS_SEMANA_OPCIONES
     )
 
 

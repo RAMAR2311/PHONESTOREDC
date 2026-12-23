@@ -47,18 +47,36 @@
 </div>
 
 <!-- Configuración rápida de Plazo y Cuenta por Defecto -->
+{% set tp_ing = cfg.tipo_plazo or 'dias_calendario' %}
 <div class="card border-0 shadow-sm rounded-4 p-3 mb-4 bg-white ingreso-kpi-card">
     <form method="POST" action="{{ url_for('admin_bp.ingresos_metodo_comision', codigo=cfg.codigo) }}" class="row g-2 align-items-end">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
         <input type="hidden" name="accion" value="actualizar_plazo_default"/>
         <div class="col-12 col-md-3">
-            <label class="form-label small fw-bold text-muted mb-1">Plazo de Consignación (Días)</label>
+            <label class="form-label small fw-bold text-muted mb-1">Tipo de Plazo</label>
+            <select name="tipo_plazo" id="ingTipoPlazo" class="form-select form-select-sm bg-light border-0 fw-semibold" onchange="toggleIngPlazoFields(this.value)">
+                <option value="inmediato" {% if tp_ing == 'inmediato' %}selected{% endif %}>Inmediato (0 días)</option>
+                <option value="dias_calendario" {% if tp_ing == 'dias_calendario' %}selected{% endif %}>Días calendario (X días)</option>
+                <option value="dia_semana" {% if tp_ing == 'dia_semana' %}selected{% endif %}>Día fijo de la semana</option>
+                <option value="manual" {% if tp_ing == 'manual' %}selected{% endif %}>Validación manual</option>
+            </select>
+        </div>
+        <div class="col-12 col-md-2 {% if tp_ing != 'dias_calendario' %}d-none{% endif %}" id="ingBoxDias">
+            <label class="form-label small fw-bold text-muted mb-1">Plazo (Días)</label>
             <div class="input-group input-group-sm">
-                <input type="number" min="0" max="3650" name="plazo_dias" class="form-control bg-light border-0 fw-bold" value="{{ cfg.plazo_dias or 0 }}" required>
+                <input type="number" min="0" max="3650" name="plazo_dias" class="form-control bg-light border-0 fw-bold" value="{{ cfg.plazo_dias or 0 }}">
                 <span class="input-group-text bg-light border-0 text-muted">días</span>
             </div>
         </div>
-        <div class="col-12 col-md-5">
+        <div class="col-12 col-md-2 {% if tp_ing != 'dia_semana' %}d-none{% endif %}" id="ingBoxDiaSem">
+            <label class="form-label small fw-bold text-muted mb-1">Día fijo semanal</label>
+            <select name="dia_semana_plazo" class="form-select form-select-sm bg-light border-0 fw-bold">
+                {% for d_idx, d_nom in dias_semana %}
+                <option value="{{ d_idx }}" {% if (cfg.dia_semana_plazo if cfg.dia_semana_plazo is not none else 1) == d_idx %}selected{% endif %}>Todos los {{ d_nom }}</option>
+                {% endfor %}
+            </select>
+        </div>
+        <div class="col-12 col-md-4">
             <label class="form-label small fw-bold text-muted mb-1">Cuenta por defecto donde ingresa el dinero</label>
             <select name="cuenta_destino_default_id" class="form-select form-select-sm bg-light border-0 fw-semibold">
                 <option value="">-- Elegir manualmente por venta --</option>
@@ -67,13 +85,21 @@
                 {% endfor %}
             </select>
         </div>
-        <div class="col-12 col-md-4 text-md-end">
-            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-4 fw-bold shadow-sm w-100 w-md-auto">
-                <i class="fa-solid fa-arrows-rotate me-1"></i> Actualizar Plazo y Recalcular Estados
+        <div class="col-12 col-md-3 text-md-end">
+            <button type="submit" class="btn btn-sm btn-primary rounded-pill px-3 fw-bold shadow-sm w-100">
+                <i class="fa-solid fa-arrows-rotate me-1"></i> Actualizar y Recalcular
             </button>
         </div>
     </form>
 </div>
+<script>
+function toggleIngPlazoFields(val) {
+    const bDias = document.getElementById('ingBoxDias');
+    const bSem = document.getElementById('ingBoxDiaSem');
+    if (bDias) bDias.classList.toggle('d-none', val !== 'dias_calendario');
+    if (bSem) bSem.classList.toggle('d-none', val !== 'dia_semana');
+}
+</script>
 
 <!-- 4 Tarjetas KPI -->
 <div class="row g-3 mb-4">
@@ -218,9 +244,9 @@
                         {% if item.fecha_estimada %}
                         <div class="fw-semibold">{{ item.fecha_estimada.strftime('%d/%m/%Y') }}</div>
                         <small class="text-muted" style="font-size: 0.7rem;">
-                            {% if cfg.codigo == 'sistecredito' and (cfg.plazo_dias or 0) == 7 %}
-                                Siguiente martes
-                            {% elif (cfg.plazo_dias or 0) == 0 %}
+                            {% if cfg.tipo_plazo == 'dia_semana' %}
+                                Siguiente {{ cfg.dia_semana_nombre }}
+                            {% elif cfg.es_inmediato %}
                                 Inmediato
                             {% else %}
                                 +{{ cfg.plazo_dias }} día(s) calendario

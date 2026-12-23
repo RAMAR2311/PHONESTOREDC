@@ -160,14 +160,15 @@
                         </div>
                     </div>
 
-                    <div class="form-check form-switch m-0">
-                        <input class="form-check-input" type="checkbox" role="switch" id="activo_{{ cfg.id }}" name="activo_{{ cfg.id }}" value="1" {% if cfg.activo %}checked{% endif %} style="cursor: pointer; width: 2.6rem; height: 1.35rem;">
-                        <label class="form-check-label small fw-bold d-block text-end mt-1" for="activo_{{ cfg.id }}" style="cursor: pointer;">
+                    <div class="form-check form-switch m-0 d-flex align-items-center gap-2 flex-shrink-0 ps-0">
+                        <input class="form-check-input ms-0 mt-0 flex-shrink-0" type="checkbox" role="switch" id="activo_{{ cfg.id }}" name="activo_{{ cfg.id }}" value="1" {% if cfg.activo %}checked{% endif %} style="cursor: pointer; width: 2.5rem; height: 1.3rem;">
+                        <label class="form-check-label small fw-bold text-nowrap mb-0" for="activo_{{ cfg.id }}" style="cursor: pointer;">
                             {{ 'Habilitado' if cfg.activo else 'Inactivo' }}
                         </label>
                     </div>
                 </div>
 
+                {% set tp_actual = cfg.tipo_plazo or 'dias_calendario' %}
                 <div class="row g-3">
                     <div class="col-12">
                         <label class="form-label small fw-bold text-muted mb-1">Nombre visible</label>
@@ -186,14 +187,39 @@
                     </div>
 
                     <div class="col-sm-6">
+                        <label class="form-label small fw-bold text-muted mb-1">Tipo de Plazo</label>
+                        <select name="tipo_plazo_{{ cfg.id }}"
+                                class="form-select bg-light border-0 fw-semibold select-tipo-plazo"
+                                data-id="{{ cfg.id }}">
+                            <option value="inmediato" {% if tp_actual == 'inmediato' %}selected{% endif %}>Inmediato (0 días)</option>
+                            <option value="dias_calendario" {% if tp_actual == 'dias_calendario' %}selected{% endif %}>Días calendario (X días)</option>
+                            <option value="dia_semana" {% if tp_actual == 'dia_semana' %}selected{% endif %}>Día fijo de la semana</option>
+                            <option value="manual" {% if tp_actual == 'manual' %}selected{% endif %}>Validación manual</option>
+                        </select>
+                    </div>
+
+                    <div class="col-sm-6 {% if tp_actual != 'dias_calendario' %}d-none{% endif %}" id="box_plazo_dias_{{ cfg.id }}">
                         <label class="form-label small fw-bold text-muted mb-1">Plazo (Días)</label>
                         <div class="input-group shadow-sm rounded">
                             <input type="number" min="0" max="3650" name="plazo_dias_{{ cfg.id }}"
+                                   id="input_plazo_dias_{{ cfg.id }}"
                                    class="form-control bg-light border-0 fw-bold input-plazo-sim"
                                    data-id="{{ cfg.id }}" data-codigo="{{ cfg.codigo }}"
-                                   value="{{ cfg.plazo_dias or 0 }}" required>
+                                   value="{{ cfg.plazo_dias or 0 }}">
                             <span class="input-group-text bg-light border-0 small text-muted">días</span>
                         </div>
+                    </div>
+
+                    <div class="col-sm-6 {% if tp_actual != 'dia_semana' %}d-none{% endif %}" id="box_dia_semana_{{ cfg.id }}">
+                        <label class="form-label small fw-bold text-muted mb-1">Día fijo de cobro / corte</label>
+                        <select name="dia_semana_plazo_{{ cfg.id }}"
+                                id="select_dia_semana_{{ cfg.id }}"
+                                class="form-select bg-light border-0 fw-bold select-dia-semana"
+                                data-id="{{ cfg.id }}">
+                            {% for d_idx, d_nom in dias_semana %}
+                            <option value="{{ d_idx }}" {% if (cfg.dia_semana_plazo if cfg.dia_semana_plazo is not none else 1) == d_idx %}selected{% endif %}>Todos los {{ d_nom }}</option>
+                            {% endfor %}
+                        </select>
                     </div>
 
                     <div class="col-12">
@@ -267,8 +293,25 @@
                             <input type="number" step="0.01" min="0" max="100" name="nuevo_porcentaje" class="form-control bg-light border-0" value="0.00" required>
                         </div>
                         <div class="col-6">
+                            <label class="form-label small fw-bold">Tipo de Plazo</label>
+                            <select name="nuevo_tipo_plazo" id="selectNuevoTipoPlazo" class="form-select bg-light border-0" onchange="toggleNuevoPlazoUI(this.value)">
+                                <option value="inmediato">Inmediato (0 días)</option>
+                                <option value="dias_calendario" selected>Días calendario (X días)</option>
+                                <option value="dia_semana">Día fijo de la semana</option>
+                                <option value="manual">Validación manual</option>
+                            </select>
+                        </div>
+                        <div class="col-6" id="nuevoBoxDias">
                             <label class="form-label small fw-bold">Plazo (Días)</label>
                             <input type="number" min="0" max="3650" name="nuevo_plazo_dias" class="form-control bg-light border-0" value="0">
+                        </div>
+                        <div class="col-6 d-none" id="nuevoBoxDiaSemana">
+                            <label class="form-label small fw-bold">Día de la semana</label>
+                            <select name="nuevo_dia_semana_plazo" class="form-select bg-light border-0">
+                                {% for d_idx, d_nom in dias_semana %}
+                                <option value="{{ d_idx }}" {% if d_idx == 1 %}selected{% endif %}>Todos los {{ d_nom }}</option>
+                                {% endfor %}
+                            </select>
                         </div>
                     </div>
                 </div>
@@ -296,21 +339,54 @@ document.addEventListener('DOMContentLoaded', function() {
         });
     });
 
-    document.querySelectorAll('.input-plazo-sim').forEach(inp => {
-        inp.addEventListener('input', function() {
-            const dias = Math.max(0, parseInt(this.value || '0', 10) || 0);
-            const cod = (this.dataset.codigo || '').toLowerCase();
-            const target = document.getElementById('plazo_regla_' + this.dataset.id);
-            if (!target) return;
-            let txt = '';
-            if (cod === 'crediconvenio' && dias === 0) txt = 'Validación manual (sin fecha fija automática)';
-            else if (cod === 'sistecredito' && dias === 7) txt = 'Siguiente martes según corte/pago';
-            else if (dias === 0) txt = 'Inmediato (0 días)';
+    function actualizarPreviewPlazo(id) {
+        const tipoSel = document.querySelector(`.select-tipo-plazo[data-id="${id}"]`);
+        const inpDias = document.getElementById('input_plazo_dias_' + id);
+        const selDia = document.getElementById('select_dia_semana_' + id);
+        const boxDias = document.getElementById('box_plazo_dias_' + id);
+        const boxDiaSem = document.getElementById('box_dia_semana_' + id);
+        const target = document.getElementById('plazo_regla_' + id);
+        if (!tipoSel || !target) return;
+
+        const tipo = tipoSel.value;
+        if (boxDias) boxDias.classList.toggle('d-none', tipo !== 'dias_calendario');
+        if (boxDiaSem) boxDiaSem.classList.toggle('d-none', tipo !== 'dia_semana');
+
+        let txt = '';
+        if (tipo === 'inmediato') {
+            if (inpDias) inpDias.value = 0;
+            txt = 'Inmediato (0 días)';
+        } else if (tipo === 'manual') {
+            if (inpDias) inpDias.value = 0;
+            txt = 'Validación manual (sin fecha fija automática)';
+        } else if (tipo === 'dia_semana') {
+            const nomDia = selDia && selDia.options[selDia.selectedIndex] ? selDia.options[selDia.selectedIndex].text : 'Todos los Martes';
+            txt = `${nomDia} (día fijo semanal)`;
+        } else {
+            const dias = Math.max(0, parseInt((inpDias && inpDias.value) || '0', 10) || 0);
+            if (dias === 0) txt = 'Inmediato (0 días)';
             else if (dias === 1) txt = 'Fecha de venta + 1 día calendario';
             else txt = `Fecha de venta + ${dias} días calendario`;
-            target.innerHTML = `<i class="fa-regular fa-clock me-1 text-primary"></i> <strong>${txt}</strong>`;
-        });
+        }
+        target.innerHTML = `<i class="fa-regular fa-clock me-1 text-primary"></i> <strong>${txt}</strong>`;
+    }
+
+    document.querySelectorAll('.select-tipo-plazo').forEach(sel => {
+        sel.addEventListener('change', function() { actualizarPreviewPlazo(this.dataset.id); });
     });
+    document.querySelectorAll('.input-plazo-sim').forEach(inp => {
+        inp.addEventListener('input', function() { actualizarPreviewPlazo(this.dataset.id); });
+    });
+    document.querySelectorAll('.select-dia-semana').forEach(sel => {
+        sel.addEventListener('change', function() { actualizarPreviewPlazo(this.dataset.id); });
+    });
+
+    window.toggleNuevoPlazoUI = function(val) {
+        const bDias = document.getElementById('nuevoBoxDias');
+        const bSem = document.getElementById('nuevoBoxDiaSemana');
+        if (bDias) bDias.classList.toggle('d-none', val !== 'dias_calendario');
+        if (bSem) bSem.classList.toggle('d-none', val !== 'dia_semana');
+    };
 
     document.querySelectorAll('input[type="checkbox"][id^="activo_"]').forEach(sw => {
         sw.addEventListener('change', function() {
